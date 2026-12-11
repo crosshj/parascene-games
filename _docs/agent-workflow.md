@@ -16,6 +16,15 @@ when: building dragonkin or another Super Nintendo game
 - output is build/dragonkin.sfc. No cue, no music disc, no separate web ROM
 - the ROM shows the studio logo, the brokentoyz splash, then a title screen. dragonkin/browser-prototype/ holds the separate HTML prototype, not the ROM
 
+capture
+when: a Dragonkin screenshot, a WRAM/CPU reading, or a profile, on this Mac
+- setup and the day-to-day loop: dragonkin/docs/development-macos.md
+- python3 dragonkin/tools/capture.py build/dragonkin.sfc --out .output/cap --frames N --shot F=name.png
+- first run compiles snes9x into .tools/snes-capture for macOS 12
+- frames are video frames from power-on. name a gameplay moment with --until ADDR:u8|u16=VALUE
+- read the png, and .output/cap/report.json for CPU, watches, insn counts, and the profile
+- command reference: dragonkin/docs/captures.md
+
 loop
 when: any feature or fix, any game
 - read before edit: grep symbol, read whole fn

@@ -1,5 +1,7 @@
 # Dragonkin ROM Development on Windows
 
+The macOS 12 toolchain, including headless run and debug, is in [development-macos.md](development-macos.md).
+
 ## Toolchain
 - Install Visual Studio 2022 Build Tools with the **Desktop development with C++** workload, MSVC x64/x86 build tools, and a Windows SDK. Use the Visual Studio Installer from [Microsoft](https://visualstudio.microsoft.com/downloads/).
 - Install stable CMake from [cmake.org](https://cmake.org/download/) and Ninja from the [official Ninja releases](https://github.com/ninja-build/ninja/releases).

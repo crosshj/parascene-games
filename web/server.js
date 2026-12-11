@@ -72,6 +72,10 @@ function resolve(urlPath) {
   }
   if (urlPath === "/build/dragonkin.sfc")
     return path.join(repo, "build", "dragonkin.sfc");
+  if (urlPath === "/build/dragonkin-dev.sfc")
+    return path.join(repo, "build", "dragonkin-dev.sfc");
+  if (urlPath === "/build/dragonkin-story.sfc")
+    return path.join(repo, "build", "dragonkin-story.sfc");
   if (urlPath === "/build/dragonkin.zip") {
     try {
       return cachedZip("parascene-dragonkin.zip", path.join(repo, "build"), ["dragonkin.sfc"]);
@@ -165,6 +169,23 @@ const server = http.createServer((req, res) => {
     } catch {
       return send(res, 500, "No manifest");
     }
+  }
+  if (urlPath === "/manifest.json") {
+    const manifest = JSON.parse(fs.readFileSync(path.join(site, "manifest.json"), "utf8"));
+    const storyRom = path.join(repo, "build", "dragonkin-story.sfc");
+    const devRom = path.join(repo, "build", "dragonkin-dev.sfc");
+    const localRom = fs.existsSync(storyRom)
+      ? "build/dragonkin-story.sfc"
+      : fs.existsSync(devRom)
+        ? "build/dragonkin-dev.sfc"
+        : "";
+    if (localRom) {
+      for (const game of manifest.games || []) {
+        if (game.id === "dragonkin")
+          game.bin = localRom;
+      }
+    }
+    return send(res, 200, req.method === "HEAD" ? "" : JSON.stringify(manifest), types[".json"]);
   }
   const file = resolve(urlPath);
   if (!file)

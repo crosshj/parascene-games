@@ -99,9 +99,10 @@
       pointer-events: none;
     }
     #screen {
-      position: relative; aspect-ratio: 4 / 3; background: #000;
-      width: min(100%, 960px, calc((100dvh - 200px) * 4 / 3));
+      position: relative; aspect-ratio: var(--ar, 4 / 3); background: #000;
+      width: min(100%, 960px, calc((100dvh - 200px) * var(--ar, 1.333333)));
       border: 2px solid var(--line); box-shadow: 0 20px 60px -20px #000, 0 0 0 1px #000;
+      touch-action: none;
     }
     #game { position: absolute; inset: 0; }
     #game canvas.ejs_canvas {
@@ -144,13 +145,27 @@
     #play:disabled { cursor: default; color: var(--faint); border-color: var(--line); box-shadow: 0 4px 0 #000; animation: none; }
     @keyframes pulse { 50% { box-shadow: 0 4px 0 #000, 0 0 36px 2px var(--pink); } }
     #game .ejs_start_button { display: none !important; }
+    /* Arrow keys scroll the focused element. On a desktop page that scroll is
+       canceled on every key repeat, and the cancellation lays out the whole
+       document often enough to starve the audio thread. A controller never
+       sends those keys. The play view does not scroll. */
+    html:has(.play), body:has(.play) { overflow: hidden; overscroll-behavior: none; }
+    #game .ejs_parent { overflow: hidden !important; }
     #game .ejs_menu_bar, #game .ejs_virtualGamepad_parent, #game .ejs_virtualGamepad_open,
     #game .ejs_popup_container { display: none !important; }
 
     .controls {
       display: grid; width: min(100%, 520px); align-items: center; gap: 20px 12px;
       grid-template: "pad face" auto "menu menu" auto / 1fr 1fr;
-      -webkit-tap-highlight-color: transparent;
+      touch-action: none; -webkit-tap-highlight-color: transparent;
+    }
+    /* A sustained press was highlighting a stretch of the page. Selection stays
+       available in the download text and in form fields. */
+    .play, .play * {
+      -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+    }
+    .play input, .play textarea, .play .disc, .play .disc * {
+      -webkit-user-select: text; user-select: text; -webkit-touch-callout: default;
     }
     .controls :focus, .controls :focus-visible { outline: none; }
     .pad, .face { display: grid; grid-template: repeat(3, var(--b)) / repeat(3, var(--b)); gap: 4px; --b: clamp(48px, 14vw, 60px); }
@@ -261,7 +276,7 @@
         display: flex; align-items: flex-start; justify-content: center;
       }
       body:has(.play) #screen {
-        width: min(100%, calc(100cqb * 4 / 3)); max-width: 100%; height: auto;
+        width: min(100%, calc(100cqb * var(--ar, 1.333333))); max-width: 100%; height: auto;
         border: 0; box-shadow: none; margin: 0;
       }
       body:has(.play) .controls {
@@ -424,7 +439,13 @@
     }
     function pumpAudio() {
       unlockAudio();
-      if (navigator.userActivation?.isActive) requestAnimationFrame(pumpAudio);
+      const waiting = window.__audioCtxs.some((c) => c.state !== "running" && c.state !== "closed");
+      const music = window.__music;
+      const musicWaiting = !!(music && music.wantPlay && music.el.paused);
+      /* Stop once sound is running. A held key keeps user activation alive, and
+         this loop would otherwise call into audio on every frame. */
+      if ((waiting || musicWaiting) && navigator.userActivation?.isActive)
+        requestAnimationFrame(pumpAudio);
     }
     /* The Super Nintendo core plays through Emscripten's OpenAL. Each
      * 256-sample block becomes its own AudioBufferSourceNode, resampled alone
@@ -568,7 +589,8 @@
       const emu = window.EJS_emulator;
       if (emu && typeof emu.setVolume === "function") emu.setVolume(pageVolume);
     }
-    for (const t of ["pointerdown", "keydown"]) addEventListener(t, unlockAudio, true);
+    addEventListener("pointerdown", unlockAudio, true);
+    addEventListener("keydown", (e) => { if (!e.repeat) unlockAudio(); }, true);
 
     /* GitHub Pages cannot send COOP/COEP. The worker adds them, then one reload
      * picks up a document it actually controlled. Reloading with no controller
@@ -897,8 +919,10 @@
         deviceRate = probe.sampleRate;
         probe.close();
       } catch { /* no Web Audio */ }
+      /* Index 21 is RetroArch "square pixel": the 256x224 frame fills the canvas
+         with one source pixel per framebuffer pixel. PlayStation stays 4:3. */
       const audioCfg = "audio_sync = true\naudio_latency = 128\n" +
-        (psx ? "block_sram_overwrite = true\n" : "") +
+        (psx ? "block_sram_overwrite = true\n" : "aspect_ratio_index = 21\n") +
         (deviceRate ? `audio_out_rate = ${deviceRate}\n` : "");
       Object.defineProperty(window, "EJS_GameManager", {
         configurable: true,
@@ -917,6 +941,9 @@
         0: Object.fromEntries(PAD.map((v, i) => [i, { value: "", value2: "" }])),
         1: {}, 2: {}, 3: {}
       };
+      /* The shell focuses its panel on start. Arrow-key repeat then tries to
+         scroll that panel, which is the keyboard-only audio choke. */
+      window.EJS_noAutoFocus = true;
       window.EJS_player = "#game";
       window.EJS_core = psx ? "psx" : "snes";
       /* Slot 1 holds bu00:UUUVVV-RUNNER. EmulatorJS restores its image from
@@ -941,7 +968,14 @@
         pcsx_rearmed_frameskip_threshold: "45",
         pcsx_rearmed_frameskip_interval: "1",
         vsync: "enabled"
-      } : { retroarch_core: "snes9x", ejs_threads: "enabled", webgl2Enabled: "enabled", vsync: "enabled" };
+      } : {
+        retroarch_core: "snes9x",
+        ejs_threads: "enabled",
+        webgl2Enabled: "enabled",
+        vsync: "enabled",
+        /* 256x224 canvas, one source pixel per framebuffer pixel. 4:3 pads that picture with black rows. */
+        snes9x_aspect: "uncorrected"
+      };
       window.EJS_defaultOptions = { "virtual-gamepad": "disabled", ...coreOpts };
       try {
         for (let i = 0; i < localStorage.length; i++) {
@@ -973,6 +1007,8 @@
         setTimeout(applyEmuVolume, 3000);
         pumpAudio();
         freeRun();
+        const playBtn = document.getElementById("play");
+        if (playBtn && document.activeElement === playBtn) playBtn.blur();
         if (psx) watchPace();
       };
       window.EJS_ready = () => {
@@ -1054,7 +1090,13 @@
         if (!b || e.metaKey || e.ctrlKey || e.altKey) return;
         e.preventDefault();
         e.stopImmediatePropagation();
-        if (!e.repeat) hold(b, e.code);
+        /* Repeats must not reach the emulator or touch the focused control.
+           The held button is already latched. A repeat is only the browser
+           asking to scroll, and answering it stalls audio. */
+        if (e.repeat) return;
+        const focus = document.activeElement;
+        if (focus && focus !== document.body && focus !== document.documentElement) focus.blur();
+        hold(b, e.code);
       }, true);
       addEventListener("keyup", (e) => {
         const b = byKey.get(e.code);
@@ -1212,11 +1254,25 @@
         if (!b.el) continue;
         b.el.addEventListener("pointerdown", (e) => {
           e.preventDefault();
+          const sel = document.getSelection();
+          if (sel && !sel.isCollapsed) sel.removeAllRanges();
           try { b.el.setPointerCapture(e.pointerId); } catch { /* already gone */ }
           hold(b, "p" + e.pointerId);
         });
         for (const t of ["pointerup", "pointercancel", "lostpointercapture"])
           b.el.addEventListener(t, (e) => free(b, "p" + e.pointerId));
+      }
+      /* A finger on the pad produces a stream of touches, the same way a held
+         key produces repeats. If the browser treats that stream as a scroll,
+         it lays the page out and the audio tears. touch-action stops the
+         gesture; this cancels it on browsers that start scrolling anyway. */
+      const controls = document.querySelector(".controls");
+      if (controls) {
+        const stop = (e) => { if (e.cancelable) e.preventDefault(); };
+        controls.addEventListener("touchstart", stop, { passive: false });
+        controls.addEventListener("touchmove", stop, { passive: false });
+        controls.addEventListener("selectstart", (e) => e.preventDefault());
+        controls.addEventListener("contextmenu", (e) => e.preventDefault());
       }
     }
 
@@ -1370,7 +1426,7 @@
       app.innerHTML = `
         <div class="play">
           <div class="stage">
-          <div id="screen">
+          <div id="screen"${snes ? ` style="--ar:${game.width / game.height}"` : ""}>
             <div id="game"></div>
             <div id="song-credit" aria-live="polite" aria-atomic="true" hidden>
               <svg class="music-icon" viewBox="0 0 16 20" aria-hidden="true"><path fill="currentColor" d="M5 3 15 1v13c0 4-6 5-6 1 0-2 2-3 4-3V5L7 6v10c0 4-6 5-6 1 0-2 2-3 4-3Z"/></svg>
