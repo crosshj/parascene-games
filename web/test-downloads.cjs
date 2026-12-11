@@ -11,7 +11,7 @@ const source = html.slice(html.indexOf('    async function offerDisc('), html.in
 const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, 'manifest.json'), 'utf8'));
 const game = manifest.games.find(game => game.id === 'runner');
 
-async function offer(download, fetch) {
+async function offer(download, fetch, extra = {}) {
   const elements = new Map();
   const element = id => {
     if (!elements.has(id)) elements.set(id, {
@@ -22,7 +22,7 @@ async function offer(download, fetch) {
   const context = vm.createContext({URL, fetch, location: {origin: 'https://games.parascene.com'},
     document: {baseURI: 'https://games.parascene.com/', getElementById: element}});
   vm.runInContext(source, context);
-  await context.offerDisc({...game, download});
+  await context.offerDisc({...game, download, ...extra});
   return element;
 }
 
@@ -40,6 +40,14 @@ test('same-origin download keeps its size check and hides a missing ZIP', async 
   const present = await offer('build/runner.zip', async () => ({ok: true, headers: {get: () => '10485760'}}));
   assert.equal(present('getdisc').hidden, false);
   assert.equal(present('disc-link').textContent, 'Download BIN/CUE (10 MB)');
+});
+
+test('super nintendo download names the ROM', async () => {
+  const element = await offer('build/dragonkin.zip', async () => ({ok: true, headers: {get: () => '32768'}}),
+    {system: 'snes', id: 'dragonkin'});
+  assert.equal(element('getdisc').hidden, false);
+  assert.equal(element('disc-link').textContent, 'Download ROM (32 KB)');
+  assert.equal(element('disc-link').href, 'https://games.parascene.com/build/dragonkin.zip');
 });
 
 test('generated pages preserve the game address and old ROM links lead to latest', () => {

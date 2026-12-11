@@ -15,7 +15,7 @@ function attr(s) {
 
 function shareTags(game) {
   const title = `${game.title} | Parascene Games`;
-  const blurb = game.blurb || `Play ${game.title} in your browser. A PlayStation game from Parascene Games.`;
+  const blurb = game.blurb || `Play ${game.title} in your browser.`;
   const url = `${SITE}${game.id}/`;
   const image = new URL(game.share || "brand/share.png", SITE).href;
   return `<!-- share -->

@@ -23,6 +23,10 @@ Every successful main build publishes these assets:
 - `runner-build.json`: full source commit, Action run URL, disc/ZIP sizes,
   track count, checksum and pinned toolchain identity.
 
+The same release also carries `dragonkin.zip`, `dragonkin.zip.sha256`, and
+`dragonkin-build.json` for the Super Nintendo ROM. Both games use
+`releases/latest`, so they stay on one release.
+
 The package step checks the disc's sector alignment, ISO9660 descriptor,
 CUE filename, track order and track offsets, and verifies the ZIP's CRCs.
 The publication step verifies the downloaded artifacts again and checks the

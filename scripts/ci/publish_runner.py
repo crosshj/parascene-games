@@ -49,46 +49,64 @@ def retention(releases, current):
     return [r for r in candidates if r['id'] not in keep]
 
 
-def validate_assets(folder, commit):
-    metadata = json.loads((folder / 'runner-build.json').read_text())
+def validate_assets(folder, commit, prefix):
+    archive = folder / f'{prefix}.zip'
+    metadata = json.loads((folder / f'{prefix}-build.json').read_text())
     if metadata['commit'] != commit:
         raise ValueError('Release artifacts do not match the source commit')
-    with (folder / 'runner.zip').open('rb') as stream:
+    with archive.open('rb') as stream:
         digest = hashlib.file_digest(stream, 'sha256').hexdigest()
-    if (digest != metadata['sha256'] or (folder / 'runner.zip').stat().st_size != metadata['zip_bytes']
-            or (folder / 'runner.zip.sha256').read_text() != f'{digest}  runner.zip\n'):
+    if (digest != metadata['sha256'] or archive.stat().st_size != metadata['zip_bytes']
+            or (folder / f'{prefix}.zip.sha256').read_text() != f'{digest}  {prefix}.zip\n'):
         raise ValueError('Release archive checksum/size mismatch')
     return metadata
 
 
-def publish(repo, folder, commit, run_number, attempt, github=None):
+def publish(repo, folder, commit, run_number, attempt, github=None, also=None):
     if not re.fullmatch(r'[0-9a-f]{40}', commit) or not re.fullmatch(r'[\w.-]+/[\w.-]+', repo):
         raise ValueError('Invalid repository or source commit')
     github = github or GitHub()
-    metadata = validate_assets(folder, commit)
+    metadata = validate_assets(folder, commit, 'runner')
+    groups = [(folder, 'runner')]
+    if also:
+        validate_assets(also, commit, 'dragonkin')
+        groups.append((also, 'dragonkin'))
+    files = [group / f'{prefix}.zip' for group, prefix in groups]
+    files += [group / f'{prefix}.zip.sha256' for group, prefix in groups]
+    files += [group / f'{prefix}-build.json' for group, prefix in groups]
     tag = f'runner-build-{int(run_number)}-{int(attempt)}-{commit[:12]}'
     endpoint = f'repos/{repo}/releases'
     # Avoid promoting an older queued build after main has advanced.
     head = github.api('GET', f'repos/{repo}/git/ref/heads/main')['object']['sha']
     if head != commit:
         raise ValueError('Source commit is no longer main HEAD; leaving existing releases unchanged')
+    name = f'Parascene build {commit[:12]}' if also else f'Runner build {commit[:12]}'
+    notes = (
+        'Download runner.zip, extract both files, and open runner.cue in DuckStation.\n'
+        'runner.zip.sha256 contains the SHA-256 checksum.\n'
+    )
+    if also:
+        notes += (
+            '\nDownload dragonkin.zip and open dragonkin.sfc in a Super Nintendo emulator.\n'
+            'dragonkin.zip.sha256 contains the SHA-256 checksum.\n'
+        )
     release = github.api('POST', endpoint, {
-        'tag_name': tag, 'target_commitish': commit, 'name': f'Runner build {commit[:12]}',
+        'tag_name': tag, 'target_commitish': commit, 'name': name,
         'draft': True, 'prerelease': False,
-        'body': f'{MARKER}\nSource: `{commit}`\n\n[Build log]({metadata["run_url"]})\n\n'
-                'Download runner.zip, extract both files, and open runner.cue in DuckStation.\n'
-                'runner.zip.sha256 contains the SHA-256 checksum.\n'
+        'body': f'{MARKER}\nSource: `{commit}`\n\n[Build log]({metadata["run_url"]})\n\n{notes}'
     })
-    github.run('release', 'upload', tag, *(str(folder / name) for name in ASSETS), '--repo', repo)
+    github.run('release', 'upload', tag, *(str(path) for path in files), '--repo', repo)
     uploaded = github.api('GET', f'{endpoint}/{release["id"]}')
     assets = {a['name']: a for a in uploaded['assets']}
-    for name in ASSETS:
-        asset = assets.get(name)
-        if not asset or asset['state'] != 'uploaded' or asset['size'] != (folder / name).stat().st_size:
-            raise ValueError(f'Uploaded release asset is incomplete: {name}')
-    remote_digest = assets['runner.zip'].get('digest')
-    if remote_digest and remote_digest != 'sha256:' + metadata['sha256']:
-        raise ValueError('GitHub upload digest does not match the ROM archive')
+    for path in files:
+        asset = assets.get(path.name)
+        if not asset or asset['state'] != 'uploaded' or asset['size'] != path.stat().st_size:
+            raise ValueError(f'Uploaded release asset is incomplete: {path.name}')
+    for group, prefix in groups:
+        remote_digest = assets[f'{prefix}.zip'].get('digest')
+        recorded = json.loads((group / f'{prefix}-build.json').read_text())['sha256']
+        if remote_digest and remote_digest != 'sha256:' + recorded:
+            raise ValueError('GitHub upload digest does not match the ROM archive')
     # Drafts keep the existing download live until all assets are uploaded.
     github.api('PATCH', f'{endpoint}/{release["id"]}', {'draft': False, 'make_latest': 'true'})
     latest = github.api('GET', f'{endpoint}/latest')
@@ -109,5 +127,6 @@ if __name__ == '__main__':
     parser.add_argument('--commit', required=True)
     parser.add_argument('--run-number', type=int, required=True)
     parser.add_argument('--attempt', type=int, required=True)
+    parser.add_argument('--also', type=Path, help='Dragonkin dist directory published on the same release')
     args = parser.parse_args()
-    publish(args.repo, args.artifacts, args.commit, args.run_number, args.attempt)
+    publish(args.repo, args.artifacts, args.commit, args.run_number, args.attempt, also=args.also)

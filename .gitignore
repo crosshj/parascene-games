@@ -2,7 +2,13 @@
 .cursor/rules/builds.mdc
 runner/build/
 runner/dist/
+dragonkin/build/
+dragonkin/audio/samples/
+dragonkin/dist/
 /build/runner.bin
+/build/dragonkin.sfc
 /scripts/ci/__pycache__/
 /runner/tools/__pycache__
+/dragonkin/tools/__pycache__/
 build/runner.bin
+build/dragonkin.sfc

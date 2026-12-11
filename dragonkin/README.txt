@@ -9,3 +9,11 @@ Controls: use the on-screen directional pad or arrow/WASD keys to move. Tap Talk
 This is a browser-based playable prototype with local save data and PWA packaging. It is not a native Android APK, a finished 80-hour campaign, or a complete SNES ROM. Physical Android device testing has not been performed.
 
 Version 0.24 uses save format 22 and migrates earlier saves when loaded. Automated functional checks: 10/10 passed. JavaScript syntax check passed. ZIP integrity check performed on the delivered archive.
+
+SNES ROM
+--------
+The Super Nintendo build is separate from this browser prototype. It shows
+the Parascene Games logo, the brokentoyz logo, then the title screen.
+Build instructions are
+in docs/releases.md.
+

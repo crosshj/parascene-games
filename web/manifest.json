@@ -19,8 +19,19 @@
       "runner/audio/TwincaT - Parallel Drift.mp3",
       "runner/audio/TwincaT - Slip Stream.mp3",
       "runner/audio/TwincaT - Split Drive.mp3",
-      "runner/audio/menu/Oceanman - Digital Atmosphere.mp3"
+        "runner/audio/menu/Oceanman - Digital Atmosphere.mp3"
       ]
+    },
+    {
+      "id": "dragonkin",
+      "title": "The Last Dragonkin",
+      "system": "snes",
+      "bin": "build/dragonkin.sfc",
+      "download": "https://github.com/crosshj/parascene-games/releases/latest/download/dragonkin.zip",
+      "cover": "dragonkin/cover.png",
+      "blurb": "The Parascene Games logo, the brokentoyz splash, then the title screen, on a Super Nintendo.",
+      "width": 256,
+      "height": 224
     }
   ]
 }

@@ -1,0 +1,39 @@
+#Title The Last Dragonkin
+#Game The Last Dragonkin
+#Composer Parascene Games
+#Tempo 64
+#ZenLen 192
+#KeySignature d
+#MainVolume 56
+#EchoLength 192
+#EchoFeedback 96
+#EchoVolume 80
+
+@pad pad adsr 4 2 7 4
+@bell bell adsr 10 5 2 8
+@flute flute adsr 4 1 5 3
+
+; Soft, slowly shifting foundation
+A @pad v3 p64 E
+A L
+A o3 d1 | o2 b1 | o3 g1 | a1
+
+; Ascending and descending crystalline arpeggios
+B @bell l8 v7 p64 E
+B L
+B o4 d f a >e d <a f e
+B o3 b >d f a >c <a f d
+B o4 g b >d a g d <b a
+B o4 a >d e g e d <a g
+
+; Occasional distant flute accents
+C @flute v5 p40 MP12,28,16 E
+C L
+C r1
+C o4 r2. a4
+C r1
+C e2 r2
+C r1
+C r1
+C o3 a4 >d4 r2
+C r1

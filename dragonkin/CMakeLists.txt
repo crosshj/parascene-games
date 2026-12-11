@@ -1,0 +1,126 @@
+cmake_minimum_required(VERSION 3.21)
+
+project(dragonkin LANGUAGES NONE VERSION 0.1.0
+	DESCRIPTION "The Last Dragonkin, a Super Nintendo ROM")
+
+find_program(PYTHON3 python3 REQUIRED)
+find_program(WLA_65816 wla-65816
+	HINTS "$ENV{HOME}/wla-dx/bin" "$ENV{WLA_DX}/bin")
+find_program(WLALINK wlalink
+	HINTS "$ENV{HOME}/wla-dx/bin" "$ENV{WLA_DX}/bin")
+find_program(WLA_SPC700 wla-spc700
+	HINTS "$ENV{HOME}/wla-dx/bin" "$ENV{WLA_DX}/bin")
+find_program(TAD_COMPILER tad-compiler
+	HINTS "$ENV{HOME}/tad/bin" "$ENV{TAD}/bin")
+if(NOT WLA_65816 OR NOT WLA_SPC700 OR NOT WLALINK)
+	message(FATAL_ERROR
+		"wla-65816, wla-spc700, and wlalink were not found.\n"
+		"  python3 scripts/ci/install_dragonkin_sdk.py --destination \"$ENV{HOME}/wla-dx\"")
+endif()
+if(NOT TAD_COMPILER)
+	message(FATAL_ERROR
+		"tad-compiler was not found.\n"
+		"  python3 scripts/ci/install_tad.py --destination \"$ENV{HOME}/tad\"")
+endif()
+
+set(LOGO_PNG "${CMAKE_CURRENT_SOURCE_DIR}/../runner/screens/parascene.png")
+set(TITLE_PNG "${CMAKE_CURRENT_SOURCE_DIR}/screens/title.png")
+set(STACK_PNG "${CMAKE_CURRENT_SOURCE_DIR}/screens/title-stack.png")
+set(TOY_PNG "${CMAKE_CURRENT_SOURCE_DIR}/screens/brokentoyz.png")
+set(PACK_DIR "${CMAKE_CURRENT_BINARY_DIR}")
+set(LOGO_INC "${PACK_DIR}/logo.inc")
+set(TOY_INC "${PACK_DIR}/toy.inc")
+set(TITLE_INC "${PACK_DIR}/title.inc")
+set(SONG_INC "${PACK_DIR}/songid.inc")
+set(AUDIO_ASM "${PACK_DIR}/audio.asm")
+set(ROM "${PACK_DIR}/dragonkin.sfc")
+get_filename_component(DISC_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../build" ABSOLUTE)
+
+add_custom_command(
+	OUTPUT
+		"${LOGO_INC}"
+		"${TOY_INC}"
+		"${TITLE_INC}"
+		"${PACK_DIR}/logo.chr"
+		"${PACK_DIR}/logo.map"
+		"${PACK_DIR}/logo.pal"
+		"${PACK_DIR}/toy.chr"
+		"${PACK_DIR}/toy.map"
+		"${PACK_DIR}/toy.pal"
+		"${PACK_DIR}/toy-expected.png"
+		"${PACK_DIR}/title.chr"
+		"${PACK_DIR}/title.map"
+		"${PACK_DIR}/title.pal"
+		"${PACK_DIR}/stack.chr"
+		"${PACK_DIR}/stack.map"
+		"${PACK_DIR}/stack.pal"
+		"${PACK_DIR}/expected.png"
+		"${PACK_DIR}/title-expected.png"
+		"${PACK_DIR}/stack-expected.png"
+		"${PACK_DIR}/cover.png"
+	COMMAND "${PYTHON3}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_screens.py"
+		"${PACK_DIR}"
+	DEPENDS
+		"${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_screens.py"
+		"${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_logo.py"
+		"${CMAKE_CURRENT_SOURCE_DIR}/tools/snes_rom.py"
+		"${LOGO_PNG}"
+		"${TITLE_PNG}"
+		"${STACK_PNG}"
+		"${TOY_PNG}"
+		"${CMAKE_CURRENT_SOURCE_DIR}/../runner/tools/pack_sprites.py"
+	VERBATIM
+)
+
+add_custom_command(
+	OUTPUT
+		"${SONG_INC}"
+		"${AUDIO_ASM}"
+		"${PACK_DIR}/audio.bin"
+	COMMAND "${PYTHON3}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_music.py"
+		"${PACK_DIR}" "${TAD_COMPILER}"
+	DEPENDS
+		"${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_music.py"
+		"${CMAKE_CURRENT_SOURCE_DIR}/audio/boot.mml"
+		"${CMAKE_CURRENT_SOURCE_DIR}/audio/dragonkin.terrificaudio"
+		"${CMAKE_CURRENT_SOURCE_DIR}/src/tad-audio.asm"
+	VERBATIM
+)
+
+add_custom_command(
+	OUTPUT "${ROM}"
+	WORKING_DIRECTORY "${PACK_DIR}"
+	COMMAND "${WLA_65816}" -o main.o
+		-I "${PACK_DIR}"
+		-I "${CMAKE_CURRENT_SOURCE_DIR}/src"
+		"${CMAKE_CURRENT_SOURCE_DIR}/src/main.asm"
+	COMMAND "${WLALINK}" -v
+		"${CMAKE_CURRENT_SOURCE_DIR}/linkfile"
+		"${ROM}"
+	COMMAND "${PYTHON3}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/snes_rom.py" --fix "${ROM}"
+	COMMAND "${PYTHON3}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_rom.py"
+		"${ROM}" --expect "${PACK_DIR}/expected.png"
+		--toy "${PACK_DIR}/toy-expected.png"
+		--title "${PACK_DIR}/title-expected.png"
+	COMMAND "${CMAKE_COMMAND}" -E make_directory "${DISC_DIR}"
+	COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+		"${ROM}" "${DISC_DIR}/dragonkin.sfc"
+	DEPENDS
+		"${CMAKE_CURRENT_SOURCE_DIR}/src/main.asm"
+		"${CMAKE_CURRENT_SOURCE_DIR}/linkfile"
+		"${CMAKE_CURRENT_SOURCE_DIR}/tools/snes_rom.py"
+		"${CMAKE_CURRENT_SOURCE_DIR}/tools/check_rom.py"
+		"${LOGO_INC}"
+		"${TOY_INC}"
+		"${TITLE_INC}"
+		"${SONG_INC}"
+		"${AUDIO_ASM}"
+		"${PACK_DIR}/logo.chr"
+		"${PACK_DIR}/logo.map"
+		"${PACK_DIR}/logo.pal"
+		"${PACK_DIR}/expected.png"
+		"${PACK_DIR}/title-expected.png"
+	VERBATIM
+)
+
+add_custom_target(dragonkin ALL DEPENDS "${ROM}")

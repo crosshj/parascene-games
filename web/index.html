@@ -8,12 +8,12 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <!-- share -->
   <title>Parascene Games</title>
-  <meta name="description" content="Strange and Playable ideas. PlayStation games from the Parascene community, free to play in your browser.">
+  <meta name="description" content="Strange and Playable ideas. Games from the Parascene community, free to play in your browser.">
   <link rel="canonical" href="https://games.parascene.com/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Parascene Games">
   <meta property="og:title" content="Parascene Games">
-  <meta property="og:description" content="Strange and Playable ideas. PlayStation games from the Parascene community, free to play in your browser.">
+  <meta property="og:description" content="Strange and Playable ideas. Games from the Parascene community, free to play in your browser.">
   <meta property="og:url" content="https://games.parascene.com/">
   <meta property="og:image" content="https://games.parascene.com/brand/share.png">
   <meta property="og:image:width" content="1200">
@@ -290,7 +290,7 @@
         constructor(...args) {
           super(...args);
           window.__audioCtxs.push(this);
-          if (navigator.userActivation?.isActive) this.resume();
+          if (navigator.userActivation?.isActive) this.resume().catch(() => {});
         }
       };
     }
@@ -399,13 +399,154 @@
     addEventListener("visibilitychange", () => { if (document.hidden) flushCard(); });
 
     function unlockAudio() {
-      for (const c of window.__audioCtxs) c.resume();
+      for (const c of window.__audioCtxs) {
+        if (c.state === "closed" || c.state === "running") continue;
+        c.resume().catch(() => {});
+      }
       if (window.__music && window.__music.wantPlay) window.__music.el.play().catch(() => {});
     }
     function pumpAudio() {
       unlockAudio();
       if (navigator.userActivation?.isActive) requestAnimationFrame(pumpAudio);
     }
+    /* The Super Nintendo core plays through Emscripten's OpenAL. Each
+     * 256-sample block becomes its own AudioBufferSourceNode, resampled alone
+     * to the device rate and scheduled about 10 ms ahead, so every join
+     * clicks and any late frame leaves a gap. Blocks go into one worklet FIFO
+     * instead. It resamples continuously and keeps a jitter buffer. OpenAL
+     * keeps its own clock, so the core is paced as before. */
+    const FIFO_WORKLET = `
+      class EmuFifo extends AudioWorkletProcessor {
+        constructor() {
+          super();
+          this.size = 1 << 17;
+          this.l = new Float32Array(this.size);
+          this.r = new Float32Array(this.size);
+          this.write = 0;
+          this.read = 0;
+          this.rate = sampleRate;
+          this.target = 0;
+          this.fill = 0;
+          this.playing = false;
+          this.last = [0, 0];
+          this.under = 0;
+          this.tick = 0;
+          this.port.onmessage = (e) => {
+            const { l, r, rate } = e.data;
+            this.rate = rate;
+            if (!this.target) this.target = Math.round(rate * 0.08);
+            const m = this.size - 1;
+            for (let i = 0; i < l.length; i++) {
+              const k = (this.write + i) & m;
+              this.l[k] = l[i];
+              this.r[k] = r[i];
+            }
+            this.write += l.length;
+            if (this.write - this.read > this.size - 4096) this.read = this.write - this.target;
+          };
+        }
+        process(inputs, outputs) {
+          const L = outputs[0][0], R = outputs[0][1] || L;
+          const n = L.length, m = this.size - 1;
+          let avail = this.write - this.read;
+          if (!this.playing && this.target && avail >= this.target) {
+            this.playing = true;
+            this.fill = avail;
+          }
+          let i = 0;
+          if (this.playing) {
+            this.fill += (avail - this.fill) * 0.02;
+            const drift = Math.max(-0.002, Math.min(0.002, (this.fill - this.target) / this.target * 0.002));
+            const step = this.rate / sampleRate * (1 + drift);
+            for (; i < n; i++) {
+              if (this.write - this.read < 2) {
+                this.playing = false;
+                this.under++;
+                break;
+              }
+              const p = Math.floor(this.read), f = this.read - p;
+              const a = p & m, b = (p + 1) & m;
+              L[i] = this.l[a] + (this.l[b] - this.l[a]) * f;
+              R[i] = this.r[a] + (this.r[b] - this.r[a]) * f;
+              this.read += step;
+            }
+            if (i) this.last = [L[i - 1], R[i - 1]];
+          }
+          for (; i < n; i++) {
+            this.last[0] *= 0.995;
+            this.last[1] *= 0.995;
+            L[i] = this.last[0];
+            R[i] = this.last[1];
+          }
+          if (++this.tick % 375 === 0)
+            this.port.postMessage({ under: this.under, fill: (this.write - this.read) / this.rate });
+          return true;
+        }
+      }
+      registerProcessor("emu-fifo", EmuFifo);`;
+    function smoothEmuAudio() {
+      const proto = AudioBufferSourceNode.prototype;
+      if (proto.__fifo) return;
+      proto.__fifo = true;
+      const url = URL.createObjectURL(new Blob([FIFO_WORKLET], { type: "text/javascript" }));
+      const sinks = new WeakMap();
+      const health = window.__emuAudio = { underruns: 0, bufferedMs: 0, receivedSeconds: 0 };
+      const { connect, start, stop } = proto;
+      proto.connect = function (dest, ...rest) {
+        this.__out = dest;
+        return connect.call(this, dest, ...rest);
+      };
+      proto.start = function (when, offset) {
+        const buf = this.buffer, dest = this.__out;
+        if (!buf || this.loop || !(dest instanceof AudioNode)) return start.apply(this, arguments);
+        let sink = sinks.get(dest);
+        if (!sink) {
+          sink = { node: null, queue: [], failed: false };
+          sinks.set(dest, sink);
+          const ctx = this.context;
+          ctx.audioWorklet.addModule(url).then(() => {
+            const node = new AudioWorkletNode(ctx, "emu-fifo", { numberOfInputs: 0, outputChannelCount: [2] });
+            node.port.onmessage = (e) => {
+              health.underruns = e.data.under;
+              health.bufferedMs = Math.round(e.data.fill * 1000);
+            };
+            node.connect(dest);
+            for (const msg of sink.queue) node.port.postMessage(msg, [msg.l.buffer, msg.r.buffer]);
+            sink.queue = null;
+            sink.node = node;
+          }).catch((error) => {
+            sink.failed = true;
+            console.warn("Emulator audio buffer unavailable", error);
+          });
+        }
+        if (sink.failed) return start.apply(this, arguments);
+        this.__inFifo = true;
+        const skip = Math.round((offset || 0) * buf.sampleRate);
+        const l = buf.getChannelData(0).slice(skip);
+        const r = buf.getChannelData(buf.numberOfChannels > 1 ? 1 : 0).slice(skip);
+        health.receivedSeconds += l.length / buf.sampleRate;
+        const msg = { l, r, rate: buf.sampleRate };
+        if (sink.node) sink.node.port.postMessage(msg, [l.buffer, r.buffer]);
+        else sink.queue.push(msg);
+      };
+      proto.stop = function () {
+        if (this.__inFifo) return;
+        return stop.apply(this, arguments);
+      };
+    }
+
+    /* With vsync the core runs one frame per animation frame. Chrome can
+     * deliver those at 30 Hz (a 30 Hz monitor, or power saving), which runs
+     * the game at half speed and starves its audio. Without vsync the core
+     * loops freely and audio sync holds it at full speed. Turning vsync off
+     * before the core starts hangs the page, so this runs after start. */
+    function freeRun() {
+      const off = () => window.EJS_emulator?.gameManager?.setVSync(0);
+      off();
+      setTimeout(off, 1000);
+      setTimeout(off, 3000);
+    }
+
     function applyEmuVolume() {
       const emu = window.EJS_emulator;
       if (emu && typeof emu.setVolume === "function") emu.setVolume(pageVolume);
@@ -583,7 +724,7 @@
               const sequence = cmd.args[0];
               const track = cmd.args[1];
               gameVol = cmd.args[2];
-              if (sequence !== seq && sequence !== 0 && game.audio[track]) {
+              if (sequence !== seq && sequence !== 0 && game.audio && game.audio[track]) {
                 seq = sequence;
                 begin(new URL(game.audio[track], document.baseURI).href, !!(active || outgoing));
                 showCredit(track);
@@ -727,16 +868,30 @@
     }
 
     function boot(game) {
+      const psx = (game.system || "psx") !== "snes";
       const GM = { value: undefined };
+      /* Both cores keep audio sync, which paces them once freeRun turns vsync
+         off, and write at the device rate, so the FIFO does not have to
+         resample what RetroArch already resampled. */
+      let deviceRate = 0;
+      smoothEmuAudio();
+      try {
+        const probe = new (window.AudioContext || window.webkitAudioContext)();
+        deviceRate = probe.sampleRate;
+        probe.close();
+      } catch { /* no Web Audio */ }
+      const audioCfg = "audio_sync = true\naudio_latency = 128\n" +
+        (psx ? "block_sram_overwrite = true\n" : "") +
+        (deviceRate ? `audio_out_rate = ${deviceRate}\n` : "");
       Object.defineProperty(window, "EJS_GameManager", {
         configurable: true,
         get: () => GM.value,
         set(v) {
           GM.value = v;
-          v.prototype.mountFileSystems = mountCardFileSystem;
+          if (psx) v.prototype.mountFileSystems = mountCardFileSystem;
           const cfg = v.prototype.getRetroArchCfg;
           v.prototype.getRetroArchCfg = function () {
-            return cfg.call(this) + "audio_sync = false\nblock_sram_overwrite = true\n";
+            return cfg.call(this) + audioCfg;
           };
         },
       });
@@ -746,13 +901,14 @@
         1: {}, 2: {}, 3: {}
       };
       window.EJS_player = "#game";
-      window.EJS_core = "psx";
+      window.EJS_core = psx ? "psx" : "snes";
       /* Slot 1 holds bu00:UUUVVV-RUNNER. EmulatorJS restores its image from
          IndexedDB before boot. The ROM basename determines the save path;
          keep runner-web.bin stable so existing cards remain available. */
       window.EJS_gameName = game.id;
       window.EJS_gameUrl = new URL(game.bin, document.baseURI).href;
-      window.EJS_pathtodata = "https://cdn.emulatorjs.org/4.2.3/data/";
+      const data = "https://cdn.emulatorjs.org/4.2.3/data/";
+      window.EJS_pathtodata = data;
       /* The core waits for Play. In 4.2.3, auto language is skipped only when this is false. */
       window.EJS_startOnLoaded = false;
       window.EJS_disableAutoLang = false;
@@ -760,19 +916,21 @@
       window.EJS_cacheLimit = 0;
       window.EJS_threads = true;
       window.EJS_volume = pageVolume;
-      const coreOpts = {
+      const coreOpts = psx ? {
         ejs_threads: "enabled",
         pcsx_rearmed_dithering: "disabled",
         pcsx_rearmed_nocdaudio: "disabled",
         pcsx_rearmed_frameskip_type: "auto_threshold",
         pcsx_rearmed_frameskip_threshold: "45",
-        pcsx_rearmed_frameskip_interval: "1"
-      };
+        pcsx_rearmed_frameskip_interval: "1",
+        vsync: "enabled"
+      } : { retroarch_core: "snes9x", ejs_threads: "enabled", webgl2Enabled: "enabled", vsync: "enabled" };
       window.EJS_defaultOptions = { "virtual-gamepad": "disabled", ...coreOpts };
       try {
         for (let i = 0; i < localStorage.length; i++) {
           const key = localStorage.key(i);
           if (!key || !/^ejs-.*-settings$/.test(key)) continue;
+          if (!psx && !key.includes("-snes-") && !key.includes(game.id)) continue;
           const saved = JSON.parse(localStorage.getItem(key) || "null");
           if (!saved || !saved.settings) continue;
           let dirty = false;
@@ -786,34 +944,40 @@
         }
       } catch { /* private mode */ }
       window.EJS_onGameStart = () => {
-        cardStatus("Memory card connecting");
-        clearInterval(cardInterval);
-        cardInterval = setInterval(flushCard, 5000);
-        setTimeout(flushCard, 1000);
+        if (psx) {
+          cardStatus("Memory card connecting");
+          clearInterval(cardInterval);
+          cardInterval = setInterval(flushCard, 5000);
+          setTimeout(flushCard, 1000);
+        }
         unlockAudio();
         applyEmuVolume();
         setTimeout(applyEmuVolume, 1000);
         setTimeout(applyEmuVolume, 3000);
         pumpAudio();
-        watchPace();
+        freeRun();
+        if (psx) watchPace();
       };
       window.EJS_ready = () => {
         // cacheLimit=0 only prevents new writes in 4.2.3. Old ROMs are still
         // accepted by content-length, which often stays equal across builds.
         // Bypass the ROM cache while retaining cached core/BIOS assets.
-        window.EJS_emulator.storage.rom = new window.EJS_DUMMYSTORAGE();
+        const Dummy = window.EJS_DUMMYSTORAGE;
+        const romStore = window.EJS_emulator && window.EJS_emulator.storage;
+        if (Dummy && romStore) romStore.rom = new Dummy();
         const play = document.getElementById("play");
         if (!play || play.hidden) return;
         play.disabled = false;
         play.textContent = "Play";
       };
-      const data = "https://cdn.emulatorjs.org/4.2.3/data/";
-      for (const url of [window.EJS_gameUrl, data + "cores/pcsx_rearmed-thread-wasm.data", data + "emulator.min.js"])
+      const coreFile = psx ? "cores/pcsx_rearmed-thread-wasm.data" : "cores/snes9x-thread-wasm.data";
+      for (const url of [window.EJS_gameUrl, data + coreFile, data + "emulator.min.js"])
         fetch(url).catch(() => {});
       document.body.append(Object.assign(document.createElement("script"), {
         src: data + "loader.js"
       }));
       lockFrameSize(game);
+      if (!psx) return;
       const keep = (proto) => {
         if (!proto || proto.__rowBuffer || !proto.getContext) return;
         const orig = proto.getContext;
@@ -1156,7 +1320,13 @@
       for (const link of [document.getElementById("getdisc-link"), document.getElementById("disc-link")]) {
         link.href = url;
         link.setAttribute("download", `${game.id}.zip`);
-        if (size) link.textContent = `Download BIN/CUE (${Math.round(size / 1048576)} MB)`;
+        if (size) {
+          const amount = size >= 1048576
+            ? `${Math.round(size / 1048576)} MB`
+            : `${Math.max(1, Math.round(size / 1024))} KB`;
+          const kind = (game.system || "psx") === "snes" ? "Download ROM" : "Download BIN/CUE";
+          link.textContent = `${kind} (${amount})`;
+        }
       }
       open.addEventListener("click", () => { if (!dialog.open) dialog.showModal(); });
       document.getElementById("disc-close").addEventListener("click", () => dialog.close());
@@ -1173,6 +1343,12 @@
         ["Move", "Arrows", "WASD"],
         ...BUTTONS.filter((b) => b.slot !== "pad").map((b) => [b.label, ...new Set(b.keys.map(keyName))])
       ].map(([label, ...keys]) => `<span>${keys.map((k) => `<kbd>${k}</kbd>`).join("")}${label}</span>`).join("");
+      const snes = game.system === "snes";
+      const discTitle = snes ? "Play it on a Super Nintendo" : "Play it on a real PlayStation";
+      const discHelp = snes
+        ? `Unzip it and open <code>${game.id}.sfc</code> in a Super Nintendo emulator.`
+        : `The full disc has CD music. Unzip it and open <code>${game.id}.cue</code> in DuckStation, or burn it.`;
+      const discLink = snes ? "Download ROM" : "Download BIN/CUE";
       app.innerHTML = `
         <div class="play">
           <div class="stage">
@@ -1210,8 +1386,8 @@
             <button type="button" class="link" id="findpad">Find PS5 pad</button>
             <button type="button" class="link getrom" id="getdisc" hidden>Download ROM</button>
             <div id="rom" class="disc" hidden>
-              <p>The full disc has CD music. Unzip it and open <code>${game.id}.cue</code> in DuckStation, or burn it.</p>
-              <a id="getdisc-link" download>Download BIN/CUE</a>
+              <p>${discHelp}</p>
+              <a id="getdisc-link" download>${discLink}</a>
             </div>
             <span id="status" hidden></span>
             <span id="card-status" role="status" hidden></span>
@@ -1224,10 +1400,10 @@
             </menu>
           </dialog>
           <dialog id="disc">
-            <h2>Play it on a real PlayStation</h2>
-            <p>The full disc has CD music. Unzip it and open <code>${game.id}.cue</code> in DuckStation, or burn it.</p>
+            <h2>${discTitle}</h2>
+            <p>${discHelp}</p>
             <menu>
-              <a id="disc-link" download>Download BIN/CUE</a>
+              <a id="disc-link" download>${discLink}</a>
               <button type="button" id="disc-close">Close</button>
             </menu>
           </dialog>
@@ -1239,7 +1415,8 @@
         cover.hidden = false;
         app.querySelector(".play").style.setProperty("--cover", `url("${url}")`);
       }
-      if (!navigator.hid) document.getElementById("findpad").hidden = true;
+      if (game.system === "snes") document.getElementById("bezel").hidden = true;
+      if (!navigator.hid || game.system === "snes") document.getElementById("findpad").hidden = true;
       for (const b of BUTTONS) {
         if (b.slot === "pad" || !b.slot) continue;
         const el = document.createElement("button");
@@ -1284,7 +1461,7 @@
       wirePad();
       boot(game);
       document.getElementById("play").addEventListener("click", () => {
-        cardStatus("Memory card connecting");
+        if (game.system !== "snes") cardStatus("Memory card connecting");
         const AC = window.AudioContext || window.webkitAudioContext;
         if (AC) {
           const ctx = new AC();

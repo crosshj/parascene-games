@@ -19,11 +19,12 @@ def release(number, draft=False, managed=True):
 
 
 class FakeGitHub:
-    def __init__(self, folder, fail_upload=False, incomplete=False):
+    def __init__(self, folder, fail_upload=False, incomplete=False, extra=None):
         self.calls = []
         self.folder = folder
         self.fail_upload = fail_upload
         self.incomplete = incomplete
+        self.extra = extra
         self.old = [release(9), release(8), release(7, draft=True),
                     {'id': 6, 'tag_name': 'v1.0', 'draft': False, 'body': ''}]
 
@@ -39,10 +40,14 @@ class FakeGitHub:
         if endpoint.endswith('/latest'):
             return release(10)
         names = ASSETS[:-1] if self.incomplete else ASSETS
+        files = [(self.folder, name) for name in names]
+        if self.extra:
+            files += [(self.extra, name) for name in (
+                'dragonkin.zip', 'dragonkin.zip.sha256', 'dragonkin-build.json')]
         return {**release(10, draft=True), 'assets': [
-            {'name': name, 'state': 'uploaded', 'size': (self.folder / name).stat().st_size,
-             'digest': 'sha256:' + hashlib.sha256((self.folder / name).read_bytes()).hexdigest()}
-            for name in names]}
+            {'name': name, 'state': 'uploaded', 'size': (folder / name).stat().st_size,
+             'digest': 'sha256:' + hashlib.sha256((folder / name).read_bytes()).hexdigest()}
+            for folder, name in files]}
 
     def run(self, *args):
         self.calls.append(args)

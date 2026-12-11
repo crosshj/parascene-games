@@ -1,0 +1,107 @@
+#!/usr/bin/env python3
+"""Compile the Terrific Audio Driver score into the ROM.
+
+boot.mml is the song. Each wave is one cycle, preceded by one silent BRR
+block. The project loops after that block and duplicates two blocks so the
+filter history matches. A filter-0 loop on the tone itself quantizes one
+block badly, and that error repeats at the note and sounds like crackle.
+tad-compiler turns the project into the loader, the driver, and the song,
+and this writes the WLA include the ROM links.
+"""
+import math
+import struct
+import subprocess
+import sys
+import wave
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+PROJECT = ROOT / "audio" / "dragonkin.terrificaudio"
+SCORE = ROOT / "audio" / "boot.mml"
+SAMPLES = ROOT / "audio" / "samples"
+RATE = 32000
+# The encoder always writes the first BRR block with filter 0. Silence is
+# exact in that block. The tone starts on the next block, which may use a
+# predictive filter. Sixteen samples is one block.
+LEAD = 16
+# Blocks copied after the loop point so the looping block is encoded with
+# the same filter history the chip has when it wraps.
+DUPE_BLOCKS = 2
+INSTRUMENTS = (
+    ("pad", 128, ((1, 1.0), (2, 0.04)), 6000),
+    ("flute", 64, ((1, 1.0), (2, 0.12)), 6500),
+    ("bell", 64, ((1, 1.0), (2, 0.22)), 6000),
+)
+
+
+def tone(cycle, harmonics, amp):
+    samples = []
+    for i in range(cycle):
+        t = 2 * math.pi * i / cycle
+        shaped = sum(weight * math.sin(n * t) for n, weight in harmonics)
+        samples.append(shaped)
+    peak = max(abs(sample) for sample in samples)
+    return [int(round(sample / peak * amp)) for sample in samples]
+
+
+def write_wav(path, samples):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with wave.open(str(path), "w") as handle:
+        handle.setnchannels(1)
+        handle.setsampwidth(2)
+        handle.setframerate(RATE)
+        handle.writeframes(b"".join(struct.pack("<h", sample) for sample in samples))
+
+
+def instrument_wave(cycle, harmonics, amp):
+    return [0] * LEAD + tone(cycle, harmonics, amp)
+
+
+def write_samples():
+    for name, cycle, harmonics, amp in INSTRUMENTS:
+        write_wav(SAMPLES / f"{name}.wav", instrument_wave(cycle, harmonics, amp))
+
+
+def song_id(header):
+    for line in header.splitlines():
+        if "SONG_boot" not in line:
+            continue
+        number = line.split("=", 1)[1].strip().rstrip(",").rstrip(";")
+        return int(number)
+    raise SystemExit("tad-compiler did not export SONG_boot")
+
+
+def main():
+    if len(sys.argv) != 3:
+        raise SystemExit("usage: pack_music.py OUTPUT_DIR TAD-COMPILER")
+    out = Path(sys.argv[1])
+    compiler = sys.argv[2]
+    out.mkdir(parents=True, exist_ok=True)
+    write_samples()
+    asm_path = out / "audio.asm"
+    bin_path = out / "audio.bin"
+    enum_path = out / "audio-enums.h"
+    subprocess.run(
+        [compiler, "check", str(PROJECT)],
+        check=True)
+    subprocess.run(
+        [
+            compiler, "pv-export", "--lorom", "--bank", "2",
+            "--output-asm", str(asm_path),
+            "--output-bin", str(bin_path),
+            "--output-inc", str(enum_path),
+            str(PROJECT),
+        ],
+        check=True)
+    number = song_id(enum_path.read_text())
+    lines = [
+        line for line in asm_path.read_text().splitlines()
+        if not line.startswith(".export ")
+    ]
+    asm_path.write_text("\n".join(lines) + "\n")
+    (out / "songid.inc").write_text(f".define SONG_BOOT {number}\n")
+    print(f"boot theme: song {number}, {bin_path.stat().st_size} bytes")
+
+
+if __name__ == "__main__":
+    main()
