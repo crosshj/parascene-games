@@ -214,36 +214,16 @@ file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/iso_web.xml" "<?xml version=\"1.0\" enco
 ")
 
 get_filename_component(_repo "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
-set(_audio_json "")
-set(_audio_first 1)
+set(_audio_paths "")
 foreach(_mp3 ${AUDIO_MP3S})
 	cmake_path(GET _mp3 FILENAME _base)
-	if(_audio_first)
-		set(_audio_first 0)
-	else()
-		string(APPEND _audio_json ",\n")
-	endif()
-	string(APPEND _audio_json "      \"runner/audio/${_base}\"")
+	list(APPEND _audio_paths "runner/audio/${_base}")
 endforeach()
 cmake_path(GET MENU_AUDIO_MP3 FILENAME _menu_base)
-string(APPEND _audio_json ",\n      \"runner/audio/menu/${_menu_base}\"")
-file(WRITE "${_repo}/web/manifest.json" "{
-  \"games\": [
-    {
-      \"id\": \"runner\",
-      \"title\": \"Runner\",
-      \"bin\": \"build/runner-web.bin\",
-      \"download\": \"https://github.com/crosshj/parascene-games/releases/latest/download/runner.zip\",
-      \"cover\": \"runner/cover.png\",
-      \"share\": \"runner/share.png\",
-      \"blurb\": \"Pick a runner and hit the road. A PlayStation game you can play right in your browser.\",
-      \"width\": 320,
-      \"height\": 240,
-      \"menuAudioIndex\": ${MUSIC_MENU_TRACK},
-      \"audio\": [
-${_audio_json}
-      ]
-    }
-  ]
-}
-")
+list(APPEND _audio_paths "runner/audio/menu/${_menu_base}")
+# Keep every other game. Rewriting the file from scratch dropped them from Pages.
+execute_process(
+	COMMAND "${PYTHON3}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/update_web_manifest.py"
+		"${_repo}/web/manifest.json" "${MUSIC_MENU_TRACK}" ${_audio_paths}
+	COMMAND_ERROR_IS_FATAL ANY
+)
