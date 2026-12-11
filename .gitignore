@@ -12,3 +12,5 @@ dragonkin/dist/
 /dragonkin/tools/__pycache__/
 build/runner.bin
 build/dragonkin.sfc
+.tools/
+/.output

@@ -62,6 +62,12 @@
 .define shown $000a
 .define note $000c
 .define prefix $000e
+.define player_x $0010
+.define player_y $0011
+.define camera_x $0012
+.define camera_y $0014
+.define screen_x $0016
+.define screen_y $0018
 .define BOOT_IN 20
 .define BOOT_SHOWN 50
 .define BOOT_HOLD 170
@@ -210,12 +216,18 @@ SplashOn:
 	jmp Hold
 
 TitleMain:
+	lda phase
+	cmp #$03
+	bcs FieldMain
 	rep #$20
 	.accu 16
 	.index 8
 	lda frame
 	cmp #FADE
 	bcc TitleIdle
+	lda edge
+	and #$1000
+	bne StartField
 	lda edge
 	beq TitleIdle
 	ldx #$00
@@ -237,6 +249,318 @@ TitleIdle:
 	sep #$20
 	.accu 8
 	jmp Hold
+
+StartField:
+	sep #$20
+	.accu 8
+	jsr EnterField
+	jmp Hold
+
+FieldMain:
+	sep #$20
+	.accu 8
+	jsr FieldInput
+	jmp Hold
+
+EnterField:
+	sei
+	stz $4200
+	lda #$80
+	sta $2100
+	jsr UploadField
+	.accu 8
+	lda #$0a
+	sta player_x
+	lda #$0e
+	sta player_y
+	jsr UpdateFieldCamera
+	.accu 8
+	jsr UpdateFieldPlayer
+	.accu 8
+	lda #$0f
+	sta $2100
+	lda #$03
+	sta phase
+	stz frame
+	lda #$81
+	sta $4200
+	cli
+	rts
+
+UploadField:
+	.accu 8
+	rep #$20
+	.accu 16
+	lda #FieldTilesEnd-FieldTiles
+	sta $4305
+	lda #FieldTiles
+	sta $4302
+	lda #$1000
+	sta $2116
+	sep #$20
+	.accu 8
+	lda #:FieldTiles
+	sta $4304
+	lda #$01
+	sta $4300
+	lda #$18
+	sta $4301
+	lda #$80
+	sta $2115
+	lda #$01
+	sta $420b
+
+	rep #$20
+	.accu 16
+	lda #FieldMapEnd-FieldMap
+	sta $4305
+	lda #FieldMap
+	sta $4302
+	lda #$0000
+	sta $2116
+	sep #$20
+	.accu 8
+	lda #:FieldMap
+	sta $4304
+	lda #$01
+	sta $4300
+	lda #$18
+	sta $4301
+	lda #$80
+	sta $2115
+	lda #$01
+	sta $420b
+
+	rep #$20
+	.accu 16
+	lda #FieldPaletteEnd-FieldPalette
+	sta $4305
+	lda #FieldPalette
+	sta $4302
+	sep #$20
+	.accu 8
+	lda #:FieldPalette
+	sta $4304
+	lda #$00
+	sta $4300
+	lda #$22
+	sta $4301
+	stz $2121
+	lda #$01
+	sta $420b
+
+	rep #$20
+	.accu 16
+	lda #FieldActorTilesEnd-FieldActorTiles
+	sta $4305
+	lda #FieldActorTiles
+	sta $4302
+	lda #$4000
+	sta $2116
+	sep #$20
+	.accu 8
+	lda #:FieldActorTiles
+	sta $4304
+	lda #$01
+	sta $4300
+	lda #$18
+	sta $4301
+	lda #$80
+	sta $2115
+	lda #$01
+	sta $420b
+
+	rep #$20
+	.accu 16
+	lda #FieldActorPaletteEnd-FieldActorPalette
+	sta $4305
+	lda #FieldActorPalette
+	sta $4302
+	sep #$20
+	.accu 8
+	lda #:FieldActorPalette
+	sta $4304
+	lda #$00
+	sta $4300
+	lda #$22
+	sta $4301
+	; OBJ palette 7 occupies CGRAM $F0-$FF, clear of the current BG palette.
+	lda #$f0
+	sta $2121
+	lda #$01
+	sta $420b
+
+	; Field BG characters span VRAM words $1000-$301F. Keep OBJ characters
+	; at base 2 (word $4000) so the 8bpp field upload cannot overwrite them.
+	lda #$02
+	sta $2101
+	lda #$03
+	sta $2107
+	lda #$11
+	sta $212c
+	stz $210d
+	stz $210d
+	stz $210e
+	stz $210e
+	lda #$00
+	sta $2102
+	sta $2103
+	ldx #$80
+HideOam:
+	lda #$f0
+	sta $2104
+	stz $2104
+	stz $2104
+	stz $2104
+	dex
+	bne HideOam
+	lda #$03
+	sta $2105
+	rts
+
+FieldInput:
+	; On the SNES, the D-pad is the high byte ($4219), bits 3..0.
+	lda edge+1
+	and #$08
+	beq FieldDown
+	lda player_y
+	beq FieldMoved
+	dec player_y
+	bra FieldMoved
+FieldDown:
+	lda edge+1
+	and #$04
+	beq FieldLeft
+	lda player_y
+	cmp #FIELD_MAP_H-1
+	bcs FieldMoved
+	inc player_y
+	bra FieldMoved
+FieldLeft:
+	lda edge+1
+	and #$02
+	beq FieldRight
+	lda player_x
+	beq FieldMoved
+	dec player_x
+	bra FieldMoved
+FieldRight:
+	lda edge+1
+	and #$01
+	beq FieldInputDone
+	lda player_x
+	cmp #FIELD_MAP_W-1
+	bcc FieldRightOK
+	bra FieldMoved
+FieldRightOK:
+	inc player_x
+FieldMoved:
+	jsr UpdateFieldCamera
+	.accu 8
+	jsr UpdateFieldPlayer
+	.accu 8
+FieldInputDone:
+	rts
+
+UpdateFieldCamera:
+	rep #$30
+	.accu 16
+	.index 16
+	lda player_x
+	and #$00ff
+	asl a
+	asl a
+	asl a
+	asl a
+	cmp #$0078
+	bcs CameraXMove
+	lda #$0000
+	bra CameraXStore
+CameraXMove:
+	sec
+	sbc #$0078
+	cmp #FIELD_CAMERA_MAX_X+1
+	bcc CameraXStore
+	lda #FIELD_CAMERA_MAX_X
+CameraXStore:
+	sta camera_x
+	lda player_y
+	and #$00ff
+	asl a
+	asl a
+	asl a
+	asl a
+	cmp #$0068
+	bcs CameraYMove
+	lda #$0000
+	bra CameraYStore
+CameraYMove:
+	sec
+	sbc #$0068
+	cmp #FIELD_CAMERA_MAX_Y+1
+	bcc CameraYStore
+	lda #FIELD_CAMERA_MAX_Y
+CameraYStore:
+	sta camera_y
+	sep #$20
+	.accu 8
+	.index 16
+	lda camera_x
+	sta $210d
+	lda camera_x+1
+	sta $210d
+	lda camera_y
+	sta $210e
+	lda camera_y+1
+	sta $210e
+	sep #$10
+	rts
+
+UpdateFieldPlayer:
+	rep #$30
+	.accu 16
+	.index 16
+	lda player_x
+	and #$00ff
+	asl a
+	asl a
+	asl a
+	asl a
+	sec
+	sbc camera_x
+	sta screen_x
+	lda player_y
+	and #$00ff
+	asl a
+	asl a
+	asl a
+	asl a
+	sec
+	sbc camera_y
+	sta screen_y
+	sep #$20
+	.accu 8
+	lda #$00
+	sta $2102
+	sta $2103
+	lda screen_x
+	sta $2104
+	lda screen_y
+	sta $2104
+	lda #$00
+	sta $2104
+	lda #$3e
+	sta $2104
+	sep #$10
+	; Sprite 0 uses the large size selected by OBJSEL ($2101). The size
+	; bit lives in the OAM high table, separately from the four low-table bytes.
+	stz $2102
+	lda #$01
+	sta $2103
+	lda #$02
+	sta $2104
+	stz $2104
+	rts
 
 Poll:
 	sep #$20
@@ -433,6 +757,8 @@ VBlank:
 	.index 16
 	lda phase
 	and #$00ff
+	cmp #$0003
+	bcs FieldVBlank
 	cmp #$0002
 	bcs TitleVBlank
 	jsr BootLevel
@@ -446,6 +772,9 @@ TitleVBlank:
 	jsr UpdatePrompt
 	.accu 16
 	pla
+	bra StoreLevel
+FieldVBlank:
+	lda #$000f
 StoreLevel:
 	sep #$20
 	.accu 8
@@ -577,3 +906,11 @@ CopyPrompt:
 
 .include "tad-audio.asm"
 .include "audio.asm"
+
+.bank 3 slot 0
+.org $0000
+.section "FieldAssets" force
+
+.include "field-assets.inc"
+
+.ends
