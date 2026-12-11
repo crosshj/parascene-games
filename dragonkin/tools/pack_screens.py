@@ -40,6 +40,25 @@ LOGO_Y = 44
 PRESS_Y = 168
 COPY_Y = 212
 PRESS = "PRESS START"
+SOON = "COMING SOON!"
+# One blank tile for the mark, one blank tile of gap, then the message.
+# That keeps "COMING SOON!" centered once the mark is drawn in front.
+SOON_LINE = "  " + SOON
+# Joypad bits in $4218, high bit first. The mark is one dim glyph.
+PREFIX = (
+    (0x8000, "A"),
+    (0x4000, "X"),
+    (0x2000, "L"),
+    (0x1000, "R"),
+    (0x0080, "B"),
+    (0x0040, "Y"),
+    (0x0020, "select"),
+    (0x0010, "start"),
+    (0x0008, "up"),
+    (0x0004, "down"),
+    (0x0002, "left"),
+    (0x0001, "right"),
+)
 COPY = "(C) 2026 PARASCENE, BROKENTOYZ"
 WHITE = (255, 255, 255)
 DIM = (48, 40, 56)
@@ -151,6 +170,26 @@ GLYPHS = {
         "##..##..",
         "##..##..",
         "####....",
+        "........",
+    ]),
+    "G": glyph([
+        ".#####..",
+        "##......",
+        "##......",
+        "##.###..",
+        "##..##..",
+        "##..##..",
+        ".#####..",
+        "........",
+    ]),
+    "I": glyph([
+        "..##....",
+        "..##....",
+        "..##....",
+        "..##....",
+        "..##....",
+        "..##....",
+        "..##....",
         "........",
     ]),
     "E": glyph([
@@ -273,6 +312,96 @@ GLYPHS = {
         "######..",
         "........",
     ]),
+    "X": glyph([
+        "##..##..",
+        ".##.##..",
+        "..##....",
+        "..##....",
+        "..##....",
+        ".##.##..",
+        "##..##..",
+        "........",
+    ]),
+    "L": glyph([
+        "##......",
+        "##......",
+        "##......",
+        "##......",
+        "##......",
+        "##......",
+        "######..",
+        "........",
+    ]),
+    "up": glyph([
+        "..##....",
+        ".####...",
+        "######..",
+        "..##....",
+        "..##....",
+        "..##....",
+        "..##....",
+        "........",
+    ]),
+    "down": glyph([
+        "..##....",
+        "..##....",
+        "..##....",
+        "..##....",
+        "######..",
+        ".####...",
+        "..##....",
+        "........",
+    ]),
+    "left": glyph([
+        "....##..",
+        "...##...",
+        "..##....",
+        "######..",
+        "..##....",
+        "...##...",
+        "....##..",
+        "........",
+    ]),
+    "right": glyph([
+        ".##.....",
+        "..##....",
+        "...##...",
+        ".######.",
+        "...##...",
+        "..##....",
+        ".##.....",
+        "........",
+    ]),
+    "start": glyph([
+        "##......",
+        "####....",
+        "######..",
+        "######..",
+        "######..",
+        "####....",
+        "##......",
+        "........",
+    ]),
+    "select": glyph([
+        "........",
+        ".#####..",
+        "##...##.",
+        "##...##.",
+        "##...##.",
+        ".#####..",
+        "........",
+        "........",
+    ]),
+    "!": glyph([
+        "..##....",
+        "..##....",
+        "..##....",
+        "..##....",
+        "........",
+        "..##....",
+        "..##....",
+        "........",
+    ]),
     ",": glyph([
         "........",
         "........",
@@ -361,6 +490,75 @@ def stamp_text(frame, palette, text, y, color):
                     frame[at + col] = index
 
 
+def untile(blob):
+    pixels = [0] * 64
+    for pair in range(4):
+        base = pair * 16
+        shift = pair * 2
+        for y in range(8):
+            low = blob[base + y * 2]
+            high = blob[base + y * 2 + 1]
+            for x in range(8):
+                bit = 0x80 >> x
+                if low & bit:
+                    pixels[y * 8 + x] |= 1 << shift
+                if high & bit:
+                    pixels[y * 8 + x] |= 1 << (shift + 1)
+    return pixels
+
+
+def prompt_row(frame, tiles, y):
+    """One tilemap row, appending any new 8bpp tiles the line needs."""
+    if y % 8:
+        raise SystemExit(f"prompt row y={y} is not on a tile")
+    blobs = [tiles[i:i + 64] for i in range(0, len(tiles), 64)]
+    lookup = {blob: index for index, blob in enumerate(blobs)}
+    row = y // 8
+    entries = bytearray(32 * 2)
+    for col in range(32):
+        cell = []
+        for py in range(8):
+            start = ((row * 8 + py) * SCREEN_W) + col * 8
+            cell.extend(frame[start:start + 8])
+        blob = pl.tile_bytes(cell)
+        index = lookup.get(blob)
+        if index is None:
+            index = len(blobs)
+            lookup[blob] = index
+            blobs.append(blob)
+        entries[col * 2] = index & 0xFF
+        entries[col * 2 + 1] = (index >> 8) & 0xFF
+        got = untile(blobs[index])
+        if got != cell:
+            raise SystemExit("prompt tile does not round-trip")
+    return b"".join(blobs), bytes(entries)
+
+
+def add_tile(tiles, cell):
+    blobs = [tiles[i:i + 64] for i in range(0, len(tiles), 64)]
+    lookup = {blob: index for index, blob in enumerate(blobs)}
+    blob = pl.tile_bytes(cell)
+    index = lookup.get(blob)
+    if index is None:
+        if untile(blob) != cell:
+            raise SystemExit("prefix tile does not round-trip")
+        index = len(blobs)
+        blobs.append(blob)
+    return b"".join(blobs), index
+
+
+def glyph_cell(name, color_i):
+    bits = GLYPHS.get(name)
+    if bits is None:
+        raise SystemExit(f"no glyph for {name}")
+    cell = [0] * 64
+    for row, bitsrow in enumerate(bits):
+        for col in range(8):
+            if bitsrow & (0x80 >> col):
+                cell[row * 8 + col] = color_i
+    return cell
+
+
 def write_inc(path, chunks):
     """chunks is (marker, [(label, filename), ...]). Sizes are label differences."""
     lines = []
@@ -386,7 +584,7 @@ def pack_picture(indexed, width, height, palette, top, lines=()):
     got = snes_rom.render_bg_from_parts(tiles, tilemap, pal)
     if got != pl.paint(screen, SCREEN_W, SCREEN_H, colors):
         raise SystemExit("packed tiles do not round-trip to the screen")
-    return tiles, tilemap, pal, got, colors
+    return tiles, tilemap, pal, got, colors, palette
 
 
 def main():
@@ -398,7 +596,7 @@ def main():
     _div, bw, bh, boot_pal, boot_idx = load_art(
         RUNNER_SCREENS / "parascene.png", SCREEN_W, SCREEN_H, knock=False)
     boot_top = (SCREEN_H - bh) // 2
-    boot_tiles, boot_map, boot_pal_raw, boot_rgb, _colors = pack_picture(
+    boot_tiles, boot_map, boot_pal_raw, boot_rgb, _colors, _boot_pal = pack_picture(
         boot_idx, bw, bh, boot_pal, boot_top)
     (out / "logo.chr").write_bytes(boot_tiles)
     (out / "logo.map").write_bytes(boot_map)
@@ -417,7 +615,7 @@ def main():
     src_w, src_h, _pixels = pl.ps.read_png(SCREENS / "brokentoyz.png")
     div, yw, yh, toy_pal, toy_idx = load_art(
         SCREENS / "brokentoyz.png", SCREEN_W, SCREEN_H, knock=True)
-    toy_tiles, toy_map, toy_pal_raw, toy_rgb, _colors = pack_picture(
+    toy_tiles, toy_map, toy_pal_raw, toy_rgb, _colors, _toy_pal = pack_picture(
         toy_idx, yw, yh, toy_pal, (SCREEN_H - yh) // 2)
     (out / "toy.chr").write_bytes(toy_tiles)
     (out / "toy.map").write_bytes(toy_map)
@@ -440,14 +638,40 @@ def main():
         SCREENS / "title.png", SCREEN_W, TITLE_MAX_H, knock=True)
     if LOGO_Y + th > PRESS_Y:
         raise SystemExit("title logo overlaps PRESS START")
-    title_tiles, title_map, title_pal_raw, title_rgb, _title_colors = pack_picture(
+    title_tiles, title_map, title_pal_raw, title_rgb, _title_colors, used = pack_picture(
         title_idx, tw, th, title_pal, LOGO_Y,
         ((PRESS, PRESS_Y, WHITE), (COPY, COPY_Y, DIM)))
+    row = PRESS_Y // 8
+    press_row = title_map[row * 64:(row + 1) * 64]
+    soon = bytearray(place(title_idx, tw, th, LOGO_Y))
+    stamp_text(soon, used, COPY, COPY_Y, DIM)
+    if len(SOON_LINE) * 8 > SCREEN_W or (SCREEN_W - len(SOON_LINE) * 8) % 16:
+        raise SystemExit("COMING SOON line is not centered on a tile")
+    mark_col = (SCREEN_W - len(SOON_LINE) * 8) // 16
+    if mark_col != 9 or (PRESS_Y // 8) * 32 + mark_col != 0x02A9:
+        raise SystemExit("COMING SOON mark is not at tilemap $02A9")
+    stamp_text(soon, used, SOON_LINE, PRESS_Y, WHITE)
+    title_tiles, soon_row = prompt_row(soon, title_tiles, PRESS_Y)
+    if soon_row[mark_col * 2:mark_col * 2 + 2] != b"\x00\x00":
+        raise SystemExit("COMING SOON mark tile is not blank")
+    dim = color_index(used, DIM)
+    prefix_words = []
+    for _mask, name in PREFIX:
+        title_tiles, index = add_tile(title_tiles, glyph_cell(name, dim))
+        prefix_words.append(index)
     if len(title_tiles) > 0x6000:
         raise SystemExit("title tiles overlap the sprite characters")
+    check = bytearray(place(title_idx, tw, th, LOGO_Y))
+    stamp_text(check, used, PRESS, PRESS_Y, WHITE)
+    stamp_text(check, used, COPY, COPY_Y, DIM)
+    _tiles, packed_press = prompt_row(check, title_tiles, PRESS_Y)
+    if packed_press != press_row:
+        raise SystemExit("PRESS START row does not match the title map")
     (out / "title.chr").write_bytes(title_tiles)
     (out / "title.map").write_bytes(title_map)
     (out / "title.pal").write_bytes(title_pal_raw)
+    (out / "press.row").write_bytes(press_row)
+    (out / "soon.row").write_bytes(soon_row)
 
     pl.write_png(out / "title-expected.png", SCREEN_W, SCREEN_H, title_rgb)
     write_inc(out / "title.inc", [(
@@ -458,6 +682,23 @@ def main():
             ("TitlePal", (out / "title.pal").as_posix()),
         ),
     )])
+    with (out / "title.inc").open("a") as inc:
+        inc.write(
+            "PressRow:\n"
+            f'\t.incbin "{(out / "press.row").as_posix()}"\n'
+            "PressRowEnd:\n"
+            "SoonRow:\n"
+            f'\t.incbin "{(out / "soon.row").as_posix()}"\n'
+            "SoonRowEnd:\n"
+        )
+    lines = ["ButtonMask:"]
+    for mask, _name in PREFIX:
+        lines.append(f"\t.dw ${mask:04X}")
+    lines.append("ButtonMaskEnd:")
+    lines.append("PrefixWord:")
+    for index in prefix_words:
+        lines.append(f"\t.dw ${index:04X}")
+    (out / "prompt.inc").write_text("\n".join(lines) + "\n")
     # The card is the start screen, centered the way a 256x224 picture sits
     # in Runner's 320x240 frame. The side margins are the same black.
     cover = bytearray(pl.COVER_W * pl.COVER_H * 3)
@@ -476,7 +717,7 @@ def main():
     src_w, src_h, _pixels = pl.ps.read_png(SCREENS / "title-stack.png")
     div, sw, sh, stack_pal, stack_idx = load_art(
         SCREENS / "title-stack.png", SCREEN_W, SCREEN_H, knock=True)
-    stack_tiles, stack_map, stack_pal_raw, stack_rgb, _colors = pack_picture(
+    stack_tiles, stack_map, stack_pal_raw, stack_rgb, _colors, _stack_pal = pack_picture(
         stack_idx, sw, sh, stack_pal, (SCREEN_H - sh) // 2)
     (out / "stack.chr").write_bytes(stack_tiles)
     (out / "stack.map").write_bytes(stack_map)

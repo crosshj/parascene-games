@@ -58,6 +58,7 @@ add_custom_command(
 		"${PACK_DIR}/title-expected.png"
 		"${PACK_DIR}/stack-expected.png"
 		"${PACK_DIR}/cover.png"
+		"${PACK_DIR}/prompt.inc"
 	COMMAND "${PYTHON3}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_screens.py"
 		"${PACK_DIR}"
 	DEPENDS
@@ -113,6 +114,7 @@ add_custom_command(
 		"${LOGO_INC}"
 		"${TOY_INC}"
 		"${TITLE_INC}"
+		"${PACK_DIR}/prompt.inc"
 		"${SONG_INC}"
 		"${AUDIO_ASM}"
 		"${PACK_DIR}/logo.chr"

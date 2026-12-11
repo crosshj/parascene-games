@@ -5,7 +5,9 @@
 ; Each splash matches Runner's clock at 60 Hz: 20 frames black, 30-frame
 ; fade in, hold, 30-frame fade out, then black. Confirm during a hold skips
 ; to that splash's fade out. The title screen fades the game logo in over
-; 30 frames, then shows PRESS START and the copyright. Confirm does not leave it.
+; 30 frames, then shows PRESS START and the copyright. Any button swaps
+; that line for a dim mark of the button, then COMING SOON!, for three
+; seconds, then puts PRESS START back. Another press starts it over.
 
 .memorymap
 	defaultslot 0
@@ -57,12 +59,16 @@
 .define held $0004
 .define prev $0006
 .define edge $0008
+.define shown $000a
+.define note $000c
+.define prefix $000e
 .define BOOT_IN 20
 .define BOOT_SHOWN 50
 .define BOOT_HOLD 170
 .define BOOT_OUT 200
 .define BOOT_END 220
 .define FADE 30
+.define SOON_HOLD 180
 .define CONFIRM $8090
 .define LOROM
 .define TAD_DEFAULT_AUDIO_MODE 1
@@ -94,6 +100,9 @@ Start:
 	stz held
 	stz prev
 	stz edge
+	stz shown
+	stz note
+	stz prefix
 	sep #$30
 	.accu 8
 	.index 8
@@ -201,6 +210,31 @@ SplashOn:
 	jmp Hold
 
 TitleMain:
+	rep #$20
+	.accu 16
+	.index 8
+	lda frame
+	cmp #FADE
+	bcc TitleIdle
+	lda edge
+	beq TitleIdle
+	ldx #$00
+FindButton:
+	lda.w ButtonMask,x
+	and edge
+	bne FoundButton
+	inx
+	inx
+	cpx #ButtonMaskEnd-ButtonMask
+	bne FindButton
+	bra TitleIdle
+FoundButton:
+	lda.w PrefixWord,x
+	sta prefix
+	lda #SOON_HOLD
+	sta note
+TitleIdle:
+	sep #$20
 	.accu 8
 	jmp Hold
 
@@ -408,6 +442,10 @@ TitleVBlank:
 	.accu 16
 	jsr TitleLevel
 	.accu 16
+	pha
+	jsr UpdatePrompt
+	.accu 16
+	pla
 StoreLevel:
 	sep #$20
 	.accu 8
@@ -464,6 +502,66 @@ TitleFade:
 	lsr a
 	rts
 
+UpdatePrompt:
+	.accu 16
+	lda note
+	beq ShowPress
+	lda shown
+	bne RefreshMark
+	inc shown
+	lda #SoonRow
+	jsr CopyPrompt
+	.accu 16
+RefreshMark:
+	lda #$02A9
+	sta $2116
+	sep #$20
+	.accu 8
+	lda #$80
+	sta $2115
+	rep #$20
+	.accu 16
+	lda prefix
+	sta $2118
+	dec note
+	rts
+ShowPress:
+	.accu 16
+	lda shown
+	beq PromptDone
+	stz shown
+	lda #PressRow
+	jsr CopyPrompt
+	.accu 16
+PromptDone:
+	rts
+
+CopyPrompt:
+	.accu 16
+	pha
+	lda #$02A0
+	sta $2116
+	pla
+	sta $4302
+	lda #PressRowEnd-PressRow
+	sta $4305
+	sep #$20
+	.accu 8
+	lda #:PressRow
+	sta $4304
+	lda #$01
+	sta $4300
+	lda #$18
+	sta $4301
+	lda #$80
+	sta $2115
+	lda #$01
+	sta $420b
+	rep #$20
+	.accu 16
+	rts
+
+.include "prompt.inc"
 .include "logo.inc"
 .include "toy.inc"
 

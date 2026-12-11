@@ -190,6 +190,10 @@
     button.wide .cap { font-size: 16px; line-height: 1; text-transform: uppercase; color: var(--mark); }
     button.btn.on, button.wide.on { background-color: var(--line); border-color: var(--pink); box-shadow: none; }
     .face button.btn.on { background: var(--face); }
+    .face button.btn.letter {
+      color: #1a1028; font-size: 20px; font-weight: 700; background: var(--snes);
+    }
+    .face button.btn.letter.on { background: var(--snes); border-color: var(--pink); }
     button.wide.on { background: none; border-color: transparent; box-shadow: none; }
     button.wide.on .body { stroke: var(--pink); }
 
@@ -310,6 +314,19 @@
       { id: "l1", idx: 10, gp: 4, keys: ["KeyQ"], label: "Previous song (L1)", slot: null },
       { id: "r1", idx: 11, gp: 5, keys: ["KeyE"], label: "Next song (R1)", slot: null },
     ];
+    /* Same RetroPad indexes. Super Nintendo shows its own letters and colors,
+       and has no song-skip shoulders. */
+    function controlsFor(game) {
+      if ((game.system || "psx") !== "snes") return BUTTONS;
+      const face = {
+        tri: { label: "X", color: "#6a7de0" },
+        sqr: { label: "Y", color: "#6fbf6a" },
+        cir: { label: "A", color: "#e25b6a" },
+        crs: { label: "B", color: "#e2c84a" },
+      };
+      return BUTTONS.filter((b) => b.id !== "l1" && b.id !== "r1").map((b) =>
+        face[b.id] ? { ...b, ...face[b.id] } : { ...b });
+    }
     const PAD = ["BUTTON_2", "BUTTON_4", "SELECT", "START", "DPAD_UP", "DPAD_DOWN", "DPAD_LEFT", "DPAD_RIGHT",
       "BUTTON_1", "BUTTON_3", "LEFT_TOP_SHOULDER", "RIGHT_TOP_SHOULDER", "LEFT_BOTTOM_SHOULDER",
       "RIGHT_BOTTOM_SHOULDER", "LEFT_STICK", "RIGHT_STICK", "LEFT_STICK_X:+1", "LEFT_STICK_X:-1",
@@ -1018,9 +1035,9 @@
       }, 200);
     }
 
-    function wirePad() {
+    function wirePad(buttons) {
       const byKey = new Map();
-      for (const b of BUTTONS) {
+      for (const b of buttons) {
         b.el = document.querySelector(`[data-id="${b.id}"]`);
         b.holders = new Set();
         for (const k of b.keys) byKey.set(k, b);
@@ -1047,7 +1064,7 @@
         free(b, e.code);
       }, true);
       addEventListener("blur", () => {
-        for (const b of BUTTONS) {
+        for (const b of buttons) {
           for (const who of [...b.holders]) if (who !== "pad") b.holders.delete(who);
           send(b);
         }
@@ -1181,7 +1198,7 @@
         syncPads(list);
         const pad = chosen === "hid" ? null : list.find(p => p.index === chosen);
         let any = false;
-        for (const b of BUTTONS) {
+        for (const b of buttons) {
           const axis = b.axis != null && pad && (pad.axes[b.axis] || 0) * b.sign > 0.5;
           const down = chosen === "hid" && hid.device
             ? hidPressed(b)
@@ -1191,7 +1208,7 @@
         }
         requestAnimationFrame(watchPads);
       })();
-      for (const b of BUTTONS) {
+      for (const b of buttons) {
         if (!b.el) continue;
         b.el.addEventListener("pointerdown", (e) => {
           e.preventDefault();
@@ -1339,9 +1356,10 @@
       document.getElementById("more").hidden = false;
       document.title = `${game.title} | Parascene Games`;
       const keyName = (k) => k.replace(/^Key/, "").replace(/^Shift.*/, "Shift").replace(/^Arrow.*/, "Arrows");
+      const buttons = controlsFor(game);
       const keyHelp = [
         ["Move", "Arrows", "WASD"],
-        ...BUTTONS.filter((b) => b.slot !== "pad").map((b) => [b.label, ...new Set(b.keys.map(keyName))])
+        ...buttons.filter((b) => b.slot !== "pad").map((b) => [b.label, ...new Set(b.keys.map(keyName))])
       ].map(([label, ...keys]) => `<span>${keys.map((k) => `<kbd>${k}</kbd>`).join("")}${label}</span>`).join("");
       const snes = game.system === "snes";
       const discTitle = snes ? "Play it on a Super Nintendo" : "Play it on a real PlayStation";
@@ -1417,7 +1435,7 @@
       }
       if (game.system === "snes") document.getElementById("bezel").hidden = true;
       if (!navigator.hid || game.system === "snes") document.getElementById("findpad").hidden = true;
-      for (const b of BUTTONS) {
+      for (const b of buttons) {
         if (b.slot === "pad" || !b.slot) continue;
         const el = document.createElement("button");
         el.type = "button";
@@ -1429,6 +1447,10 @@
             ? `<path class="body" d="M3 2 L61 20 L3 38 Z"/><path class="hi" d="M18 11 L42 18.5 L42 21.5 L18 14 Z"/>`
             : `<rect class="body" x="1.5" y="1.5" width="61" height="37" rx="8"/><rect class="hi" x="10" y="7" width="44" height="6" rx="1"/>`;
           el.innerHTML = `<svg class="shape" viewBox="0 0 64 40">${draw}</svg><span class="cap">${b.label}</span>`;
+        } else if (b.slot === "face" && b.color) {
+          el.classList.add("letter");
+          el.style.setProperty("--snes", b.color);
+          el.textContent = b.label;
         } else if (b.slot === "face") {
           const mark = {
             tri: `<path d="M50 6 L88 78 L12 78 Z" stroke-width="9" stroke-linejoin="round"/>`,
@@ -1458,7 +1480,7 @@
       });
       offerDisc(game);
       window.__music = Music(game);
-      wirePad();
+      wirePad(buttons);
       boot(game);
       document.getElementById("play").addEventListener("click", () => {
         if (game.system !== "snes") cardStatus("Memory card connecting");
