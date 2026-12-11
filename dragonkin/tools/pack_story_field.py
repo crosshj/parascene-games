@@ -40,7 +40,30 @@ DIRT_PATH = {
     (0, 1, 0, 1): 86,
     (0, 0, 0, 1): 87,
 }
-PATH_JOINS = {"P", "D", "C"}
+PATH_JOINS = {"P", "D", "E", "C"}
+
+# Pathways Wang set, type edge. Order is north, east, south, west.
+# These are the animated stream tiles from the overworld sheet.
+WATER_EDGES = {
+    (0, 0, 1, 0): 270,
+    (0, 1, 1, 0): 271,
+    (0, 1, 1, 1): 272,
+    (0, 0, 1, 1): 273,
+    (1, 0, 1, 0): 297,
+    (1, 1, 1, 0): 298,
+    (1, 1, 1, 1): 299,
+    (1, 0, 1, 1): 300,
+    (1, 0, 0, 0): 324,
+    (1, 1, 0, 0): 325,
+    (1, 1, 0, 1): 326,
+    (1, 0, 0, 1): 327,
+    (0, 1, 0, 0): 352,
+    (0, 1, 0, 1): 353,
+    (0, 0, 0, 1): 354,
+}
+
+# Overworld Wang corners: top-right, bottom-right, bottom-left, top-left.
+SEA_NAMES = ("grass", "sand", "seawater-light", "seawater-medium", "seawater-deep")
 
 # Overworld Wang set, type corner. Order is top-right, bottom-right, bottom-left, top-left.
 # Peer color is air. A bunch continues into tile 217 when every corner is trees.
@@ -62,13 +85,52 @@ TREE_CORNERS = {
     (True, True, True, True): 217,
 }
 
+# Grass/sand Wang corners, same order as the trees. Full sand is tile 50.
+SAND_CORNERS = {
+    (False, False, False, True): 78,
+    (False, False, True, False): 24,
+    (False, False, True, True): 51,
+    (False, True, False, False): 22,
+    (False, True, False, True): 79,
+    (False, True, True, False): 23,
+    (False, True, True, True): 26,
+    (True, False, False, False): 76,
+    (True, False, False, True): 77,
+    (True, False, True, False): 80,
+    (True, False, True, True): 53,
+    (True, True, False, False): 49,
+    (True, True, False, True): 52,
+    (True, True, True, False): 25,
+    (True, True, True, True): 50,
+    # A shore step can be sand without a full 2x2. It stays sand rather than vanishing.
+    (False, False, False, False): 50,
+}
+
 CELLS = {
     "G": ("over", 0, False),
-    "W": ("over", 305, True),
+    # Tufts and flowers are the other two full-grass cells on the sheet.
+    "g": ("over", 1, False),
+    "f": ("over", 2, False),
+    # Full water-path cell. Its four frames are the sheet's animated river.
+    "W": ("over", 299, True),
     "S": ("over", 50, False),
-    "F": ("dun", 0, False),
-    "B": ("dun", 52, True),
+    # The sample field's brown signboard. The post at 707 reads as a stump.
+    "N": ("over", 817, True),
+    # The post on grass is opaque. Indoors, the transparent sign sits on stone.
+    "M": ("over", 785, True),
+    "Y": ("over", 729, True),
+    "R": ("over", 758, True),
+    "U": ("over", 730, False),
+    "Q": ("over", 704, False),
+    "e": ("over", 114, True),
+    "o": ("over", 703, False),
+    # Sample rooms use the plain floor, not the brick at tile 0.
+    "F": ("dun", 4, False),
+    "B": ("dun", 26, True),
+    # D keeps the sheet's planks, which run across a north-south road.
+    # E is that same tile turned so the planks follow an east-west road.
     "D": ("over", 848, False),
+    "E": ("over", 848, False),
     "C": ("dun", 462, False),
     "a": ("over", 734, True),
     "b": ("over", 735, True),
@@ -81,6 +143,46 @@ for _corners, _tile_id in TREE_CORNERS.items():
     # Three tree corners is the solid mass. The two-corner fringe is the walkable edge.
     _solid = sum(_corners) >= 3
     CELLS["t" + "".join(str(int(bit)) for bit in _corners)] = ("over", _tile_id, _solid)
+for _corners, _tile_id in SAND_CORNERS.items():
+    CELLS["s" + "".join(str(int(bit)) for bit in _corners)] = ("over", _tile_id, False)
+
+# Floor mix from the sample rooms, counted where the cell is not touching a wall.
+# 4 is the plain floor. The rest are the worn stones the example scatters in.
+DUNGEON_FLOOR = (4, 4, 4, 4, 4, 4, 78, 78, 33, 85, 32, 59, 31, 57, 83, 56)
+# Wall faces from sample-map1. 289 is the black outside the rooms.
+DUNGEON_WALL = {
+    "nw": 1,
+    "ne": 3,
+    "sw": 53,
+    "se": 55,
+    "h": 80,
+    "v": 26,
+    "fill": 289,
+}
+for _tile_id in DUNGEON_FLOOR:
+    # Cracks and worn stones are still floor. Walls are the cells that block.
+    CELLS[f"d{_tile_id}"] = ("dun", _tile_id, False)
+for _tile_id in DUNGEON_WALL.values():
+    CELLS[f"d{_tile_id}"] = ("dun", _tile_id, True)
+
+TITLES = {
+    "veyrwood": "VEYRWOOD",
+    "watchtower": "OLD WATCHTOWER",
+    "briarwild": "BRIARWILD",
+    "ashen-coast": "ASHEN COAST",
+    "well-chamber": "OLD WELL",
+    "vault": "MEMORY VAULT",
+    "hollow-marches": "HOLLOW MARCHES",
+    "elarion": "ELARION",
+    "undercity": "UNDERCITY",
+    "sahr-vey": "SAHR VEY",
+    "buried-empire": "BURIED EMPIRE",
+    "nivareth": "NIVARETH",
+    "kharduum": "KHAR DUUM",
+    "thalassar": "THALASSAR",
+    "aetherion": "AETHERION",
+    "dominion": "THE DOMINION",
+}
 
 REGIONS = ("woods", "coast", "heart", "desert", "ice", "under", "sea", "sky")
 
@@ -163,7 +265,7 @@ def cell_pixels(sheets, source, tile_id):
     pixels, width, columns = sheets[source]
     x0 = (tile_id % columns) * TILE
     y0 = (tile_id // columns) * TILE
-    if x0 + TILE > width:
+    if x0 + TILE > width or (y0 + TILE) * width > len(pixels):
         raise ValueError(f"{source} tile {tile_id} is outside the sheet")
     return [pixels[(y0 + y) * width + x0 + x] for y in range(TILE) for x in range(TILE)]
 
@@ -209,6 +311,260 @@ def column(grid, x, y0, y1, kind):
 def row(grid, y, x0, x1, kind):
     for x in range(x0, x1 + 1):
         grid[y][x] = kind
+
+
+def rotate_cw(cell):
+    """Turn a 16x16 cell a quarter turn clockwise."""
+    turned = [None] * (TILE * TILE)
+    for y in range(TILE):
+        for x in range(TILE):
+            turned[x * TILE + (TILE - 1 - y)] = cell[y * TILE + x]
+    return turned
+
+
+def resolve_bridges(grid):
+    """Point the planks along the road. A crossing keeps the axis that continues through."""
+    height = len(grid)
+    width = len(grid[0])
+
+    def joins(x, y):
+        return 0 <= x < width and 0 <= y < height and grid[y][x] in PATH_JOINS
+
+    resolved = [line[:] for line in grid]
+    for y in range(height):
+        for x in range(width):
+            if grid[y][x] != "D":
+                continue
+            north, south = joins(x, y - 1), joins(x, y + 1)
+            west, east = joins(x - 1, y), joins(x + 1, y)
+            horizontal = int(west) + int(east)
+            vertical = int(north) + int(south)
+            if horizontal > vertical:
+                resolved[y][x] = "E"
+    return resolved
+
+
+def load_sea_corners():
+    """Tile id for each sand and seawater corner mix in the overworld Wang set."""
+    import xml.etree.ElementTree as ET
+
+    root = ET.parse(pack_field_assets.TSX_PATH).getroot()
+    lookup = {}
+    for wangset in root.iter("wangset"):
+        if wangset.attrib.get("name") != "overworld":
+            continue
+        names = ["none"] + [color.attrib["name"] for color in wangset.findall("wangcolor")]
+        for wangtile in wangset.findall("wangtile"):
+            parts = [int(part) for part in wangtile.attrib["wangid"].split(",")]
+            corners = tuple(names[parts[index]] for index in (1, 3, 5, 7))
+            if any(name in SEA_NAMES[1:] for name in corners):
+                lookup[corners] = int(wangtile.attrib["tileid"])
+    return lookup
+
+
+SEA_CORNERS = load_sea_corners()
+
+
+def load_cliff_corners():
+    """Grass/cliff corner pairs from the overworld Wang set. True means the higher ground."""
+    import xml.etree.ElementTree as ET
+
+    root = ET.parse(pack_field_assets.TSX_PATH).getroot()
+    lookup = {}
+    for wangset in root.iter("wangset"):
+        if wangset.attrib.get("name") != "overworld":
+            continue
+        names = ["none"] + [color.attrib["name"] for color in wangset.findall("wangcolor")]
+        for wangtile in wangset.findall("wangtile"):
+            parts = [int(part) for part in wangtile.attrib["wangid"].split(",")]
+            corners = tuple(names[parts[index]] for index in (1, 3, 5, 7))
+            if any(name == "cliff" for name in corners) and all(name in ("grass", "cliff") for name in corners):
+                lookup.setdefault(tuple(name == "cliff" for name in corners), int(wangtile.attrib["tileid"]))
+    if len(lookup) != 15:
+        raise ValueError(f"cliff autotiles cover {len(lookup)} corners; the sheet has 15")
+    return lookup
+
+
+CLIFF_CORNERS = load_cliff_corners()
+for _corners, _tile_id in CLIFF_CORNERS.items():
+    CELLS["v" + "".join(str(int(bit)) for bit in _corners)] = ("over", _tile_id, True)
+# The flat top of a rise is ordinary grass, and it is still out of bounds.
+for _name, _tile_id in (("0", 0), ("1", 1), ("2", 2)):
+    CELLS["h" + _name] = ("over", _tile_id, True)
+for _corners, _tile_id in TREE_CORNERS.items():
+    CELLS["r" + "".join(str(int(bit)) for bit in _corners)] = ("over", _tile_id, True)
+CELLS["yj"] = ("over", 729, True)
+CELLS["yk"] = ("over", 729, True)
+
+
+def resolve_river(grid):
+    """Draw the stream with the water-path edges. A bridge counts as water so the channel runs into it."""
+    height = len(grid)
+    width = len(grid[0])
+
+    def joins(x, y):
+        # Past the map the channel keeps going, so the edge is not a rounded end.
+        if not (0 <= x < width and 0 <= y < height):
+            return True
+        return grid[y][x] in ("W", "D", "E")
+
+    resolved = [line[:] for line in grid]
+    for y in range(height):
+        for x in range(width):
+            if grid[y][x] != "W":
+                continue
+            edges = (
+                joins(x, y - 1),
+                joins(x + 1, y),
+                joins(x, y + 1),
+                joins(x - 1, y),
+            )
+            tile_id = WATER_EDGES.get(tuple(int(bit) for bit in edges), 299)
+            key = f"w{tile_id}"
+            CELLS[key] = ("over", tile_id, True)
+            resolved[y][x] = key
+    return resolved
+
+
+def resolve_coast(grid):
+    """Sand, then shallow, medium, and deep water. The bands come from the overworld Wang set."""
+    if not any(cell == "L" for line in grid for cell in line):
+        return grid
+    height = len(grid)
+    width = len(grid[0])
+    sea = {(x, y) for y, line in enumerate(grid) for x, cell in enumerate(line) if cell == "L"}
+    shore = {(x, y) for y, line in enumerate(grid) for x, cell in enumerate(line) if cell == "S"}
+    dist = {}
+    wave = [cell for cell in sea if any(
+        (cell[0] + dx, cell[1] + dy) in shore
+        or (
+            0 <= cell[0] + dx < width
+            and 0 <= cell[1] + dy < height
+            and grid[cell[1] + dy][cell[0] + dx] in ("D", "E", "P", "S")
+        )
+        for dx, dy in ((0, 1), (0, -1), (1, 0), (-1, 0))
+    )]
+    for cell in wave:
+        dist[cell] = 1
+    index = 0
+    while index < len(wave):
+        x, y = wave[index]
+        index += 1
+        for dx, dy in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+            nxt = (x + dx, y + dy)
+            if nxt in sea and nxt not in dist:
+                dist[nxt] = dist[(x, y)] + 1
+                wave.append(nxt)
+
+    def band(x, y):
+        step = dist.get((x, y), 99)
+        if step <= 2:
+            return 2
+        if step <= 4:
+            return 3
+        return 4
+
+    def depth_at(x, y, fallback):
+        if not (0 <= x < width and 0 <= y < height):
+            return fallback
+        kind = grid[y][x]
+        if kind == "S" or kind == "P":
+            return 1
+        if kind == "L":
+            return band(x, y)
+        if kind in ("D", "E"):
+            return 2
+        return 0
+
+    groups = (
+        ((0, -1), (1, -1), (0, 0), (1, 0)),
+        ((0, 0), (1, 0), (0, 1), (1, 1)),
+        ((-1, 0), (0, 0), (-1, 1), (0, 1)),
+        ((-1, -1), (0, -1), (-1, 0), (0, 0)),
+    )
+    resolved = [line[:] for line in grid]
+    for y in range(height):
+        for x in range(width):
+            if grid[y][x] == "S":
+                here = 1
+            elif grid[y][x] == "L":
+                here = band(x, y)
+            else:
+                continue
+            depths = []
+            for group in groups:
+                taken = min(depth_at(x + dx, y + dy, here) for dx, dy in group)
+                if taken < here - 1:
+                    taken = here - 1
+                elif taken > here + 1:
+                    taken = here + 1
+                depths.append(taken)
+            if min(depths) < here and max(depths) > here:
+                depths = [here if depth == here else here - 1 for depth in depths]
+            corners = tuple(SEA_NAMES[depth] for depth in depths)
+            if corners not in SEA_CORNERS:
+                raise ValueError(f"no coast tile for {corners} at {(x, y)}")
+            tile_id = SEA_CORNERS[corners]
+            key = f"c{tile_id}"
+            CELLS[key] = ("over", tile_id, here > 1)
+            resolved[y][x] = key
+    return resolved
+
+
+def resolve_walls(grid):
+    """Face the wall tile into the room, the way the sample maps do."""
+    height = len(grid)
+    width = len(grid[0])
+    open_cells = {"F", "C", "M"}
+
+    def is_open(x, y):
+        return 0 <= x < width and 0 <= y < height and grid[y][x] in open_cells
+
+    resolved = [line[:] for line in grid]
+    for y in range(height):
+        for x in range(width):
+            if grid[y][x] != "B":
+                continue
+            north, east = is_open(x, y - 1), is_open(x + 1, y)
+            south, west = is_open(x, y + 1), is_open(x - 1, y)
+            southeast = is_open(x + 1, y + 1)
+            southwest = is_open(x - 1, y + 1)
+            northeast = is_open(x + 1, y - 1)
+            northwest = is_open(x - 1, y - 1)
+            if southeast and not south and not east:
+                kind = "nw"
+            elif southwest and not south and not west:
+                kind = "ne"
+            elif northeast and not north and not east:
+                kind = "sw"
+            elif northwest and not north and not west:
+                kind = "se"
+            elif south or north:
+                kind = "h"
+            elif east or west:
+                kind = "v"
+            else:
+                kind = "fill"
+            resolved[y][x] = f"d{DUNGEON_WALL[kind]}"
+    return resolved
+
+
+def resolve_floors(grid):
+    """Plain floor, with the worn stones from the sample rooms mixed in."""
+    resolved = [line[:] for line in grid]
+    for y, line in enumerate(grid):
+        for x, kind in enumerate(line):
+            if kind != "F":
+                continue
+            roll = (x * 17 + y * 31) % 11
+            if roll == 0:
+                pick = 78
+            elif roll == 1:
+                pick = (33, 85, 32, 59, 31, 57, 83, 56)[(x + y) % 8]
+            else:
+                pick = 4
+            resolved[y][x] = f"d{pick}"
+    return resolved
 
 
 def resolve_paths(grid):
@@ -264,75 +620,597 @@ def resolve_trees(grid):
     return resolved
 
 
-def build_maps():
-    """Each map is ground, warps, a region name, and the opening spawn."""
-    maps = []
+def resolve_sand(grid):
+    """Blend sand into grass. Water counts as sand so the sea side stays a full beach."""
+    height = len(grid)
+    width = len(grid[0])
 
-    grid = blank(30, 30, "G")
-    carve_border(grid, "G")
-    column(grid, 15, 8, 28, "P")
-    row(grid, 2, 15, 27, "P")
-    column(grid, 28, 2, 2, "P")
-    row(grid, 22, 2, 27, "W")
-    row(grid, 22, 14, 16, "D")
-    row(grid, 14, 26, 27, "W")
-    house(grid, 11, 12)
-    grid[16][16] = "C"
-    grid[29][15] = "P"
-    grid[1][28] = "P"
-    grid[1][29] = "P"
-    maps.append({
+    def is_sand(x, y):
+        if not (0 <= x < width and 0 <= y < height):
+            return False
+        return grid[y][x] in ("S", "W")
+
+    def corner(cells):
+        return all(is_sand(x, y) for x, y in cells)
+
+    resolved = [line[:] for line in grid]
+    for y in range(height):
+        for x in range(width):
+            if grid[y][x] != "S":
+                continue
+            corners = (
+                corner(((x, y - 1), (x + 1, y - 1), (x, y), (x + 1, y))),
+                corner(((x, y), (x + 1, y), (x, y + 1), (x + 1, y + 1))),
+                corner(((x - 1, y), (x, y), (x - 1, y + 1), (x, y + 1))),
+                corner(((x - 1, y - 1), (x, y - 1), (x - 1, y), (x, y))),
+            )
+            key = "s" + "".join(str(int(bit)) for bit in corners)
+            if key not in CELLS:
+                raise ValueError(f"no sand tile for {key} at {(x, y)}")
+            resolved[y][x] = key
+    return resolved
+
+
+def carve(grid, cx, cy, rx, ry, margin=2):
+    """Open an irregular grass clearing. The outer stand stays so the edge can turn."""
+    height = len(grid)
+    width = len(grid[0])
+    for y in range(margin, height - margin):
+        for x in range(margin, width - margin):
+            if grid[y][x] != "T":
+                continue
+            jx = ((x * 5 + y * 3) % 5) - 2
+            jy = ((x * 2 + y * 7) % 5) - 2
+            nx = (x - cx + jx * 0.35) / rx
+            ny = (y - cy + jy * 0.35) / ry
+            if nx * nx + ny * ny <= 1:
+                grid[y][x] = "G"
+
+
+def grove(grid, cx, cy, rx, ry):
+    """Push a stand back into a clearing so the treeline is not one smooth oval."""
+    height = len(grid)
+    width = len(grid[0])
+    for y in range(height):
+        for x in range(width):
+            if grid[y][x] != "G":
+                continue
+            if ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1:
+                grid[y][x] = "T"
+
+
+def segment(x0, y0, x1, y1):
+    cells = []
+    dx = abs(x1 - x0)
+    dy = abs(y1 - y0)
+    sx = 1 if x0 < x1 else -1
+    sy = 1 if y0 < y1 else -1
+    err = dx - dy
+    while True:
+        cells.append((x0, y0))
+        if x0 == x1 and y0 == y1:
+            break
+        doubled = 2 * err
+        step_x = doubled > -dy
+        step_y = doubled < dx
+        if step_x:
+            err -= dy
+            x0 += sx
+        if step_y:
+            err += dx
+            y0 += sy
+        if step_x and step_y:
+            # A diagonal step would leave a path cell with no orthogonal neighbor.
+            cells.append((x0 - sx, y0))
+    return cells
+
+
+def trail(grid, points):
+    """A one-cell path. A river or the sea becomes planks. Sand stays a path."""
+    cells = []
+    for start, end in zip(points, points[1:]):
+        cells.extend(segment(*start, *end))
+    for x, y in cells:
+        here = grid[y][x]
+        if here in ("W", "L"):
+            grid[y][x] = "D"
+        elif here != "D":
+            grid[y][x] = "P"
+    return cells
+
+
+def river(grid, y_at):
+    """One cell wide. A step up or down also fills the elbow, so the channel stays one piece."""
+    height = len(grid)
+    width = len(grid[0])
+
+    def pour(x, y):
+        if 0 <= x < width and 0 <= y < height and grid[y][x] != "P":
+            grid[y][x] = "W"
+
+    previous = None
+    for x in range(width):
+        y = y_at(x)
+        pour(x, y)
+        if previous is not None and abs(previous - y) == 1:
+            pour(x, previous)
+        previous = y
+
+
+def _land_height(kind):
+    if kind in ("J", "j"):
+        return 1
+    if kind in ("K", "k"):
+        return 2
+    return 0
+
+
+def terrace(grid):
+    """Turn a blocked wood into stepped ground. Thick stands get a second rise."""
+    height = len(grid)
+    width = len(grid[0])
+    seen = [[False for _ in range(width)] for _ in range(height)]
+    neighbors = ((1, 0), (-1, 0), (0, 1), (0, -1))
+    for y in range(height):
+        for x in range(width):
+            if grid[y][x] != "T" or seen[y][x]:
+                continue
+            stack = [(x, y)]
+            seen[y][x] = True
+            stand = []
+            while stack:
+                cx, cy = stack.pop()
+                stand.append((cx, cy))
+                for dx, dy in neighbors:
+                    nx, ny = cx + dx, cy + dy
+                    if 0 <= nx < width and 0 <= ny < height and not seen[ny][nx] and grid[ny][nx] == "T":
+                        seen[ny][nx] = True
+                        stack.append((nx, ny))
+            # A grove inside a clearing stays trees. The mass you cannot cross becomes a hill.
+            # A one-cell spur cannot be a cliff: it draws as a hooked ledge with trees under it.
+            if len(stand) < 18:
+                continue
+            stand_set = set(stand)
+            thick = set()
+            for cx, cy in stand:
+                block = [(cx + dx, cy + dy) for dy in (0, 1) for dx in (0, 1)]
+                if all(cell in stand_set for cell in block):
+                    thick.update(block)
+            if len(thick) < 12:
+                continue
+            for cx, cy in stand:
+                if (cx, cy) in thick:
+                    continue
+                # Grass along the foot of the hill, so a tree does not sit under the ledge.
+                if any(
+                    (cx + dx, cy + dy) in thick
+                    for dy in (-1, 0, 1)
+                    for dx in (-1, 0, 1)
+                    if dx or dy
+                ):
+                    grid[cy][cx] = "G"
+            stand = [cell for cell in stand if cell in thick]
+            stand_set = thick
+            dist = {}
+            wave = []
+            for cx, cy in stand:
+                touches_ground = any(
+                    0 <= cx + dx < width and 0 <= cy + dy < height and (cx + dx, cy + dy) not in stand_set
+                    for dx, dy in neighbors
+                )
+                if touches_ground:
+                    dist[(cx, cy)] = 1
+                    wave.append((cx, cy))
+            index = 0
+            while index < len(wave):
+                cx, cy = wave[index]
+                index += 1
+                for dx, dy in neighbors:
+                    nxt = (cx + dx, cy + dy)
+                    if nxt in stand_set and nxt not in dist:
+                        dist[nxt] = dist[(cx, cy)] + 1
+                        wave.append(nxt)
+            # Most hills are one step. A second step is the deep core of a thick
+            # stand, and it has to be two cells thick or the cliff corners never meet.
+            deepest = max(dist.values()) if dist else 1
+            ridge = set()
+            if deepest >= 6:
+                core = deepest - 3
+                for cx, cy in stand:
+                    block = [(cx + dx, cy + dy) for dy in (0, 1) for dx in (0, 1)]
+                    if all(cell in stand_set and dist.get(cell, 1) >= core for cell in block):
+                        ridge.update(block)
+            # Forest covers the top. The cell beside the rock stays grass, so trunks
+            # do not stick out from under the ledge.
+            canopy = {(cx, cy) for cx, cy in stand if dist.get((cx, cy), 1) >= 3}
+            for cx, cy in stand:
+                if dist.get((cx, cy), 1) < 4 or (cx // 3 + cy // 4) % 5 != 0:
+                    continue
+                for dy in (0, 1):
+                    for dx in (0, 1):
+                        canopy.discard((cx + dx, cy + dy))
+            for cx, cy in stand:
+                level = 2 if (cx, cy) in ridge else 1
+                if level == 2:
+                    grid[cy][cx] = "k" if (cx, cy) in canopy else "K"
+                else:
+                    grid[cy][cx] = "j" if (cx, cy) in canopy else "J"
+    keep_tree_edges(grid)
+
+
+def keep_tree_edges(grid):
+    """A cliff inside a tree corner slices the canopy. Pull those trees back to grass."""
+    height = len(grid)
+    width = len(grid[0])
+    groups = (
+        ((0, -1), (1, -1), (0, 0), (1, 0)),
+        ((0, 0), (1, 0), (0, 1), (1, 1)),
+        ((-1, 0), (0, 0), (-1, 1), (0, 1)),
+        ((-1, -1), (0, -1), (-1, 0), (0, 0)),
+    )
+
+    def height_at(x, y, fallback):
+        if not (0 <= x < width and 0 <= y < height):
+            return fallback
+        return _land_height(grid[y][x])
+
+    cliffs = set()
+    for y in range(height):
+        for x in range(width):
+            level = _land_height(grid[y][x])
+            if level == 0:
+                continue
+            high = [
+                min(height_at(x + dx, y + dy, level) for dx, dy in group) >= level
+                for group in groups
+            ]
+            if any(high) and not all(high):
+                cliffs.add((x, y))
+    stripped = set()
+    for y in range(height):
+        for x in range(width):
+            kind = grid[y][x]
+            if kind not in ("T", "Y", "j", "k"):
+                continue
+            if not any((x + dx, y + dy) in cliffs for group in groups for dx, dy in group):
+                continue
+            if kind in ("j", "k"):
+                stripped.add((x, y))
+            grid[y][x] = {"T": "G", "Y": "G", "j": "J", "k": "K"}[kind]
+    # A rise whose trees all sat against the rock cannot keep a whole canopy.
+    # Put that stand back on the ground so the edge is trees against grass.
+    neighbors = ((1, 0), (-1, 0), (0, 1), (0, -1))
+    seen = [[False for _ in range(width)] for _ in range(height)]
+    for y in range(height):
+        for x in range(width):
+            if seen[y][x] or _land_height(grid[y][x]) == 0:
+                continue
+            stack = [(x, y)]
+            seen[y][x] = True
+            blob = []
+            lost = False
+            while stack:
+                cx, cy = stack.pop()
+                blob.append((cx, cy))
+                if (cx, cy) in stripped:
+                    lost = True
+                for dx, dy in neighbors:
+                    nx, ny = cx + dx, cy + dy
+                    if 0 <= nx < width and 0 <= ny < height and not seen[ny][nx] and _land_height(grid[ny][nx]) > 0:
+                        seen[ny][nx] = True
+                        stack.append((nx, ny))
+            if not lost or any(grid[cy][cx] in ("j", "k") for cx, cy in blob):
+                continue
+            for cx, cy in blob:
+                grid[cy][cx] = "T"
+
+
+def resolve_cliffs(grid):
+    """A rise uses the cliff faces. Its flat top is grass and trees, and none of it is walkable."""
+    height = len(grid)
+    width = len(grid[0])
+    groups = (
+        ((0, -1), (1, -1), (0, 0), (1, 0)),
+        ((0, 0), (1, 0), (0, 1), (1, 1)),
+        ((-1, 0), (0, 0), (-1, 1), (0, 1)),
+        ((-1, -1), (0, -1), (-1, 0), (0, 0)),
+    )
+
+    def height_at(x, y, fallback):
+        if not (0 <= x < width and 0 <= y < height):
+            return fallback
+        return _land_height(grid[y][x])
+
+    def is_tree(x, y):
+        # Past the border the stand keeps going, so the screen cuts a full tile.
+        if not (0 <= x < width and 0 <= y < height):
+            return True
+        return grid[y][x] in ("j", "k", "T")
+
+    resolved = [line[:] for line in grid]
+    for y in range(height):
+        for x in range(width):
+            level = _land_height(grid[y][x])
+            if level == 0:
+                continue
+            high = []
+            for group in groups:
+                high.append(min(height_at(x + dx, y + dy, level) for dx, dy in group) >= level)
+            if not any(high):
+                # A neck too thin to turn a corner stays a tree on the lower ground.
+                resolved[y][x] = "yj" if level == 1 else "h0"
+                continue
+            if all(high):
+                if grid[y][x] in ("j", "k"):
+                    bits = tuple(
+                        all(is_tree(x + dx, y + dy) for dx, dy in group)
+                        for group in groups
+                    )
+                    if any(bits):
+                        resolved[y][x] = "r" + "".join(str(int(bit)) for bit in bits)
+                    else:
+                        resolved[y][x] = "yk" if level == 2 else "yj"
+                else:
+                    pick = (x * 17 + y * 31) % 11
+                    resolved[y][x] = "h2" if pick == 0 else "h1" if pick in (1, 2, 3) else "h0"
+                continue
+            key = "v" + "".join(str(int(bit)) for bit in high)
+            if key not in CELLS:
+                raise ValueError(f"no cliff tile for {key} at {(x, y)}")
+            resolved[y][x] = key
+    return resolved
+
+
+def lone_trees(grid):
+    """A canopy tile needs a 2x2 stand. Anything thinner becomes one tree."""
+    height = len(grid)
+    width = len(grid[0])
+
+    def is_tree(x, y):
+        if not (0 <= x < width and 0 <= y < height):
+            return True
+        return grid[y][x] == "T"
+
+    def corner(cells):
+        return all(is_tree(x, y) for x, y in cells)
+
+    thin = []
+    for y in range(height):
+        for x in range(width):
+            if grid[y][x] != "T":
+                continue
+            corners = (
+                corner(((x, y - 1), (x + 1, y - 1), (x, y), (x + 1, y))),
+                corner(((x, y), (x + 1, y), (x, y + 1), (x + 1, y + 1))),
+                corner(((x - 1, y), (x, y), (x - 1, y + 1), (x, y + 1))),
+                corner(((x - 1, y - 1), (x, y - 1), (x - 1, y), (x, y))),
+            )
+            if not any(corners):
+                thin.append((x, y))
+    for x, y in thin:
+        grid[y][x] = "Y"
+
+
+def scatter_grass(grid):
+    """Plain grass, tufts, and flowers. Stable for a coordinate, denser away from a pure fill."""
+    for y, line in enumerate(grid):
+        for x, kind in enumerate(line):
+            if kind != "G":
+                continue
+            pick = (x * 17 + y * 31) % 11
+            if pick == 0:
+                line[x] = "f"
+            elif pick in (1, 2, 3):
+                line[x] = "g"
+
+
+def put(grid, x, y, kind):
+    grid[y][x] = kind
+
+
+def build_veyrwood():
+    """Village yard, three forks, a river, and a lookout that does not go anywhere."""
+    grid = blank(30, 30, "T")
+    carve(grid, 11, 14, 6.2, 4.6)
+    carve(grid, 15, 23, 4.5, 2.8)
+    carve(grid, 24, 15, 3.6, 2.8)
+    carve(grid, 22, 7, 3.0, 2.2)
+    carve(grid, 8, 7, 3.2, 2.4)
+    carve(grid, 17, 18, 2.6, 2.0)
+    grove(grid, 6, 11, 1.3, 1.1)
+    grove(grid, 23, 17, 1.2, 1.0)
+    grove(grid, 19, 24, 1.15, 0.9)
+    river(grid, lambda x: 26 + (1 if x < 8 or x > 22 else 0))
+    trail(grid, [(15, 29), (15, 27), (15, 25), (14, 23), (13, 21), (12, 18), (11, 16)])
+    trail(grid, [(13, 21), (16, 20), (19, 18), (22, 16), (24, 15), (25, 14)])
+    trail(grid, [(12, 16), (14, 13), (17, 11), (20, 9), (23, 6), (26, 4), (28, 2), (28, 1)])
+    trail(grid, [(11, 15), (9, 12), (8, 9), (8, 7)])
+    trail(grid, [(16, 20), (18, 21), (19, 22)])
+    # The yard is wider than the trail, so the path reads as a place, then thins again.
+    for x, y in ((10, 16), (11, 16), (12, 16), (10, 15), (11, 15)):
+        put(grid, x, y, "P")
+    put(grid, 12, 15, "C")
+    house(grid, 7, 13)
+    put(grid, 7, 15, "P")
+    put(grid, 8, 15, "P")
+    put(grid, 9, 15, "P")
+    put(grid, 6, 15, "e")
+    put(grid, 6, 14, "e")
+    put(grid, 10, 14, "U")
+    put(grid, 8, 16, "Q")
+    put(grid, 6, 16, "Y")
+    put(grid, 15, 13, "Y")
+    put(grid, 7, 8, "R")
+    put(grid, 23, 14, "R")
+    put(grid, 25, 13, "Y")
+    put(grid, 9, 6, "Y")
+    put(grid, 18, 23, "o")
+    # Signs stand on the grass beside the trail. The trail cell stays a path.
+    put(grid, 14, 22, "P")
+    put(grid, 15, 22, "N")
+    put(grid, 15, 12, "P")
+    put(grid, 15, 11, "N")
+    put(grid, 9, 10, "P")
+    put(grid, 9, 9, "N")
+    put(grid, 16, 24, "N")
+    put(grid, 22, 16, "P")
+    put(grid, 22, 15, "N")
+    scatter_grass(grid)
+    return {
         "name": "veyrwood",
         "region": "woods",
         "grid": grid,
-        "spawn": (15, 10),
-        "warps": [(15, 29, 2, 15, 1, 0), (28, 1, 1, 8, 28, 0), (16, 16, 4, 8, 2, 1)],
-    })
+        "spawn": (14, 23),
+        "warps": [(15, 29, 2, 15, 1, 0), (28, 1, 1, 8, 28, 0), (12, 15, 4, 8, 2, 1)],
+        "signs": [
+            (16, 24, "SOUTH TO BRIARWILD|THORNPATH"),
+            (15, 22, "VEYRHALL YARD|THE OLD WELL IS WEST"),
+            (22, 15, "EAST TO THE LOOKOUT|THE CLIFF HAS NO ROAD"),
+            (15, 11, "NORTH LANE|OLD WATCHTOWER"),
+            (9, 9, "LANTERN GROVE|THE NARROW PATH ENDS HERE"),
+        ],
+    }
 
-    grid = blank(16, 30, "F")
-    carve_border(grid, "F", "B")
-    column(grid, 8, 2, 28, "F")
+
+def build_watchtower():
+    """A stone court that narrows as it climbs. The south door is the only way out."""
+    grid = blank(16, 30, "B")
+
+    def room(y0, y1, x0, x1):
+        for y in range(y0, y1 + 1):
+            for x in range(x0, x1 + 1):
+                grid[y][x] = "F"
+
+    room(22, 28, 3, 12)
+    room(10, 22, 5, 10)
+    room(3, 10, 6, 9)
+    room(14, 17, 11, 13)
+    grid[29][7] = "F"
     grid[29][8] = "F"
-    maps.append({
+    grid[29][9] = "F"
+    grid[28][7] = "F"
+    grid[28][9] = "F"
+    put(grid, 4, 26, "M")
+    put(grid, 12, 15, "M")
+    put(grid, 9, 4, "M")
+    return {
         "name": "watchtower",
         "region": "woods",
         "grid": grid,
-        "spawn": (8, 20),
+        "spawn": (8, 24),
         "warps": [(8, 29, 0, 28, 2, 0)],
-    })
+        "signs": [
+            (4, 26, "LOWER COURTYARD|SOUTH RETURNS TO VEYRWOOD"),
+            (12, 15, "WARDEN STEPS|THE POST IS ABOVE"),
+            (9, 4, "NOTHING PAST HERE|THE WALL IS THE END"),
+        ],
+    }
 
-    grid = blank(30, 30, "G")
-    carve_border(grid, "G")
-    column(grid, 15, 1, 28, "P")
-    row(grid, 15, 1, 15, "P")
-    house(grid, 18, 12)
-    grid[0][15] = "P"
-    grid[29][15] = "P"
-    grid[15][1] = "D"
-    grid[15][0] = "D"
-    maps.append({
+
+def build_briarwild():
+    """A winding spine, a hunter's yard off to the side, and a pier that is not the way on."""
+    grid = blank(30, 30, "T")
+    carve(grid, 15, 6, 4.2, 3.0)
+    carve(grid, 12, 15, 3.4, 2.6)
+    carve(grid, 21, 14, 4.0, 3.0)
+    carve(grid, 15, 24, 4.2, 2.8)
+    carve(grid, 6, 15, 3.2, 2.4)
+    grove(grid, 18, 8, 1.2, 1.0)
+    grove(grid, 9, 22, 1.2, 1.0)
+    grove(grid, 24, 16, 1.15, 1.0)
+    trail(grid, [(15, 0), (15, 2), (14, 5), (13, 8), (12, 12), (12, 16), (13, 20), (15, 24), (15, 29)])
+    trail(grid, [(12, 14), (16, 14), (19, 14), (21, 15)])
+    trail(grid, [(12, 16), (8, 16), (5, 15), (2, 15), (0, 15)])
+    trail(grid, [(14, 6), (17, 6), (19, 5)])
+    for x, y in ((0, 15), (1, 15)):
+        put(grid, x, y, "D")
+    house(grid, 21, 12)
+    put(grid, 21, 14, "P")
+    put(grid, 22, 14, "P")
+    put(grid, 20, 14, "U")
+    put(grid, 23, 14, "Q")
+    put(grid, 18, 15, "Y")
+    put(grid, 8, 14, "R")
+    put(grid, 6, 17, "Y")
+    put(grid, 16, 6, "R")
+    put(grid, 14, 25, "Y")
+    put(grid, 16, 3, "N")
+    put(grid, 18, 13, "N")
+    put(grid, 15, 22, "N")
+    put(grid, 6, 14, "N")
+    put(grid, 17, 7, "N")
+    scatter_grass(grid)
+    return {
         "name": "briarwild",
         "region": "woods",
         "grid": grid,
-        "spawn": (15, 8),
+        "spawn": (14, 8),
         "warps": [(15, 0, 0, 15, 28, 0), (15, 29, 3, 15, 1, 0), (1, 15, 6, 27, 10, 0)],
-    })
+        "signs": [
+            (16, 3, "THORNPATH|NORTH TO VEYRWOOD"),
+            (18, 13, "HUNTERS REST|THE YARD IS EAST"),
+            (15, 22, "ROOT-CROWNED GATE|SOUTH TO THE ASHEN COAST"),
+            (6, 14, "THE FIRST ROAD|WEST, WHEN YOU ARE READY"),
+            (17, 7, "A PATH THAT STOPS|NOT THE WAY THROUGH"),
+        ],
+    }
 
+
+def build_coast():
+    """Woods give way to a curving beach. The road bends with the shore and ends on a jetty."""
     grid = blank(30, 30, "G")
     carve_border(grid, "G")
-    for y in range(19, 30):
-        row(grid, y, 0, 29, "W")
-    column(grid, 15, 1, 18, "P")
-    house(grid, 10, 8)
-    grid[0][15] = "P"
-    grid[18][15] = "D"
-    maps.append({
+    grove(grid, 5, 10, 4.5, 5.5)
+    grove(grid, 24, 9, 5.0, 4.5)
+    carve(grid, 7, 8, 3.4, 2.6)
+    # One wide bay. Each height holds for a few columns, so a turn is a
+    # single rounded corner instead of a stair of pointed spikes.
+    shore = (
+        17, 17, 17, 16, 16, 16, 15, 15, 15, 14,
+        14, 14, 13, 13, 13, 13, 13, 13, 14, 14,
+        14, 15, 15, 15, 16, 16, 16, 17, 17, 17,
+    )
+    for x, edge in enumerate(shore):
+        for y in range(edge, 30):
+            # Two rows of sand, then the sea. The sea resolver bands the depth.
+            grid[y][x] = "S" if y < edge + 2 else "L"
+    trail(grid, [(15, 0), (15, 2), (14, 5), (12, 8), (11, 11), (13, 13), (15, 15), (15, 18)])
+    house(grid, 5, 6)
+    trail(grid, [(12, 8), (8, 8), (5, 8)])
+    put(grid, 4, 8, "e")
+    put(grid, 4, 7, "e")
+    put(grid, 7, 8, "U")
+    put(grid, 6, 5, "Y")
+    put(grid, 9, 7, "R")
+    put(grid, 20, 12, "Y")
+    put(grid, 18, 11, "Q")
+    put(grid, 13, 12, "o")
+    put(grid, 16, 4, "N")
+    put(grid, 8, 9, "N")
+    put(grid, 11, 13, "N")
+    scatter_grass(grid)
+    return {
         "name": "ashen-coast",
         "region": "coast",
         "grid": grid,
-        "spawn": (15, 6),
+        "spawn": (14, 6),
         "warps": [(15, 0, 2, 15, 28, 0), (15, 18, 13, 15, 1, 0)],
-    })
+        "signs": [
+            (16, 4, "COAST ROAD|NORTH TO BRIARWILD"),
+            (8, 9, "SALT YARD|FISHERS LIVE ON THE POINT"),
+            (11, 13, "PEARL JETTY|SHIPS LEAVE FROM HERE"),
+        ],
+    }
+
+
+def build_maps():
+    """Each map is ground, warps, a region name, and the opening spawn."""
+    maps = [
+        build_veyrwood(),
+        build_watchtower(),
+        build_briarwild(),
+        build_coast(),
+    ]
 
     grid = blank(16, 16, "F")
     carve_border(grid, "F", "B")
@@ -344,7 +1222,7 @@ def build_maps():
         "region": "under",
         "grid": grid,
         "spawn": (8, 8),
-        "warps": [(8, 2, 0, 16, 16, 1), (8, 13, 5, 8, 2, 1)],
+        "warps": [(8, 2, 0, 12, 15, 1), (8, 13, 5, 8, 2, 1)],
     })
 
     grid = blank(16, 24, "F")
@@ -504,7 +1382,28 @@ def build_maps():
     })
 
     for item in maps:
-        item["grid"] = resolve_trees(resolve_paths(item["grid"]))
+        lone_trees(item["grid"])
+        terrace(item["grid"])
+        item["grid"] = resolve_floors(resolve_walls(item["grid"]))
+        item["grid"] = resolve_coast(resolve_river(resolve_bridges(item["grid"])))
+        item["grid"] = resolve_cliffs(resolve_paths(resolve_sand(item["grid"])))
+        item["grid"] = resolve_trees(item["grid"])
+        # A block can sit in a room, but not on a door, a stair, or the spawn.
+        clear = {item["spawn"]}
+        clear.update((entry[0], entry[1]) for entry in item["warps"])
+        for x, y in list(clear):
+            for dx, dy in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)):
+                nx, ny = x + dx, y + dy
+                if not (0 <= nx < len(item["grid"][0]) and 0 <= ny < len(item["grid"])):
+                    continue
+                key = item["grid"][ny][nx]
+                if key.startswith("d") and CELLS[key][2] and not key.startswith("d289") and key not in {
+                    "d1", "d3", "d26", "d53", "d55", "d80",
+                }:
+                    item["grid"][ny][nx] = "d4"
+        item.setdefault("signs", [])
+        item["title"] = TITLES.get(item["name"], item["name"].replace("-", " ").upper())
+        check_signs(item)
     for index, item in enumerate(maps):
         height = len(item["grid"])
         width = len(item["grid"][0])
@@ -529,6 +1428,29 @@ def build_maps():
                     if (dest_x, dest_y) == (other_x, other_y):
                         raise ValueError(f"{item['name']} lands on a warp in {other['name']}")
     return maps
+
+
+def check_signs(item):
+    grid = item["grid"]
+    height = len(grid)
+    width = len(grid[0])
+    seen = set()
+    for x, y, text in item["signs"]:
+        if (x, y) in seen:
+            raise ValueError(f"{item['name']} repeats a sign at {(x, y)}")
+        seen.add((x, y))
+        if not (0 <= x < width and 0 <= y < height) or grid[y][x] not in ("N", "M"):
+            raise ValueError(f"{item['name']} sign {(x, y)} is not a signpost")
+        opened = False
+        for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+            ny, nx = y + dy, x + dx
+            if 0 <= nx < width and 0 <= ny < height and not CELLS[grid[ny][nx]][2]:
+                opened = True
+        if not opened:
+            raise ValueError(f"{item['name']} sign {(x, y)} has no side to read it from")
+        for line in text.split("|"):
+            if len(line) > 26:
+                raise ValueError(f"{item['name']} sign line is too long: {line}")
 
 
 def check_stair_landings(source, warp_x, warp_y, dest, dest_x, dest_y):
@@ -556,27 +1478,129 @@ def check_stair_landings(source, warp_x, warp_y, dest, dest_x, dest_y):
             raise ValueError(f"{where} is another stair")
 
 
+# 5x7 glyphs, sitting in an 8x8 cell with a one-pixel gap. Color 15 is the paper white
+# written into the walker palette, so the letters share the sprite colors.
+GLYPHS = {
+    "A": ("01110", "10001", "10001", "11111", "10001", "10001", "10001"),
+    "B": ("11110", "10001", "10001", "11110", "10001", "10001", "11110"),
+    "C": ("01110", "10001", "10000", "10000", "10000", "10001", "01110"),
+    "D": ("11110", "10001", "10001", "10001", "10001", "10001", "11110"),
+    "E": ("11111", "10000", "10000", "11110", "10000", "10000", "11111"),
+    "F": ("11111", "10000", "10000", "11110", "10000", "10000", "10000"),
+    "G": ("01110", "10001", "10000", "10111", "10001", "10001", "01111"),
+    "H": ("10001", "10001", "10001", "11111", "10001", "10001", "10001"),
+    "I": ("01110", "00100", "00100", "00100", "00100", "00100", "01110"),
+    "J": ("00111", "00010", "00010", "00010", "10010", "10010", "01100"),
+    "K": ("10001", "10010", "10100", "11000", "10100", "10010", "10001"),
+    "L": ("10000", "10000", "10000", "10000", "10000", "10000", "11111"),
+    "M": ("10001", "11011", "10101", "10101", "10001", "10001", "10001"),
+    "N": ("10001", "11001", "10101", "10011", "10001", "10001", "10001"),
+    "O": ("01110", "10001", "10001", "10001", "10001", "10001", "01110"),
+    "P": ("11110", "10001", "10001", "11110", "10000", "10000", "10000"),
+    "Q": ("01110", "10001", "10001", "10001", "10101", "10010", "01101"),
+    "R": ("11110", "10001", "10001", "11110", "10100", "10010", "10001"),
+    "S": ("01111", "10000", "10000", "01110", "00001", "00001", "11110"),
+    "T": ("11111", "00100", "00100", "00100", "00100", "00100", "00100"),
+    "U": ("10001", "10001", "10001", "10001", "10001", "10001", "01110"),
+    "V": ("10001", "10001", "10001", "10001", "10001", "01010", "00100"),
+    "W": ("10001", "10001", "10001", "10101", "10101", "10101", "01010"),
+    "X": ("10001", "10001", "01010", "00100", "01010", "10001", "10001"),
+    "Y": ("10001", "10001", "01010", "00100", "00100", "00100", "00100"),
+    "Z": ("11111", "00001", "00010", "00100", "01000", "10000", "11111"),
+    "'": ("00100", "00100", "01000", "00000", "00000", "00000", "00000"),
+    ".": ("00000", "00000", "00000", "00000", "00000", "01100", "01100"),
+    ",": ("00000", "00000", "00000", "00000", "00100", "00100", "01000"),
+    "-": ("00000", "00000", "00000", "11111", "00000", "00000", "00000"),
+    "!": ("00100", "00100", "00100", "00100", "00100", "00000", "00100"),
+    "?": ("01110", "10001", "00010", "00100", "00100", "00000", "00100"),
+}
+
+
+def encode_4bpp(tile):
+    planar = bytearray(32)
+    for y in range(8):
+        for x in range(8):
+            color = tile[y * 8 + x]
+            mask = 0x80 >> x
+            for plane in range(4):
+                if color & (1 << plane):
+                    planar[(y * 2 if plane < 2 else 16 + y * 2) + (plane & 1)] |= mask
+    return planar
+
+
+def build_font():
+    """Tiles start at sprite tile 32, after the eight walk poses."""
+    blobs = []
+    table = [0] * 128
+    for index, (char, rows) in enumerate(GLYPHS.items()):
+        tile = [0] * 64
+        for y, row in enumerate(rows):
+            for x, bit in enumerate(row):
+                if bit == "1":
+                    # Walker palette 13 is the near-white. Letters use it.
+                    tile[y * 8 + x + 1] = 13
+        blobs.append(encode_4bpp(tile))
+        table[ord(char)] = 32 + index
+    return b"".join(blobs), table
+
+
 def bake(out):
     out.mkdir(parents=True, exist_ok=True)
     sheets = load_sheets()
+    maps = build_maps()
+    used = []
+    seen = set()
+    for item in maps:
+        for line in item["grid"]:
+            for key in line:
+                if key not in seen:
+                    seen.add(key)
+                    used.append(key)
+    animations = pack_field_assets.load_animations()
+    animated = {}
+    for key in used:
+        source, tile_id, _solid = CELLS[key]
+        frames = animations.get(tile_id) if source == "over" else None
+        if frames and len(frames) == 4:
+            animated[tile_id] = frames
     pixels = {}
+    frame_pixels = {}
     colors = {(0, 0, 0)}
     grounds = {
         "over": cell_pixels(sheets, "over", 0),
-        "dun": cell_pixels(sheets, "dun", 0),
+        "dun": cell_pixels(sheets, "dun", 4),
     }
-    for key, (source, tile_id, _solid) in CELLS.items():
+
+    def paint(source, tile_id, key):
         cell = cell_pixels(sheets, source, tile_id)
-        ground = grounds[source]
+        if key == "E":
+            cell = rotate_cw(cell)
+        ground = grounds["dun"] if key == "M" else grounds[source]
         # Transparent pixels stay the ground that tile sits on. Leaving them
         # empty paints black on the SNES, which is what split the cottage.
-        pixels[key] = [
+        return [
             pixel if pixel[3] >= 128 else ground[index]
             for index, pixel in enumerate(cell)
         ]
-        for pixel in cell:
+
+    for key in used:
+        source, tile_id, _solid = CELLS[key]
+        pixels[key] = paint(source, tile_id, key)
+        for pixel in pixels[key]:
             if pixel[3] >= 128:
                 colors.add(quantize(pixel[:3]))
+        if source == "over" and tile_id in animated and key != "E":
+            frame_pixels[key] = [paint(source, frame_id, key) for frame_id, _duration in animated[tile_id]]
+            for cell in frame_pixels[key]:
+                for pixel in cell:
+                    if pixel[3] >= 128:
+                        colors.add(quantize(pixel[:3]))
+    durations = {duration for frames in animated.values() for _tile, duration in frames}
+    if not durations:
+        raise ValueError("story maps place no animated water")
+    # One upload advances every animated tile, so they share this hold.
+    water_anim = [(0, 300)]
+    water_frames = [0, 1, 2, 3]
     if len(colors) > 256:
         raise ValueError(f"story tiles use {len(colors)} colors; 8bpp allows 256")
     palette = [(0, 0, 0)] + sorted(color for color in colors if color != (0, 0, 0))
@@ -585,24 +1609,68 @@ def bake(out):
     chr_tiles = []
     tile_ids = {}
     cell_chars = {}
-    for key, cell in pixels.items():
-        chars = []
+    def quadrants(cell):
+        blocks = []
         for dy, dx in ((0, 0), (0, 1), (1, 0), (1, 1)):
-            block = tuple(
+            blocks.append(tuple(
                 0 if cell[(dy * 8 + y) * TILE + dx * 8 + x][3] < 128
                 else lookup[quantize(cell[(dy * 8 + y) * TILE + dx * 8 + x][:3])]
                 for y in range(8) for x in range(8)
-            )
-            index = tile_ids.get(block)
-            if index is None:
-                index = len(chr_tiles)
-                tile_ids[block] = index
-                chr_tiles.append(block)
-            chars.append(index)
-        cell_chars[key] = chars
-    chr_data = b"".join(pack_field_assets.encode_8bpp_tile(tile) for tile in chr_tiles)
+            ))
+        return blocks
 
-    maps = build_maps()
+    def place_static(block):
+        index = tile_ids.get(block)
+        if index is None:
+            index = len(chr_tiles)
+            tile_ids[block] = index
+            chr_tiles.append(block)
+        return index
+
+    # A quadrant that changes between frames gets its own characters. The vblank
+    # DMA writes the next frame there, so it cannot be shared with the grass.
+    anim_series = []
+    plan = {}
+    for key in used:
+        if key not in frame_pixels:
+            plan[key] = [("s", block) for block in quadrants(pixels[key])]
+            continue
+        per_frame = [quadrants(cell) for cell in frame_pixels[key]]
+        pieces = []
+        for quadrant in range(4):
+            series = [per_frame[frame][quadrant] for frame in range(4)]
+            if all(block == series[0] for block in series):
+                pieces.append(("s", series[0]))
+            else:
+                pieces.append(("a", len(anim_series)))
+                anim_series.append(series)
+        plan[key] = pieces
+    for key, pieces in plan.items():
+        chars = []
+        for kind, payload in pieces:
+            if kind == "s":
+                chars.append(place_static(payload))
+            else:
+                chars.append(None)
+        cell_chars[key] = chars
+    water_base = len(chr_tiles)
+    for series in anim_series:
+        chr_tiles.append(series[0])
+    for key, pieces in plan.items():
+        chars = cell_chars[key]
+        for index, (kind, payload) in enumerate(pieces):
+            if kind == "a":
+                chars[index] = water_base + payload
+        cell_chars[key] = chars
+    anim_bytes = len(anim_series) * 64
+    anim_blob = b"".join(
+        pack_field_assets.encode_8bpp_tile(series[frame])
+        for frame in range(1, 4)
+        for series in anim_series
+    )
+    if len(chr_tiles) > 384:
+        raise ValueError(f"story field needs {len(chr_tiles)} characters; VRAM allows 384")
+    chr_data = b"".join(pack_field_assets.encode_8bpp_tile(tile) for tile in chr_tiles)
     map_blobs = []
     col_blobs = []
     warp_blobs = []
@@ -632,8 +1700,11 @@ def bake(out):
         blob = b"".join(struct.pack("<H", pack_field_assets.snes_color(color)) for color in shifted)
         pal_blobs.append(blob + bytes(512 - len(blob)))
 
-    actor_chr, actor_pal, _preview, _colors = pack_field_assets.bake_actor(ACTOR)
+    actor_chr, actor_pal, _preview, _actor_colors = pack_field_assets.bake_actor(ACTOR)
+    font_chr, glyph_table = build_font()
+    actor_chr = actor_chr + font_chr
     (out / "story.chr").write_bytes(chr_data)
+    (out / "story-anim.chr").write_bytes(anim_blob)
     (out / "story.pal").write_bytes(b"".join(pal_blobs))
     (out / "story-actor.chr").write_bytes(actor_chr)
     (out / "story-actor.pal").write_bytes(actor_pal)
@@ -649,12 +1720,17 @@ def bake(out):
         "; Generated by tools/pack_story_field.py; do not edit.",
         f"StoryMapCount = {len(maps)}",
         "",
-        ".bank 4 slot 0",
-        '.org $0000',
-        '.section "StoryShared" force',
+        ".bank 11 slot 0",
+        ".org $0000",
+        '.section "StoryChrSection" force',
         "StoryChr:",
         f'\t.incbin "{source("story.chr")}"',
         "StoryChrEnd:",
+        ".ends",
+        "",
+        ".bank 4 slot 0",
+        ".org $0000",
+        '.section "StoryShared" force',
         "StoryPal:",
         f'\t.incbin "{source("story.pal")}"',
         "StoryPalEnd:",
@@ -681,7 +1757,7 @@ def bake(out):
         lines.append(f"\t; {item['index']} {item['name']} {item['region']}")
         lines.append(f"\t.dw {width}, {height}, {cam_x}, {cam_y}")
         lines.append(f"\t.db {REGIONS.index(item['region'])}, {len(item['warps'])}")
-        lines.append("\t.dw 0")
+        lines.append(f"\t.dw StoryName{item['index']}")
         lines.append(f"\t.dw StoryMap{item['index']}")
         lines.append(f"\t.db :StoryMap{item['index']}, 0")
         lines.append(f"\t.dw StoryCol{item['index']}")
@@ -689,7 +1765,46 @@ def bake(out):
         lines.append(f"\t.dw StoryWarp{item['index']}")
         lines.append(f"\t.db :StoryWarp{item['index']}, 0")
         lines.append(f"\t.dw {spawn_x * TILE + 4}, {spawn_y * TILE + 1}")
-        lines.append("\t.dw 0, 0")
+        lines.append(f"\t.dw StorySign{item['index']}")
+        lines.append(f"\t.db :StorySign{item['index']}, {len(item['signs'])}")
+    lines.append("StoryGlyph:")
+    for start in range(0, 128, 16):
+        chunk = ", ".join(str(value) for value in glyph_table[start:start + 16])
+        lines.append(f"\t.db {chunk}")
+    for item in maps:
+        lines.append(f"StoryName{item['index']}:")
+        lines.append(f"\t.db \"{item['title']}\", 0")
+        lines.append(f"StorySign{item['index']}:")
+        for sign_index, (x, y, text) in enumerate(item["signs"]):
+            label = f"StoryLine{item['index']}_{sign_index}"
+            lines.append(f"\t.db {x}, {y}")
+            lines.append(f"\t.dw {label}")
+        for sign_index, (_x, _y, text) in enumerate(item["signs"]):
+            label = f"StoryLine{item['index']}_{sign_index}"
+            pieces = text.split("|")
+            encoded = ",1,".join(f"\"{piece}\"" for piece in pieces)
+            lines.append(f"{label}:")
+            lines.append(f"\t.db {encoded}, 0")
+    hold = max(1, (water_anim[0][1] * 60 + 500) // 1000)
+    vram = 0x1000 + water_base * 32
+    lines.append(f".define FIELD_ANIM_HOLD {hold}")
+    lines.append(f".define FIELD_ANIM_FRAMES {len(water_frames)}")
+    lines.append(f".define FIELD_ANIM_BYTES {anim_bytes}")
+    lines.append(f".define FIELD_ANIM_VRAM ${vram:04X}")
+    lines.append(".ends")
+    # The animation is too big for bank 4. Bank 3 is empty in the story ROM.
+    lines.append("")
+    lines.append(".bank 3 slot 0")
+    lines.append(".org $0000")
+    lines.append('.section "StoryAnim" force')
+    lines.append("FieldAnimChr:")
+    lines.append(f'\t.incbin "{source("story-anim.chr")}"')
+    lines.append("FieldAnimSrc:")
+    lines.append(f"\t.dw StoryChr+{water_base * 64}")
+    lines.append("\t.db :StoryChr")
+    for frame_index in range(1, len(water_frames)):
+        lines.append(f"\t.dw FieldAnimChr+{(frame_index - 1) * anim_bytes}")
+        lines.append("\t.db :FieldAnimChr")
     lines.append(".ends")
     for item in maps:
         bank = 5 + item["index"] // 3

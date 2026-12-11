@@ -5,9 +5,8 @@
 ; Each splash matches Runner's clock at 60 Hz: 20 frames black, 30-frame
 ; fade in, hold, 30-frame fade out, then black. Confirm during a hold skips
 ; to that splash's fade out. The title screen fades the game logo in over
-; 30 frames, then shows PRESS START and the copyright. Any button swaps
-; that line for a dim mark of the button, then COMING SOON!, for three
-; seconds, then puts PRESS START back. Another press starts it over.
+; 30 frames, then shows PRESS START and the copyright. Any button
+; leaves the title and starts the field.
 
 .memorymap
 	defaultslot 0
@@ -113,6 +112,16 @@
 .define warp_left $0054
 .define land_px $0056
 .define land_py $0058
+.define toast_time $0070
+.define name_ptr $0071
+.define sign_ptr $0074
+.define sign_count $0077
+.define sign_open $0078
+.define text_ptr $0079
+.define text_x $007c
+.define text_y $007d
+.define text_x0 $007e
+.define oam_n $007f
 ; 8.8 pixels per frame. Diagonal uses the same speed on each axis times 181/256.
 .define MOVE_LO $40
 .define MOVE_HI $01
@@ -217,7 +226,8 @@ ClearPpu:
 	sep #$30
 	.accu 8
 	.index 8
-	; dragonkin-dev.sfc is assembled with DEV_FIELD and opens on the map.
+	; DEV_FIELD is the local skip-intro ROM. The published ROM boots the
+	; studio splash, the brokentoyz card, and the title before the field.
 .ifdef DEV_FIELD
 	jsr EnterField
 	jmp Hold
@@ -289,25 +299,7 @@ TitleMain:
 	cmp #FADE
 	bcc TitleIdle
 	lda edge
-	and #$1000
 	bne StartField
-	lda edge
-	beq TitleIdle
-	ldx #$00
-FindButton:
-	lda.w ButtonMask,x
-	and edge
-	bne FoundButton
-	inx
-	inx
-	cpx #ButtonMaskEnd-ButtonMask
-	bne FindButton
-	bra TitleIdle
-FoundButton:
-	lda.w PrefixWord,x
-	sta prefix
-	lda #SOON_HOLD
-	sta note
 TitleIdle:
 	sep #$20
 	.accu 8
@@ -322,6 +314,12 @@ StartField:
 FieldMain:
 	sep #$20
 	.accu 8
+.ifdef STORY_ATLAS
+	lda toast_time
+	beq StoryToastHeld
+	dec toast_time
+StoryToastHeld:
+.endif
 	jsr FieldStep
 .ifdef STORY_ATLAS
 	jsr CheckStoryWarp
@@ -512,6 +510,23 @@ FieldStep:
 	; D-pad is the high byte of the joypad read. Held, so the walk continues
 	; every frame instead of stepping once per press.
 	.accu 8
+.ifdef STORY_ATLAS
+	lda sign_open
+	beq StoryWalk
+	lda edge
+	and #$80
+	bne StoryShut
+	lda edge+1
+	and #$80
+	beq StoryHold
+StoryShut:
+	stz sign_open
+StoryHold:
+	stz move_dx
+	stz move_dy
+	rts
+StoryWalk:
+.endif
 	stz move_dx
 	stz move_dy
 	lda held+1
@@ -599,6 +614,10 @@ StepMove:
 	.accu 8
 	jsr UpdateFieldPlayer
 	.accu 8
+.ifdef STORY_ATLAS
+	jsl StoryTalk
+	.accu 8
+.endif
 	rts
 
 MoveAxisX:
@@ -1305,9 +1324,15 @@ FlushFieldPpu:
 	sta $210d
 	lda camera_x+1
 	sta $210d
+	; The PPU shows one line below the value written here.
+	rep #$20
+	.accu 16
 	lda camera_y
+	dec a
+	sep #$20
+	.accu 8
 	sta $210e
-	lda camera_y+1
+	xba
 	sta $210e
 	stz $2102
 	stz $2103
@@ -1326,13 +1351,28 @@ FlushFieldPpu:
 	sta $2104
 	; Sprite 0 uses the large size selected by OBJSEL ($2101). The size
 	; bit lives in the OAM high table, separately from the four low-table bytes.
+.ifdef STORY_ATLAS
+	jsl DrawStoryOverlay
+	.accu 8
+	.index 8
+.endif
 	stz $2102
 	lda #$01
 	sta $2103
 	lda #$02
 	sta $2104
+.ifdef STORY_ATLAS
+	lda #15
+	sta oam_n
+StoryHigh:
+	stz $2104
+	dec oam_n
+	bne StoryHigh
+	rts
+.else
 	stz $2104
 	rts
+.endif
 
 Poll:
 	sep #$20
@@ -1520,8 +1560,7 @@ UploadTitle:
 	sta $212c
 	rts
 
-.ifndef STORY_ATLAS
-; Copy the next tileset animation frame into the characters those map cells use.
+; Copy the next water frame into the characters the river cells use.
 ; Frame list and timing come from the tileset. Tiles without an animation stay put.
 AdvanceFieldAnim:
 	php
@@ -1587,7 +1626,6 @@ AnimWait:
 	plx
 	plp
 	rts
-.endif
 
 Empty:
 	rti
@@ -1631,9 +1669,7 @@ TitleVBlank:
 	pla
 	bra StoreLevel
 FieldVBlank:
-.ifndef STORY_ATLAS
 	jsr AdvanceFieldAnim
-.endif
 	.accu 16
 	jsr FlushFieldPpu
 	.accu 8
@@ -1765,6 +1801,9 @@ CopyPrompt:
 
 .ifdef STORY_ATLAS
 EnterStory:
+	sep #$30
+	.accu 8
+	.index 8
 	sei
 	stz $4200
 	lda #$80
@@ -1958,6 +1997,23 @@ LoadStoryMap:
 	sta warp_ptr+1
 	lda.l StoryHeads+22,x
 	sta warp_ptr+2
+	rep #$20
+	.accu 16
+	lda.l StoryHeads+10,x
+	sta name_ptr
+	lda.l StoryHeads+28,x
+	sta sign_ptr
+	sep #$20
+	.accu 8
+	lda.l StoryHeads+30,x
+	sta sign_ptr+2
+	lda #:StoryHeads
+	sta name_ptr+2
+	lda.l StoryHeads+31,x
+	sta sign_count
+	lda #180
+	sta toast_time
+	stz sign_open
 	stz player_x
 	stz player_y
 	rep #$20
@@ -2162,6 +2218,298 @@ StoryTransition:
 .include "title.inc"
 
 .ends
+
+
+.ifdef STORY_ATLAS
+.bank 1 slot 0
+.section "StoryText" force
+
+; Region name and sign text are sprites, so they stay put while the field scrolls.
+; The name sits in the upper corner away from the walker and clears itself.
+; A sign is read with A or B, and that same button puts it away.
+DrawStoryOverlay:
+	php
+	sep #$20
+	rep #$10
+	.accu 8
+	.index 16
+	lda #1
+	sta oam_n
+	lda sign_open
+	bne OverlaySign
+	lda toast_time
+	beq OverlayPad
+	jsr DrawToast
+	.accu 8
+	.index 16
+	bra OverlayPad
+OverlaySign:
+	jsr DrawSign
+	.accu 8
+	.index 16
+OverlayPad:
+	lda oam_n
+	cmp #40
+	bcs OverlayDone
+	lda #$f0
+	sta $2104
+	stz $2104
+	stz $2104
+	stz $2104
+	inc oam_n
+	bra OverlayPad
+OverlayDone:
+	plp
+	rtl
+
+DrawToast:
+	.accu 8
+	.index 16
+	ldy #$0000
+ToastLen:
+	lda [name_ptr],y
+	beq ToastHave
+	iny
+	cpy #18
+	bcc ToastLen
+ToastHave:
+	rep #$20
+	.accu 16
+	tya
+	asl a
+	asl a
+	asl a
+	sta $003e
+	lda #240
+	sec
+	sbc $003e
+	sep #$20
+	.accu 8
+	sta text_x
+	; Keep the name in the top corner that the walker is not standing in.
+	lda screen_y+1
+	bne ToastSpot
+	lda screen_y
+	cmp #32
+	bcs ToastSpot
+	lda screen_x+1
+	bne ToastLeft
+	lda screen_x
+	clc
+	adc #16
+	cmp text_x
+	bcc ToastSpot
+	beq ToastSpot
+ToastLeft:
+	lda #8
+	sta text_x
+ToastSpot:
+	lda #8
+	sta text_y
+	lda name_ptr
+	sta text_ptr
+	lda name_ptr+1
+	sta text_ptr+1
+	lda name_ptr+2
+	sta text_ptr+2
+	jmp DrawText
+
+DrawSign:
+	.accu 8
+	.index 16
+	lda #16
+	sta text_x
+	lda #168
+	sta text_y
+	lda screen_y+1
+	bne SignHigh
+	lda screen_y
+	cmp #140
+	bcc SignDraw
+SignHigh:
+	lda #28
+	sta text_y
+SignDraw:
+	jmp DrawText
+
+DrawText:
+	.accu 8
+	.index 16
+	lda text_x
+	sta text_x0
+	ldy #$0000
+TextLoop:
+	lda [text_ptr],y
+	beq TextDone
+	cmp #$01
+	beq TextBreak
+	sta $003e
+	rep #$20
+	.accu 16
+	lda $003e
+	and #$00ff
+	tax
+	sep #$20
+	.accu 8
+	lda.l StoryGlyph,x
+	beq TextAdvance
+	jsr EmitSprite
+	.accu 8
+	.index 16
+TextAdvance:
+	lda text_x
+	clc
+	adc #8
+	sta text_x
+	cmp #248
+	bcs TextDone
+	iny
+	bra TextLoop
+TextBreak:
+	lda text_x0
+	sta text_x
+	lda text_y
+	clc
+	adc #10
+	sta text_y
+	iny
+	bra TextLoop
+TextDone:
+	rts
+
+EmitSprite:
+	.accu 8
+	.index 16
+	pha
+	lda oam_n
+	cmp #40
+	bcs EmitSkip
+	lda text_x
+	sta $2104
+	lda text_y
+	sta $2104
+	pla
+	sta $2104
+	lda #$3e
+	sta $2104
+	inc oam_n
+	rts
+EmitSkip:
+	pla
+	rts
+
+StoryTalk:
+	.accu 8
+	.index 8
+	lda edge
+	and #$80
+	bne TalkButton
+	lda edge+1
+	and #$80
+	beq TalkDone
+TalkButton:
+	lda sign_count
+	beq TalkDone
+	jsr FrontTile
+	.accu 8
+	.index 8
+	lda sign_count
+	sta $003e
+	php
+	sep #$20
+	rep #$10
+	.accu 8
+	.index 16
+	ldy #$0000
+TalkScan:
+	lda [sign_ptr],y
+	cmp tile_x
+	bne TalkNext
+	iny
+	lda [sign_ptr],y
+	dey
+	cmp tile_y
+	bne TalkNext
+	iny
+	iny
+	lda [sign_ptr],y
+	sta text_ptr
+	iny
+	lda [sign_ptr],y
+	sta text_ptr+1
+	lda sign_ptr+2
+	sta text_ptr+2
+	lda #$01
+	sta sign_open
+	plp
+	.accu 8
+	.index 8
+	rtl
+TalkNext:
+	rep #$20
+	.accu 16
+	tya
+	clc
+	adc #$0004
+	tay
+	sep #$20
+	.accu 8
+	dec $003e
+	bne TalkScan
+	plp
+	.accu 8
+	.index 8
+TalkDone:
+	rtl
+
+FrontTile:
+	php
+	rep #$30
+	.accu 16
+	.index 16
+	lda player_x+1
+	clc
+	adc #FEET_X+4
+	lsr a
+	lsr a
+	lsr a
+	lsr a
+	sta tile_x
+	lda player_y+1
+	clc
+	adc #FEET_Y+2
+	lsr a
+	lsr a
+	lsr a
+	lsr a
+	sta tile_y
+	sep #$20
+	.accu 8
+	lda facing
+	beq FrontDown
+	cmp #$01
+	beq FrontUp
+	cmp #$02
+	beq FrontRight
+	dec tile_x
+	bra FrontOut
+FrontRight:
+	inc tile_x
+	bra FrontOut
+FrontDown:
+	inc tile_y
+	bra FrontOut
+FrontUp:
+	dec tile_y
+FrontOut:
+	plp
+	.accu 8
+	.index 8
+	rts
+
+
+.ends
+.endif
 
 .include "tad-audio.asm"
 .include "audio.asm"

@@ -1572,6 +1572,12 @@
         app.textContent = "That game is not on this site.";
         return;
       }
+      // Local and cloud both boot build/dragonkin.sfc: studio splash,
+      // brokentoyz, title, then the field. On this machine, ?dev=1 loads
+      // the same ROM with the intro skipped. A deployed host ignores the flag.
+      const localHost = location.hostname === "127.0.0.1" || location.hostname === "localhost";
+      if (localHost && game.id === "dragonkin" && params.get("dev") === "1")
+        game.bin = "build/dragonkin-dev.sfc";
       const isolated = await isolate();
       if (isolated === "reload") return;
       if (isolated !== "ok") {
