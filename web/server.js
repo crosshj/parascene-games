@@ -49,16 +49,19 @@ function inside(root, file) {
   return file === root || file.startsWith(root + path.sep);
 }
 
-/* Local builds remain downloadable here; the published player uses Releases. */
-function discZip() {
-  const dir = path.join(repo, "build");
-  const zip = path.join(os.tmpdir(), "parascene-runner.zip");
-  const newest = Math.max(...["runner.cue", "runner.bin"].map((f) => fs.statSync(path.join(dir, f)).mtimeMs));
+function cachedZip(zipName, dir, names) {
+  const zip = path.join(os.tmpdir(), zipName);
+  const newest = Math.max(...names.map((f) => fs.statSync(path.join(dir, f)).mtimeMs));
   if (!fs.existsSync(zip) || fs.statSync(zip).mtimeMs < newest) {
     fs.rmSync(zip, { force: true });
-    execFileSync("zip", ["-q", "-9", zip, "runner.cue", "runner.bin"], { cwd: dir });
+    execFileSync("zip", ["-q", "-9", zip, ...names], { cwd: dir });
   }
   return zip;
+}
+
+/* Local builds remain downloadable here; the published player uses Releases. */
+function discZip() {
+  return cachedZip("parascene-runner.zip", path.join(repo, "build"), ["runner.cue", "runner.bin"]);
 }
 
 function resolve(urlPath) {
@@ -67,6 +70,15 @@ function resolve(urlPath) {
   if (urlPath === "/build/runner.zip") {
     try { return discZip(); } catch { return null; }
   }
+  if (urlPath === "/build/dragonkin.sfc")
+    return path.join(repo, "build", "dragonkin.sfc");
+  if (urlPath === "/build/dragonkin.zip") {
+    try {
+      return cachedZip("parascene-dragonkin.zip", path.join(repo, "build"), ["dragonkin.sfc"]);
+    } catch { return null; }
+  }
+  if (urlPath === "/dragonkin/cover.png")
+    return path.join(repo, "dragonkin", "build", "cover.png");
   if (urlPath === "/runner/cover.png" || urlPath === "/runner/share.png")
     return path.join(repo, urlPath);
   if (urlPath.startsWith("/runner/audio/")) {
@@ -162,5 +174,6 @@ const server = http.createServer((req, res) => {
 
 server.listen(port, "127.0.0.1", () => {
   console.log(`Parascene on http://127.0.0.1:${port}/`);
-  console.log(`Runner on http://127.0.0.1:${port}/?game=runner`);
+  console.log(`Runner on http://127.0.0.1:${port}/runner/`);
+  console.log(`Dragonkin on http://127.0.0.1:${port}/dragonkin/`);
 });

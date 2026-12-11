@@ -5,9 +5,16 @@ agent workflow - any game in this repo
 layout
 when: starting a new game, or unsure where files go
 - one dir per game: <game>/ (src, tools, docs, assets, CMakeLists.txt)
-- disc images only in root build/: <game>.cue + <game>.bin
+- release images only in root build/: PlayStation `.cue` + `.bin`, Super Nintendo `.sfc`
 - per-game build dir: <game>/build (never root build/)
 - runner/ = reference game; copy its tooling patterns
+
+snes rom
+when: building dragonkin or another Super Nintendo game
+- assembler: python3 scripts/ci/install_dragonkin_sdk.py --destination "$HOME/wla-dx"
+- cmake -S dragonkin -B dragonkin/build -G Ninja && cmake --build dragonkin/build
+- output is build/dragonkin.sfc. No cue, no music disc, no separate web ROM
+- the ROM shows the studio logo, the brokentoyz splash, then a title screen. dragonkin/*.html is the browser prototype, not the ROM
 
 loop
 when: any feature or fix, any game

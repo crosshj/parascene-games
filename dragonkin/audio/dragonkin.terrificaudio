@@ -1,0 +1,65 @@
+{
+  "_about": {
+    "file_type": "Terrific Audio Driver project file",
+    "version": "0.4.2"
+  },
+  "brr_samples": [
+    {
+      "name": "pad",
+      "source": {
+        "type": "wav",
+        "source": "samples/pad.wav",
+        "loop_point": 16,
+        "dupe_block_hack": 2
+      },
+      "ignore_gaussian_overflow": false,
+      "pitches": {
+        "type": "octave",
+        "frequency": 250.0,
+        "first_octave": 2,
+        "last_octave": 5
+      },
+      "envelope": "adsr 4 2 7 4"
+    },
+    {
+      "name": "flute",
+      "source": {
+        "type": "wav",
+        "source": "samples/flute.wav",
+        "loop_point": 16,
+        "dupe_block_hack": 2
+      },
+      "ignore_gaussian_overflow": false,
+      "pitches": {
+        "type": "octave",
+        "frequency": 500.0,
+        "first_octave": 3,
+        "last_octave": 5
+      },
+      "envelope": "adsr 4 1 5 3"
+    },
+    {
+      "name": "bell",
+      "source": {
+        "type": "wav",
+        "source": "samples/bell.wav",
+        "loop_point": 16,
+        "dupe_block_hack": 2
+      },
+      "ignore_gaussian_overflow": false,
+      "pitches": {
+        "type": "octave",
+        "frequency": 500.0,
+        "first_octave": 3,
+        "last_octave": 6
+      },
+      "envelope": "adsr 10 5 2 8"
+    }
+  ],
+  "songs": [
+    {
+      "name": "boot",
+      "source": "boot.mml"
+    }
+  ]
+}

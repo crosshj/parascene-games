@@ -1,4 +1,4 @@
-name: Runner builds, releases and Pages
+name: Builds, releases and Pages
 
 on:
   push:
@@ -61,9 +61,66 @@ jobs:
           if-no-files-found: error
           retention-days: 3
 
+  build-dragonkin:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential cmake ninja-build
+      - uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/wla-dx
+          key: wla-dx-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/ci/dragonkin-toolchain.json', 'scripts/ci/install_dragonkin_sdk.py') }}
+      - name: Install pinned 65816 assembler
+        run: python3 scripts/ci/install_dragonkin_sdk.py --destination "$RUNNER_TEMP/wla-dx"
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ${{ runner.temp }}/tad
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: tad-v0.4.2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/ci/install_tad.py') }}
+      - name: Install Rust and the pinned audio compiler
+        run: |
+          if ! command -v cargo >/dev/null || ! cargo --version | grep -q .; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain 1.85.0
+          fi
+          if [ -f "$HOME/.cargo/env" ]; then
+            . "$HOME/.cargo/env"
+          fi
+          python3 scripts/ci/install_tad.py --destination "$RUNNER_TEMP/tad"
+          echo "$RUNNER_TEMP/tad/bin" >> "$GITHUB_PATH"
+      - name: Build the ROM
+        run: |
+          cmake -S dragonkin -B dragonkin/build -G Ninja
+          cmake --build dragonkin/build
+      - name: Package and validate the ROM
+        env:
+          SOURCE_COMMIT: ${{ github.sha }}
+          BUILD_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: python3 scripts/ci/package_dragonkin.py --commit "$SOURCE_COMMIT" --run-url "$BUILD_URL"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dragonkin-release
+          path: dragonkin/dist/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dragonkin-web
+          path: |
+            build/dragonkin.sfc
+            dragonkin/build/cover.png
+          if-no-files-found: error
+          retention-days: 3
+
   release:
     if: github.ref == 'refs/heads/main'
-    needs: build
+    needs: [build, build-dragonkin]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -73,6 +130,10 @@ jobs:
         with:
           name: runner-release
           path: runner/dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: dragonkin-release
+          path: dragonkin/dist
       - name: Publish complete release and retain two successful builds
         env:
           GH_TOKEN: ${{ github.token }}
@@ -82,7 +143,7 @@ jobs:
           RUN_ATTEMPT: ${{ github.run_attempt }}
         run: |
           python3 scripts/ci/publish_runner.py --repo "$RELEASE_REPO" \
-            --artifacts runner/dist --commit "$SOURCE_COMMIT" \
+            --artifacts runner/dist --also dragonkin/dist --commit "$SOURCE_COMMIT" \
             --run-number "$RUN_NUMBER" --attempt "$RUN_ATTEMPT"
 
   deploy:
@@ -101,9 +162,13 @@ jobs:
         with:
           name: runner-web
           path: .
+      - uses: actions/download-artifact@v4
+        with:
+          name: dragonkin-web
+          path: incoming
       - name: Assemble the site
         run: |
-          mkdir -p _site/build _site/runner/audio/menu
+          mkdir -p _site/build _site/dragonkin _site/runner/audio/menu
           cp web/index.html web/manifest.json web/favicon.svg web/.nojekyll _site/
           # The worker's URL is the commit, so Pages and Cloudflare cannot keep
           # serving the previous sw.js under the same name.
@@ -113,6 +178,8 @@ jobs:
           cp -r web/brand _site/
           cp runner/cover.png runner/share.png _site/runner/
           cp build/runner-web.bin _site/build/
+          cp incoming/build/dragonkin.sfc _site/build/
+          cp incoming/dragonkin/build/cover.png _site/dragonkin/cover.png
           cp runner/audio/*.mp3 _site/runner/audio/
           cp runner/audio/menu/*.mp3 _site/runner/audio/menu/
           node web/game-pages.js _site
