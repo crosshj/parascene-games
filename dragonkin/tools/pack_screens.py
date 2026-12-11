@@ -8,7 +8,7 @@ screens/parascene.png is the studio logo shown at boot. It is the same file
 Runner uses.
 screens/brokentoyz.png is the second splash, shown for the same time, then
 the title screen.
-screens/title.png is the wide game logo on the title screen.
+screens/title_full_2.png is the wide game logo on the title screen.
 screens/title-stack.png is the taller logo. It is converted and checked the
 same way, and it is not linked into the ROM.
 
@@ -29,6 +29,7 @@ import snes_rom
 ROOT = Path(__file__).resolve().parents[1]
 RUNNER_SCREENS = ROOT.parent / "runner" / "screens"
 SCREENS = ROOT / "screens"
+TITLE_SOURCE = SCREENS / "title_full_2.png"
 SCREEN_W = pl.SCREEN_W
 SCREEN_H = pl.SCREEN_H
 # The banner has to leave room below it for PRESS START and the copyright.
@@ -432,6 +433,35 @@ def scale_to(pixels, width, height, max_w, max_h):
     return div, out_w, out_h, out
 
 
+def scale_title(pixels, width, height, max_w, max_h):
+    """Downsample the full-resolution title and trim only excess black width."""
+    div = max(width // max_w, -(-height // max_h), 1)
+    out_w = width // div
+    out_h = height // div
+    if out_w < 1 or out_h < 1:
+        raise SystemExit(f"scaled title is {out_w}x{out_h}")
+    sample = div // 2
+    scaled = [pixels[(y * div + sample) * width + x * div + sample]
+              for y in range(out_h) for x in range(out_w)]
+    if out_w > max_w:
+        left = (out_w - max_w) // 2
+        scaled = [scaled[y * out_w + left:y * out_w + left + max_w]
+                  for y in range(out_h)]
+        scaled = [pixel for row in scaled for pixel in row]
+        out_w = max_w
+    if out_h > max_h:
+        top = (out_h - max_h) // 2
+        scaled = scaled[top * out_w:(top + max_h) * out_w]
+        out_h = max_h
+    return div, out_w, out_h, scaled
+
+
+def load_title(path, max_w, max_h):
+    width, height, pixels = pl.ps.read_png(path)
+    div, width, height, pixels = scale_title(pixels, width, height, max_w, max_h)
+    return div, width, height, *pl.quantize(knock_black(pixels), width, height)
+
+
 def knock_black(pixels):
     out = []
     for r, g, b, a in pixels:
@@ -633,9 +663,9 @@ def main():
         f"brokentoyz.png: {src_w}x{src_h} -> {yw}x{yh} (1/{div}), "
         f"{len(toy_pal)} colors, {len(toy_tiles) // 64} tiles")
 
-    src_w, src_h, _pixels = pl.ps.read_png(SCREENS / "title.png")
-    div, tw, th, title_pal, title_idx = load_art(
-        SCREENS / "title.png", SCREEN_W, TITLE_MAX_H, knock=True)
+    src_w, src_h, _pixels = pl.ps.read_png(TITLE_SOURCE)
+    div, tw, th, title_pal, title_idx = load_title(
+        TITLE_SOURCE, SCREEN_W, TITLE_MAX_H)
     if LOGO_Y + th > PRESS_Y:
         raise SystemExit("title logo overlaps PRESS START")
     title_tiles, title_map, title_pal_raw, title_rgb, _title_colors, used = pack_picture(
@@ -710,7 +740,7 @@ def main():
         cover[dst:dst + SCREEN_W * 3] = title_rgb[src:src + SCREEN_W * 3]
     pl.write_png(out / "cover.png", pl.COVER_W, pl.COVER_H, cover)
     print(
-        f"title.png: {src_w}x{src_h} -> {tw}x{th} (1/{div}), "
+        f"title_full_2.png: {src_w}x{src_h} -> {tw}x{th} (1/{div}), "
         f"{len(title_pal)} colors, {len(title_tiles) // 64} tiles, "
         f"press y={PRESS_Y}")
 

@@ -14,7 +14,7 @@ when: building dragonkin or another Super Nintendo game
 - assembler: python3 scripts/ci/install_dragonkin_sdk.py --destination "$HOME/wla-dx"
 - cmake -S dragonkin -B dragonkin/build -G Ninja && cmake --build dragonkin/build
 - output is build/dragonkin.sfc. No cue, no music disc, no separate web ROM
-- the ROM shows the studio logo, the brokentoyz splash, then a title screen. dragonkin/*.html is the browser prototype, not the ROM
+- the ROM shows the studio logo, the brokentoyz splash, then a title screen. dragonkin/browser-prototype/ holds the separate HTML prototype, not the ROM
 
 loop
 when: any feature or fix, any game

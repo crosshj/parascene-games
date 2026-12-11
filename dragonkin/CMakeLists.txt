@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.21)
 project(dragonkin LANGUAGES NONE VERSION 0.1.0
 	DESCRIPTION "The Last Dragonkin, a Super Nintendo ROM")
 
-find_program(PYTHON3 python3 REQUIRED)
+find_package(Python3 COMPONENTS Interpreter REQUIRED)
 find_program(WLA_65816 wla-65816
 	HINTS "$ENV{HOME}/wla-dx/bin" "$ENV{WLA_DX}/bin")
 find_program(WLALINK wlalink
@@ -24,7 +24,7 @@ if(NOT TAD_COMPILER)
 endif()
 
 set(LOGO_PNG "${CMAKE_CURRENT_SOURCE_DIR}/../runner/screens/parascene.png")
-set(TITLE_PNG "${CMAKE_CURRENT_SOURCE_DIR}/screens/title.png")
+set(TITLE_PNG "${CMAKE_CURRENT_SOURCE_DIR}/screens/title_full_2.png")
 set(STACK_PNG "${CMAKE_CURRENT_SOURCE_DIR}/screens/title-stack.png")
 set(TOY_PNG "${CMAKE_CURRENT_SOURCE_DIR}/screens/brokentoyz.png")
 set(PACK_DIR "${CMAKE_CURRENT_BINARY_DIR}")
@@ -33,6 +33,7 @@ set(TOY_INC "${PACK_DIR}/toy.inc")
 set(TITLE_INC "${PACK_DIR}/title.inc")
 set(SONG_INC "${PACK_DIR}/songid.inc")
 set(AUDIO_ASM "${PACK_DIR}/audio.asm")
+set(FIELD_INC "${PACK_DIR}/field-assets.inc")
 set(ROM "${PACK_DIR}/dragonkin.sfc")
 get_filename_component(DISC_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../build" ABSOLUTE)
 
@@ -59,7 +60,7 @@ add_custom_command(
 		"${PACK_DIR}/stack-expected.png"
 		"${PACK_DIR}/cover.png"
 		"${PACK_DIR}/prompt.inc"
-	COMMAND "${PYTHON3}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_screens.py"
+COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_screens.py"
 		"${PACK_DIR}"
 	DEPENDS
 		"${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_screens.py"
@@ -73,12 +74,36 @@ add_custom_command(
 	VERBATIM
 )
 
+set(FIELD_ATLAS "${CMAKE_CURRENT_SOURCE_DIR}/assets/punyworld-overworld-tileset.png")
+add_custom_command(
+	OUTPUT
+		"${FIELD_INC}"
+		"${PACK_DIR}/field.chr"
+		"${PACK_DIR}/field.map"
+		"${PACK_DIR}/field.pal"
+		"${PACK_DIR}/field-assets.json"
+		"${PACK_DIR}/field-preview.png"
+		"${PACK_DIR}/field-actor.chr"
+		"${PACK_DIR}/field-actor.pal"
+		"${PACK_DIR}/field-actor-preview.png"
+	COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_field_assets.py"
+		"${PACK_DIR}"
+	DEPENDS
+		"${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_field_assets.py"
+		"${CMAKE_CURRENT_SOURCE_DIR}/../runner/tools/pack_sprites.py"
+		"${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_logo.py"
+		"${FIELD_ATLAS}"
+		"${CMAKE_CURRENT_SOURCE_DIR}/assets/puny_example_usage/g1-map.json"
+		"${CMAKE_CURRENT_SOURCE_DIR}/assets/Puny-Characters/Human-Worker-Cyan.png"
+	VERBATIM
+)
+
 add_custom_command(
 	OUTPUT
 		"${SONG_INC}"
 		"${AUDIO_ASM}"
 		"${PACK_DIR}/audio.bin"
-	COMMAND "${PYTHON3}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_music.py"
+COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_music.py"
 		"${PACK_DIR}" "${TAD_COMPILER}"
 	DEPENDS
 		"${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_music.py"
@@ -90,19 +115,24 @@ add_custom_command(
 
 add_custom_command(
 	OUTPUT "${ROM}"
-	WORKING_DIRECTORY "${PACK_DIR}"
-	COMMAND "${WLA_65816}" -o main.o
+	WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/.."
+	COMMAND "${WLA_65816}" -o "${PACK_DIR}/main.o"
 		-I "${PACK_DIR}"
 		-I "${CMAKE_CURRENT_SOURCE_DIR}/src"
 		"${CMAKE_CURRENT_SOURCE_DIR}/src/main.asm"
 	COMMAND "${WLALINK}" -v
 		"${CMAKE_CURRENT_SOURCE_DIR}/linkfile"
 		"${ROM}"
-	COMMAND "${PYTHON3}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/snes_rom.py" --fix "${ROM}"
-	COMMAND "${PYTHON3}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_rom.py"
+	COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/snes_rom.py" --fix "${ROM}"
+	COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_rom.py"
 		"${ROM}" --expect "${PACK_DIR}/expected.png"
 		--toy "${PACK_DIR}/toy-expected.png"
 		--title "${PACK_DIR}/title-expected.png"
+		--field-chr "${PACK_DIR}/field.chr"
+		--field-map "${PACK_DIR}/field.map"
+		--field-pal "${PACK_DIR}/field.pal"
+		--actor-chr "${PACK_DIR}/field-actor.chr"
+		--actor-pal "${PACK_DIR}/field-actor.pal"
 	COMMAND "${CMAKE_COMMAND}" -E make_directory "${DISC_DIR}"
 	COMMAND "${CMAKE_COMMAND}" -E copy_if_different
 		"${ROM}" "${DISC_DIR}/dragonkin.sfc"
@@ -117,6 +147,12 @@ add_custom_command(
 		"${PACK_DIR}/prompt.inc"
 		"${SONG_INC}"
 		"${AUDIO_ASM}"
+		"${FIELD_INC}"
+		"${PACK_DIR}/field.chr"
+		"${PACK_DIR}/field.map"
+		"${PACK_DIR}/field.pal"
+		"${PACK_DIR}/field-actor.chr"
+		"${PACK_DIR}/field-actor.pal"
 		"${PACK_DIR}/logo.chr"
 		"${PACK_DIR}/logo.map"
 		"${PACK_DIR}/logo.pal"

@@ -16,6 +16,10 @@ MANIFEST = Path(__file__).with_name('dragonkin-toolchain.json')
 TOOLS = ('wla-65816', 'wla-spc700', 'wlalink')
 
 
+def executable_name(name):
+    return name + '.exe' if os.name == 'nt' else name
+
+
 def _extract(archive, destination):
     with tarfile.open(archive) as source:
         for entry in source.getmembers():
@@ -37,7 +41,7 @@ def install(destination, archive=None):
     source = destination / config['directory']
     bindir = destination / 'bin'
     marker = destination / 'installed.sha256'
-    ready = all(os.access(bindir / name, os.X_OK) for name in TOOLS)
+    ready = all(os.access(bindir / executable_name(name), os.X_OK) for name in TOOLS)
     if not marker.exists() or marker.read_text().strip() != config['sha256'] or not ready:
         destination.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory() as folder:
@@ -66,19 +70,20 @@ def install(destination, archive=None):
             check=True)
         bindir.mkdir(parents=True, exist_ok=True)
         found = {}
+        expected = {executable_name(name): name for name in TOOLS}
         for path in build.rglob('*'):
-            if path.name in TOOLS and path.is_file() and not path.is_symlink():
-                found.setdefault(path.name, path)
+            if path.name in expected and path.is_file() and not path.is_symlink():
+                found.setdefault(expected[path.name], path)
         missing = [name for name in TOOLS if name not in found]
         if missing:
             raise ValueError(f'Toolchain build did not produce: {", ".join(missing)}')
         for name, path in found.items():
-            target = bindir / name
+            target = bindir / executable_name(name)
             shutil.copyfile(path, target)
             target.chmod(target.stat().st_mode | stat.S_IEXEC | stat.S_IXGRP | stat.S_IXOTH)
         marker.write_text(config['sha256'] + '\n')
     for name in TOOLS:
-        tool = bindir / name
+        tool = bindir / executable_name(name)
         if not os.access(tool, os.X_OK):
             raise ValueError(f'Toolchain tool missing or not executable: {name}')
     return bindir

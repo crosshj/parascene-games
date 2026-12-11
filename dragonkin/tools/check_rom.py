@@ -29,9 +29,19 @@ def main():
     parser.add_argument("--expect", type=Path, required=True)
     parser.add_argument("--title", type=Path, required=True)
     parser.add_argument("--toy", type=Path, required=True)
+    parser.add_argument("--field-chr", type=Path)
+    parser.add_argument("--field-map", type=Path)
+    parser.add_argument("--field-pal", type=Path)
+    parser.add_argument("--actor-chr", type=Path)
+    parser.add_argument("--actor-pal", type=Path)
     args = parser.parse_args()
     data = args.rom.read_bytes()
     snes_rom.validate(data)
+    for label, path in (("field CHR", args.field_chr), ("field map", args.field_map),
+                        ("field palette", args.field_pal), ("field actor CHR", args.actor_chr),
+                        ("field actor palette", args.actor_pal)):
+        if path is not None and path.read_bytes() not in data:
+            raise SystemExit(f"ROM does not contain packed {label}: {path}")
     picture = snes_rom.render(data)
     if picture != png_rgb(args.expect):
         raise SystemExit("ROM logo does not match the packed studio picture")

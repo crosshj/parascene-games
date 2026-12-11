@@ -25,5 +25,6 @@ stable:
 https://github.com/crosshj/parascene-games/releases/latest/download/dragonkin.zip
 
 The zip contains `dragonkin.sfc` only. `dragonkin.zip.sha256` is its checksum,
-and `dragonkin-build.json` records the source commit. The browser build plays
-the same ROM; nothing is compiled out of it.
+and `dragonkin-build.json` records the source commit. The browser prototype is
+maintained separately in `dragonkin/browser-prototype/`; it is not compiled
+into or served as this ROM.

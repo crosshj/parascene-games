@@ -12,11 +12,15 @@ TAG = "v0.4.2"
 COMMIT = "6f9d0d1e5758588bd672a3806bb9ee0c6471c716"
 
 
+def executable_name(name):
+    return name + ".exe" if os.name == "nt" else name
+
+
 def install(destination):
     destination = destination.resolve()
     source = destination / "terrific-audio-driver"
-    binary = destination / "bin" / "tad-compiler"
-    wav2brr = destination / "bin" / "wav2brr"
+    binary = destination / "bin" / executable_name("tad-compiler")
+    wav2brr = destination / "bin" / executable_name("wav2brr")
     marker = destination / "installed.sha256"
     if (
         marker.exists()
@@ -41,8 +45,8 @@ def install(destination):
         ["cargo", "build", "--release", "-p", "tad-compiler", "-p", "wav2brr",
          "--manifest-path", str(source / "Cargo.toml")],
         check=True)
-    built = source / "target" / "release" / "tad-compiler"
-    built_wav = source / "target" / "release" / "wav2brr"
+    built = source / "target" / "release" / executable_name("tad-compiler")
+    built_wav = source / "target" / "release" / executable_name("wav2brr")
     if not built.is_file() or not built_wav.is_file():
         raise SystemExit("cargo did not produce tad-compiler and wav2brr")
     binary.parent.mkdir(parents=True, exist_ok=True)
