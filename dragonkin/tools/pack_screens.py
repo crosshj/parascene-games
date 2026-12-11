@@ -13,8 +13,10 @@ screens/title-stack.png is the taller logo. It is converted and checked the
 same way, and it is not linked into the ROM.
 
 Runner's packer does not resize, because those PNGs are already display
-size. These masters are 1024 pixels wide, so this one scales down by an
-integer factor until the picture fits. It does not scale up. JPEG backgrounds
+size. The other masters are 1024 pixels wide, so this one scales them down
+by an integer factor until the picture fits. The brokentoyz card is kept
+inside a smaller box so the wordmark does not run to the edges of the
+screen. It does not scale up. JPEG backgrounds
 are opaque black; near-black pixels become transparent so they do not spend
 palette colors. The studio PNG already has a real alpha channel and is left
 alone.
@@ -34,6 +36,9 @@ SCREEN_W = pl.SCREEN_W
 SCREEN_H = pl.SCREEN_H
 # The banner has to leave room below it for PRESS START and the copyright.
 TITLE_MAX_H = 120
+# Full width makes the brokentoyz wordmark touch both sides of the 256-wide screen.
+TOY_MAX_W = 176
+TOY_MAX_H = 88
 BLACK = 8
 # Runner's cover is 320x240, with the prompt at y=176 and the copyright at
 # y=220. This screen is 224 tall and sits centered in that card, 8 pixels down.
@@ -644,7 +649,7 @@ def main():
 
     src_w, src_h, _pixels = pl.ps.read_png(SCREENS / "brokentoyz.png")
     div, yw, yh, toy_pal, toy_idx = load_art(
-        SCREENS / "brokentoyz.png", SCREEN_W, SCREEN_H, knock=True)
+        SCREENS / "brokentoyz.png", TOY_MAX_W, TOY_MAX_H, knock=True)
     toy_tiles, toy_map, toy_pal_raw, toy_rgb, _colors, _toy_pal = pack_picture(
         toy_idx, yw, yh, toy_pal, (SCREEN_H - yh) // 2)
     (out / "toy.chr").write_bytes(toy_tiles)

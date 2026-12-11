@@ -11,6 +11,7 @@
 #include <zlib.h>
 
 #define MAX_HOLDS 64
+#define MAX_ACTIONS 8192
 #define MAX_SHOTS 32
 #define MAX_WATCH 32
 #define MAX_DUMPS 16
@@ -90,7 +91,23 @@ static int presented;
 static int frame_w = 256, frame_h = 224;
 static uint8_t frame_rgb[MAX_W * MAX_H * 3];
 
+struct Action {
+	int kind; /* 0 pause, 1 goto, 2 press, 3 warp */
+	int n, x, y, map;
+	uint16_t buttons;
+};
+
 static int frames_max;
+static int do_movie;
+static struct Action actions[MAX_ACTIONS];
+static int nactions;
+static FILE *movie_rgb;
+static FILE *movie_pcm;
+static int movie_frames, movie_samples, movie_w, movie_h;
+static double movie_fps = 60.0;
+static double movie_rate = 32040.0;
+static int walk_i, walk_spent, walk_map = -1, walk_px = -1, walk_py = -1, walk_still, walk_fail;
+static int title_frames, tail_frames;
 static int have_until;
 static uint32_t until_addr, until_value;
 static int until_bytes;
@@ -232,14 +249,21 @@ static void video_cb(const void *data, unsigned width, unsigned height, size_t p
 	presented = 1;
 }
 
+static int batch_this_frame;
+
 static size_t audio_batch(const int16_t *data, size_t frames) {
-	(void)data;
+	batch_this_frame = 1;
+	if (movie_pcm && data && frames) {
+		movie_samples += (int)fwrite(data, sizeof(int16_t) * 2, frames, movie_pcm);
+	}
 	return frames;
 }
 
 static void audio_sample(int16_t left, int16_t right) {
-	(void)left;
-	(void)right;
+	if (!movie_pcm || batch_this_frame) return;
+	int16_t sample[2] = {left, right};
+	fwrite(sample, sizeof sample, 1, movie_pcm);
+	movie_samples++;
 }
 
 static void input_poll(void) {}
@@ -442,6 +466,32 @@ static void parse_script(const char *path) {
 			snprintf(d->kind, sizeof d->kind, "%s", tok[2]);
 			snprintf(d->name, sizeof d->name, "%s", tok[5]);
 			ndumps++;
+		} else if (strcmp(tok[0], "movie") == 0 && n == 1) {
+			do_movie = 1;
+		} else if (strcmp(tok[0], "goto") == 0 && n == 3) {
+			if (nactions >= MAX_ACTIONS) die("too many walk steps");
+			actions[nactions].kind = 1;
+			actions[nactions].x = atoi(tok[1]);
+			actions[nactions].y = atoi(tok[2]);
+			nactions++;
+		} else if (strcmp(tok[0], "pause") == 0 && n == 2) {
+			if (nactions >= MAX_ACTIONS) die("too many walk steps");
+			actions[nactions].kind = 0;
+			actions[nactions].n = atoi(tok[1]);
+			if (actions[nactions].n < 1) die(err);
+			nactions++;
+		} else if (strcmp(tok[0], "press") == 0 && n == 3) {
+			if (nactions >= MAX_ACTIONS) die("too many walk steps");
+			actions[nactions].kind = 2;
+			actions[nactions].n = atoi(tok[1]);
+			if (actions[nactions].n < 1 || !parse_buttons(tok[2], &actions[nactions].buttons))
+				die(err);
+			nactions++;
+		} else if (strcmp(tok[0], "warp") == 0 && n == 2) {
+			if (nactions >= MAX_ACTIONS) die("too many walk steps");
+			actions[nactions].kind = 3;
+			actions[nactions].map = atoi(tok[1]);
+			nactions++;
 		} else if (strcmp(tok[0], "expect") == 0 && n == 5) {
 			if (nexpects >= MAX_EXPECT) die("too many expects");
 			struct Expect *e = &expects[nexpects];
@@ -454,7 +504,8 @@ static void parse_script(const char *path) {
 		}
 	}
 	fclose(fp);
-	if (frames_max < 1 || frames_max > 200000) die("frames must be from 1 to 200000");
+	if (frames_max < 1 || frames_max > (nactions ? 600000 : 200000))
+		die("frames must be from 1 to 200000, or 600000 for a movie");
 	for (int i = 0; i < nshots; i++)
 		if (!shots[i].when.until && shots[i].when.n > frames_max)
 			die("a shot frame is past the end of the run");
@@ -479,6 +530,109 @@ static int read_wram(uint32_t addr, int bytes, uint32_t *out) {
 	if (bytes == 2) v |= (uint32_t)mem.wram[off + 1] << 8;
 	*out = v;
 	return 1;
+}
+
+static uint16_t movie_buttons(void) {
+	uint32_t phase = 0, map = 0, px = 0, py = 0;
+	if (!read_wram(0x7e0002, 1, &phase)) return 0;
+	/* Splashes play themselves. Start is pressed once the title can take it. */
+	if (phase < 2) return 0;
+	if (phase == 2) {
+		title_frames++;
+		if (title_frames >= 45 && title_frames < 54) return (uint16_t)(1u << 3);
+		return 0;
+	}
+	read_wram(0x7e0042, 1, &map);
+	read_wram(0x7e0011, 2, &px);
+	read_wram(0x7e0014, 2, &py);
+	if (walk_i >= nactions) {
+		tail_frames++;
+		return 0;
+	}
+	struct Action *step = &actions[walk_i];
+	walk_spent++;
+	if (step->kind == 0 || step->kind == 2) {
+		uint16_t held = step->kind == 2 ? step->buttons : 0;
+		if (walk_spent >= step->n) {
+			walk_i++;
+			walk_spent = 0;
+		}
+		return held;
+	}
+	if (walk_fail) return 0;
+	if (step->kind == 3) {
+		if ((int)map == step->map) {
+			fprintf(stderr, "snes_host: entered map %d\n", step->map);
+			walk_map = (int)map;
+			walk_i++;
+			walk_spent = 0;
+			walk_still = 0;
+			return 0;
+		}
+		if (walk_spent > 45) {
+			fprintf(stderr, "snes_host: missed the warp onto map %d (still on %u at %d,%d)\n",
+				step->map, map, (int)((px + 4) >> 4), (int)((py + 11) >> 4));
+			walk_fail = 1;
+		}
+		return 0;
+	}
+	int feet_x = ((int)px + 4) >> 4;
+	int feet_y = ((int)py + 11) >> 4;
+	if (walk_map < 0) walk_map = (int)map;
+	if ((int)map != walk_map) {
+		int next_map = (walk_i + 1 < nactions && actions[walk_i + 1].kind == 3)
+			? actions[walk_i + 1].map : -1;
+		if ((int)map == next_map) {
+			walk_map = (int)map;
+			walk_i++;
+			walk_spent = 0;
+			walk_still = 0;
+			walk_px = -1;
+			return 0;
+		}
+		fprintf(stderr, "snes_host: left map %d for map %u on the way to %d,%d (standing %d,%d)\n",
+			walk_map, map, step->x, step->y, feet_x, feet_y);
+		walk_fail = 1;
+		return 0;
+	}
+	/* The sprite is centered when its origin sits on the tile corner. The feet then
+	   have a margin inside the cell, so a one-tile path does not catch the wall. */
+	int goal_x = step->x * 16;
+	int goal_y = step->y * 16;
+	int err_x = (int)px - goal_x;
+	int err_y = (int)py - goal_y;
+	if (feet_x == step->x && feet_y == step->y && err_x >= -2 && err_x <= 2 && err_y >= -2 && err_y <= 2) {
+		walk_i++;
+		walk_spent = 0;
+		walk_still = 0;
+		walk_px = -1;
+		return 0;
+	}
+	if (walk_spent > 90) {
+		fprintf(stderr, "snes_host: stuck on the way to %d,%d on map %d (standing %d,%d)\n",
+			step->x, step->y, walk_map, feet_x, feet_y);
+		walk_fail = 1;
+		return 0;
+	}
+	if ((int)px == walk_px && (int)py == walk_py) walk_still++;
+	else {
+		walk_still = 0;
+		walk_px = (int)px;
+		walk_py = (int)py;
+	}
+	uint16_t buttons = 0;
+	int abs_x = err_x < 0 ? -err_x : err_x;
+	int abs_y = err_y < 0 ? -err_y : err_y;
+	/* Slide along the free axis for a few frames, then aim at the tile again. */
+	int nudge = walk_still > 24 && walk_still < 34;
+	if (nudge ? abs_x <= abs_y : abs_x > 2 && abs_x >= abs_y) {
+		buttons |= err_x < 0 ? (uint16_t)(1u << 7) : (uint16_t)(1u << 6);
+		return buttons;
+	}
+	if (nudge || abs_y > 2) {
+		buttons |= err_y < 0 ? (uint16_t)(1u << 5) : (uint16_t)(1u << 4);
+	}
+	return buttons;
 }
 
 static uint16_t buttons_at(int frame) {
@@ -815,6 +969,21 @@ int main(int argc, char **argv) {
 		die("the ROM did not load");
 	}
 	retro_set_controller_port_device_p(0, RETRO_DEVICE_JOYPAD);
+	if (do_movie) {
+		void (*get_av)(struct retro_system_av_info *) = need("retro_get_system_av_info");
+		struct retro_system_av_info av;
+		memset(&av, 0, sizeof av);
+		get_av(&av);
+		if (av.timing.fps > 1.0) movie_fps = av.timing.fps;
+		if (av.timing.sample_rate > 1.0) movie_rate = av.timing.sample_rate;
+		char rgb_path[1200], pcm_path[1200];
+		snprintf(rgb_path, sizeof rgb_path, "%s/movie.rgb", out_dir);
+		snprintf(pcm_path, sizeof pcm_path, "%s/movie.pcm", out_dir);
+		movie_rgb = fopen(rgb_path, "wb");
+		movie_pcm = fopen(pcm_path, "wb");
+		if (!movie_rgb || !movie_pcm) die("could not open the movie capture");
+		printf("movie %dx%d %.3f fps, audio %.0f Hz\n", frame_w, frame_h, movie_fps, movie_rate);
+	}
 	if (do_profile && !profile_on(1))
 		die("could not allocate the instruction profile");
 	if (!do_profile) profile_on(0);
@@ -832,8 +1001,16 @@ int main(int argc, char **argv) {
 	int halted = 0;
 	for (int frame = 1; frame <= frames_max; frame++) {
 		set_frame((uint32_t)frame);
-		held_buttons = buttons_at(frame);
+		batch_this_frame = 0;
+		held_buttons = nactions ? movie_buttons() : buttons_at(frame);
 		retro_run_p();
+		if (movie_rgb && presented) {
+			fwrite(frame_rgb, 1, (size_t)frame_w * (size_t)frame_h * 3, movie_rgb);
+			movie_frames++;
+			movie_w = frame_w;
+			movie_h = frame_h;
+		}
+		if (nactions && (tail_frames >= 180 || walk_fail)) frames_max = frame;
 		struct SnesDebug cpu;
 		debug_read_p(&cpu);
 		frame_insns[frame] = cpu.frame_insns;
@@ -956,6 +1133,22 @@ int main(int argc, char **argv) {
 			label_at(pc, label, sizeof label);
 			double pct = insns_sum ? (100.0 * (double)hist[best] / (double)insns_sum) : 0;
 			printf("profile top %02x:%04x %s %.2f%%\n", (pc >> 16) & 0xff, pc & 0xffff, label, pct);
+		}
+	}
+	if (movie_rgb) {
+		fclose(movie_rgb);
+		fclose(movie_pcm);
+		char info_path[1200];
+		snprintf(info_path, sizeof info_path, "%s/movie.info", out_dir);
+		FILE *info = fopen(info_path, "w");
+		if (!info) die("could not write movie.info");
+		fprintf(info, "width %d\nheight %d\nframes %d\nfps %.6f\nrate %.6f\nsamples %d\n",
+			movie_w, movie_h, movie_frames, movie_fps, movie_rate, movie_samples);
+		fclose(info);
+		printf("movie %d frames, %d audio samples\n", movie_frames, movie_samples);
+		if (walk_fail || walk_i < nactions) {
+			fprintf(stderr, "snes_host: walk ended early at step %d of %d\n", walk_i, nactions);
+			code = code ? code : 1;
 		}
 	}
 	write_report(core_name, core_version, code);

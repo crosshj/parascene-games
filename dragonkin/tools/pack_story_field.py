@@ -160,8 +160,8 @@ DUNGEON_WALL = {
     "fill": 289,
 }
 for _tile_id in DUNGEON_FLOOR:
-    # Cracks and worn stones are still floor. Walls are the cells that block.
-    CELLS[f"d{_tile_id}"] = ("dun", _tile_id, False)
+    # 78 is the raised gray block. The other ids are cracks in the stone, so they stay floor.
+    CELLS[f"d{_tile_id}"] = ("dun", _tile_id, _tile_id == 78)
 for _tile_id in DUNGEON_WALL.values():
     CELLS[f"d{_tile_id}"] = ("dun", _tile_id, True)
 
