@@ -7,10 +7,12 @@ dragonkin/audio/samples/
 dragonkin/dist/
 /build/runner.bin
 /build/dragonkin.sfc
+/build/dragonkin-dev.sfc
 /scripts/ci/__pycache__/
 /runner/tools/__pycache__
 /dragonkin/tools/__pycache__/
 build/runner.bin
 build/dragonkin.sfc
+build/dragonkin-dev.sfc
 .tools/
 /.output

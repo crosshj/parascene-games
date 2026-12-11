@@ -14,6 +14,8 @@ SNES ROM
 --------
 The Super Nintendo build is separate from this browser prototype. It shows
 the Parascene Games logo, the brokentoyz logo, then the title screen.
-Build instructions are
-in docs/releases.md.
+Build instructions are in docs/releases.md. On macOS 12, the assemble,
+run, and debug workflow is docs/development-macos.md. The capture command
+reference is docs/captures.md. The Windows MesenCE path is
+docs/development-windows.md.
 

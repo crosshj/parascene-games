@@ -15,8 +15,10 @@ cmake --build dragonkin/build
 ```
 
 `dragonkin/build/` keeps the objects and the packed screens. The build copies
-`dragonkin.sfc` to the repository root `build/` folder. Open that file in a
-Super Nintendo emulator.
+`dragonkin.sfc` to the repository root `build/` folder. On macOS 12, build,
+run, and debug that ROM with the legacy toolchain in
+[development-macos.md](development-macos.md). The Windows MesenCE path is
+[development-windows.md](development-windows.md).
 
 `.github/workflows/pages.yml` builds this ROM on pushes to `main`, in parallel
 with Runner. One release carries both downloads, so the latest address stays

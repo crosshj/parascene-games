@@ -35,6 +35,7 @@ set(SONG_INC "${PACK_DIR}/songid.inc")
 set(AUDIO_ASM "${PACK_DIR}/audio.asm")
 set(FIELD_INC "${PACK_DIR}/field-assets.inc")
 set(ROM "${PACK_DIR}/dragonkin.sfc")
+set(DEV_ROM "${PACK_DIR}/dragonkin-dev.sfc")
 get_filename_component(DISC_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../build" ABSOLUTE)
 
 add_custom_command(
@@ -86,6 +87,7 @@ add_custom_command(
 		"${PACK_DIR}/field-actor.chr"
 		"${PACK_DIR}/field-actor.pal"
 		"${PACK_DIR}/field-actor-preview.png"
+		"${PACK_DIR}/field-anim.chr"
 	COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_field_assets.py"
 		"${PACK_DIR}"
 	DEPENDS
@@ -94,6 +96,7 @@ add_custom_command(
 		"${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_logo.py"
 		"${FIELD_ATLAS}"
 		"${CMAKE_CURRENT_SOURCE_DIR}/assets/puny_example_usage/g1-map.json"
+		"${CMAKE_CURRENT_SOURCE_DIR}/assets/PUNY_WORLD_v1/Tiled/punyworld-overworld-tiles.tsx"
 		"${CMAKE_CURRENT_SOURCE_DIR}/assets/Puny-Characters/Human-Worker-Cyan.png"
 	VERBATIM
 )
@@ -136,9 +139,29 @@ add_custom_command(
 	COMMAND "${CMAKE_COMMAND}" -E make_directory "${DISC_DIR}"
 	COMMAND "${CMAKE_COMMAND}" -E copy_if_different
 		"${ROM}" "${DISC_DIR}/dragonkin.sfc"
+	COMMAND "${WLA_65816}" -D DEV_FIELD -o "${PACK_DIR}/main-dev.o"
+		-I "${PACK_DIR}"
+		-I "${CMAKE_CURRENT_SOURCE_DIR}/src"
+		"${CMAKE_CURRENT_SOURCE_DIR}/src/main.asm"
+	COMMAND "${WLALINK}" -v
+		"${CMAKE_CURRENT_SOURCE_DIR}/linkfile-dev"
+		"${DEV_ROM}"
+	COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/snes_rom.py" --fix "${DEV_ROM}"
+	COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_rom.py"
+		"${DEV_ROM}" --expect "${PACK_DIR}/expected.png"
+		--toy "${PACK_DIR}/toy-expected.png"
+		--title "${PACK_DIR}/title-expected.png"
+		--field-chr "${PACK_DIR}/field.chr"
+		--field-map "${PACK_DIR}/field.map"
+		--field-pal "${PACK_DIR}/field.pal"
+		--actor-chr "${PACK_DIR}/field-actor.chr"
+		--actor-pal "${PACK_DIR}/field-actor.pal"
+	COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+		"${DEV_ROM}" "${DISC_DIR}/dragonkin-dev.sfc"
 	DEPENDS
 		"${CMAKE_CURRENT_SOURCE_DIR}/src/main.asm"
 		"${CMAKE_CURRENT_SOURCE_DIR}/linkfile"
+		"${CMAKE_CURRENT_SOURCE_DIR}/linkfile-dev"
 		"${CMAKE_CURRENT_SOURCE_DIR}/tools/snes_rom.py"
 		"${CMAKE_CURRENT_SOURCE_DIR}/tools/check_rom.py"
 		"${LOGO_INC}"
@@ -153,6 +176,7 @@ add_custom_command(
 		"${PACK_DIR}/field.pal"
 		"${PACK_DIR}/field-actor.chr"
 		"${PACK_DIR}/field-actor.pal"
+		"${PACK_DIR}/field-anim.chr"
 		"${PACK_DIR}/logo.chr"
 		"${PACK_DIR}/logo.map"
 		"${PACK_DIR}/logo.pal"
@@ -161,4 +185,53 @@ add_custom_command(
 	VERBATIM
 )
 
-add_custom_target(dragonkin ALL DEPENDS "${ROM}")
+set(STORY_ROM "${PACK_DIR}/dragonkin-story.sfc")
+add_custom_command(
+	OUTPUT
+		"${PACK_DIR}/story-field.inc"
+		"${PACK_DIR}/story.chr"
+		"${PACK_DIR}/story.pal"
+		"${PACK_DIR}/story-actor.chr"
+		"${PACK_DIR}/story-actor.pal"
+	COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_story_field.py"
+		"${PACK_DIR}"
+	DEPENDS
+		"${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_story_field.py"
+		"${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_field_assets.py"
+		"${CMAKE_CURRENT_SOURCE_DIR}/../runner/tools/pack_sprites.py"
+		"${FIELD_ATLAS}"
+		"${CMAKE_CURRENT_SOURCE_DIR}/assets/PUNY_DUNGEON_v1/punyworld-dungeon-tileset.png"
+		"${CMAKE_CURRENT_SOURCE_DIR}/assets/Puny-Characters/Human-Worker-Cyan.png"
+	VERBATIM
+)
+add_custom_command(
+	OUTPUT "${STORY_ROM}"
+	WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/.."
+	COMMAND "${WLA_65816}" -D STORY_ATLAS -D DEV_FIELD -o "${PACK_DIR}/main-story.o"
+		-I "${PACK_DIR}"
+		-I "${CMAKE_CURRENT_SOURCE_DIR}/src"
+		"${CMAKE_CURRENT_SOURCE_DIR}/src/main.asm"
+	COMMAND "${WLALINK}" -v
+		"${CMAKE_CURRENT_SOURCE_DIR}/linkfile-story"
+		"${STORY_ROM}"
+	COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/snes_rom.py" --fix "${STORY_ROM}"
+	COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+		"${STORY_ROM}" "${DISC_DIR}/dragonkin-story.sfc"
+	DEPENDS
+		"${CMAKE_CURRENT_SOURCE_DIR}/src/main.asm"
+		"${CMAKE_CURRENT_SOURCE_DIR}/linkfile-story"
+		"${CMAKE_CURRENT_SOURCE_DIR}/tools/snes_rom.py"
+		"${LOGO_INC}"
+		"${TOY_INC}"
+		"${TITLE_INC}"
+		"${PACK_DIR}/prompt.inc"
+		"${SONG_INC}"
+		"${AUDIO_ASM}"
+		"${PACK_DIR}/story-field.inc"
+		"${PACK_DIR}/story.chr"
+		"${PACK_DIR}/story.pal"
+		"${PACK_DIR}/story-actor.chr"
+		"${PACK_DIR}/story-actor.pal"
+	VERBATIM
+)
+add_custom_target(dragonkin ALL DEPENDS "${ROM}" "${STORY_ROM}")

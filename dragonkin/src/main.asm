@@ -16,11 +16,19 @@
 	slot 1 $0000 $2000
 .endme
 
+.ifdef STORY_ATLAS
+.rombankmap
+	bankstotal 16
+	banksize $8000
+	banks 16
+.endro
+.else
 .rombankmap
 	bankstotal 4
 	banksize $8000
 	banks 4
 .endro
+.endif
 
 .base $80
 
@@ -30,7 +38,11 @@
 	slowrom
 	lorom
 	cartridgetype $00
+.ifdef STORY_ATLAS
+	romsize $09
+.else
 	romsize $07
+.endif
 	sramsize $00
 	country $01
 	licenseecode $00
@@ -63,11 +75,60 @@
 .define note $000c
 .define prefix $000e
 .define player_x $0010
-.define player_y $0011
-.define camera_x $0012
-.define camera_y $0014
-.define screen_x $0016
-.define screen_y $0018
+.define player_y $0013
+.define camera_x $0016
+.define camera_y $0018
+.define screen_x $001a
+.define screen_y $001c
+.define facing $001e
+.define walk_time $001f
+.define walk_frame $0020
+.define speed_lo $0022
+.define speed_hi $0023
+.define move_dx $0024
+.define move_dy $0025
+.define moved $0026
+.define feet_x $0028
+.define feet_y $002a
+.define tile_x $002c
+.define tile_y $002e
+.define moved_x $0030
+.define moved_y $0031
+.define pos_save $0032
+.define slide_neg $0038
+.define slide_pos $0039
+.define slide_dist $003a
+.define slide_sign $003b
+.define slide_axis $003c
+.define slide_tmp $003e
+.define anim_time $0040
+.define anim_frame $0041
+.define map_id $0042
+.define col_ptr $0044
+.define warp_ptr $0047
+.define cam_max_x $004a
+.define cam_max_y $004c
+.define map_w $0050
+.define map_h $0052
+.define warp_left $0054
+.define land_px $0056
+.define land_py $0058
+; 8.8 pixels per frame. Diagonal uses the same speed on each axis times 181/256.
+.define MOVE_LO $40
+.define MOVE_HI $01
+.define DIAG_LO $E2
+.define DIAG_HI $00
+.define WALK_PERIOD 10
+; Feet box, centered under the 16-wide sprite and shorter than the body.
+; Corner correction looks this many pixels along open ground beside a blocked step.
+; The search stops at the first solid on that side, so a wider reach cannot see through a wall.
+.define FEET_X 4
+.define FEET_Y 11
+.define FEET_W 8
+.define FEET_H 4
+.define CORNER_TOLERANCE 8
+.define SPAWN_X 160
+.define SPAWN_Y 224
 .define BOOT_IN 20
 .define BOOT_SHOWN 50
 .define BOOT_HOLD 170
@@ -156,13 +217,15 @@ ClearPpu:
 	sep #$30
 	.accu 8
 	.index 8
+	; dragonkin-dev.sfc is assembled with DEV_FIELD and opens on the map.
+.ifdef DEV_FIELD
+	jsr EnterField
+	jmp Hold
+.endif
 	lda #$81
 	sta $4200
 Hold:
 	wai
-	jsl tad_process
-	.accu 8
-	.index 8
 	jsr Poll
 	.accu 8
 	lda phase
@@ -259,34 +322,60 @@ StartField:
 FieldMain:
 	sep #$20
 	.accu 8
-	jsr FieldInput
+	jsr FieldStep
+.ifdef STORY_ATLAS
+	jsr CheckStoryWarp
+	.accu 8
+.endif
 	jmp Hold
 
 EnterField:
+.ifdef STORY_ATLAS
+	jmp EnterStory
+.else
 	sei
 	stz $4200
 	lda #$80
 	sta $2100
 	jsr UploadField
 	.accu 8
-	lda #$0a
-	sta player_x
-	lda #$0e
-	sta player_y
+	stz player_x
+	rep #$20
+	.accu 16
+	lda #SPAWN_X
+	sta player_x+1
+	sep #$20
+	.accu 8
+	stz player_y
+	rep #$20
+	.accu 16
+	lda #SPAWN_Y
+	sta player_y+1
+	sep #$20
+	.accu 8
+	stz facing
+	stz walk_time
+	stz walk_frame
 	jsr UpdateFieldCamera
 	.accu 8
 	jsr UpdateFieldPlayer
+	.accu 8
+	jsr FlushFieldPpu
 	.accu 8
 	lda #$0f
 	sta $2100
 	lda #$03
 	sta phase
 	stz frame
+	stz anim_time
+	stz anim_frame
 	lda #$81
 	sta $4200
 	cli
 	rts
+.endif
 
+.ifndef STORY_ATLAS
 UploadField:
 	.accu 8
 	rep #$20
@@ -417,94 +506,801 @@ HideOam:
 	lda #$03
 	sta $2105
 	rts
+.endif
 
-FieldInput:
-	; On the SNES, the D-pad is the high byte ($4219), bits 3..0.
-	lda edge+1
+FieldStep:
+	; D-pad is the high byte of the joypad read. Held, so the walk continues
+	; every frame instead of stepping once per press.
+	.accu 8
+	stz move_dx
+	stz move_dy
+	lda held+1
 	and #$08
-	beq FieldDown
-	lda player_y
-	beq FieldMoved
-	dec player_y
-	bra FieldMoved
-FieldDown:
-	lda edge+1
+	beq StepDown
+	lda #$ff
+	sta move_dy
+StepDown:
+	lda held+1
 	and #$04
-	beq FieldLeft
-	lda player_y
-	cmp #FIELD_MAP_H-1
-	bcs FieldMoved
-	inc player_y
-	bra FieldMoved
-FieldLeft:
-	lda edge+1
+	beq StepLeft
+	lda move_dy
+	bmi StepCancelY
+	lda #$01
+	sta move_dy
+	bra StepLeft
+StepCancelY:
+	stz move_dy
+StepLeft:
+	lda held+1
 	and #$02
-	beq FieldRight
-	lda player_x
-	beq FieldMoved
-	dec player_x
-	bra FieldMoved
-FieldRight:
-	lda edge+1
+	beq StepRight
+	lda #$ff
+	sta move_dx
+StepRight:
+	lda held+1
 	and #$01
-	beq FieldInputDone
-	lda player_x
-	cmp #FIELD_MAP_W-1
-	bcc FieldRightOK
-	bra FieldMoved
-FieldRightOK:
-	inc player_x
-FieldMoved:
+	beq StepSpeed
+	lda move_dx
+	bmi StepCancelX
+	lda #$01
+	sta move_dx
+	bra StepSpeed
+StepCancelX:
+	stz move_dx
+StepSpeed:
+	lda move_dx
+	beq StepFull
+	lda move_dy
+	beq StepFull
+	lda #DIAG_LO
+	sta speed_lo
+	lda #DIAG_HI
+	sta speed_hi
+	bra StepFace
+StepFull:
+	lda #MOVE_LO
+	sta speed_lo
+	lda #MOVE_HI
+	sta speed_hi
+StepFace:
+	lda move_dx
+	beq StepFaceY
+	cmp #$01
+	bne StepFaceLeft
+	lda #$02
+	bra StepFaceStore
+StepFaceLeft:
+	lda #$03
+	bra StepFaceStore
+StepFaceY:
+	lda move_dy
+	beq StepMove
+	cmp #$01
+	bne StepFaceUp
+	lda #$00
+	bra StepFaceStore
+StepFaceUp:
+	lda #$01
+StepFaceStore:
+	sta facing
+StepMove:
+	stz moved
+	stz moved_x
+	stz moved_y
+	jsr MoveAxisX
+	.accu 8
+	jsr MoveAxisY
+	.accu 8
+	jsr CornerSlide
+	.accu 8
+	jsr UpdateWalk
+	.accu 8
 	jsr UpdateFieldCamera
 	.accu 8
 	jsr UpdateFieldPlayer
 	.accu 8
-FieldInputDone:
+	rts
+
+MoveAxisX:
+	.accu 8
+	lda move_dx
+	beq MoveAxisXDone
+	lda player_x+2
+	pha
+	lda player_x+1
+	pha
+	lda player_x
+	pha
+	lda move_dx
+	bmi MoveAxisXNeg
+	jsr AddSpeedX
+	.accu 8
+	bra MoveAxisXTest
+MoveAxisXNeg:
+	jsr SubSpeedX
+	.accu 8
+MoveAxisXTest:
+	jsr FeetBlocked
+	.accu 8
+	bcc MoveAxisXKeep
+	pla
+	sta player_x
+	pla
+	sta player_x+1
+	pla
+	sta player_x+2
+	rts
+MoveAxisXKeep:
+	lda #$01
+	sta moved
+	sta moved_x
+	pla
+	pla
+	pla
+MoveAxisXDone:
+	rts
+
+MoveAxisY:
+	.accu 8
+	lda move_dy
+	beq MoveAxisYDone
+	lda player_y+2
+	pha
+	lda player_y+1
+	pha
+	lda player_y
+	pha
+	lda move_dy
+	bmi MoveAxisYNeg
+	jsr AddSpeedY
+	.accu 8
+	bra MoveAxisYTest
+MoveAxisYNeg:
+	jsr SubSpeedY
+	.accu 8
+MoveAxisYTest:
+	jsr FeetBlocked
+	.accu 8
+	bcc MoveAxisYKeep
+	pla
+	sta player_y
+	pla
+	sta player_y+1
+	pla
+	sta player_y+2
+	rts
+MoveAxisYKeep:
+	lda #$01
+	sta moved
+	sta moved_y
+	pla
+	pla
+	pla
+MoveAxisYDone:
+	rts
+
+; Cardinal movement into a corner slides one pixel toward the nearer opening
+; within CORNER_TOLERANCE. Diagonal input keeps the per-axis wall slide.
+CornerSlide:
+	.accu 8
+	lda move_dx
+	beq CornerSlideY
+	lda move_dy
+	bne CornerSlideDone
+	lda moved_x
+	bne CornerSlideDone
+	stz slide_axis
+	jmp SlideOpen
+CornerSlideY:
+	lda move_dy
+	beq CornerSlideDone
+	lda moved_y
+	bne CornerSlideDone
+	lda #$01
+	sta slide_axis
+	jmp SlideOpen
+CornerSlideDone:
+	rts
+
+SlideOpen:
+	.accu 8
+	stz slide_neg
+	stz slide_pos
+	lda #$01
+	sta slide_dist
+SlideOpenLoop:
+	lda slide_neg
+	bne SlideSawNeg
+	lda #$ff
+	sta slide_sign
+	jsr ProbePerp
+	.accu 8
+	bcc SlideNegOpen
+	lda #$80
+	sta slide_neg
+	bra SlideSawNeg
+SlideNegOpen:
+	jsr ProbeForward
+	.accu 8
+	bcs SlideSawNeg
+	lda slide_dist
+	sta slide_neg
+SlideSawNeg:
+	lda slide_pos
+	bne SlideOpenNext
+	stz slide_sign
+	jsr ProbePerp
+	.accu 8
+	bcc SlidePosOpen
+	lda #$80
+	sta slide_pos
+	bra SlideOpenNext
+SlidePosOpen:
+	jsr ProbeForward
+	.accu 8
+	bcs SlideOpenNext
+	lda slide_dist
+	sta slide_pos
+SlideOpenNext:
+	lda slide_neg
+	beq SlideOpenInc
+	lda slide_pos
+	bne SlideOpenPick
+SlideOpenInc:
+	inc slide_dist
+	lda slide_dist
+	cmp #CORNER_TOLERANCE+1
+	bcc SlideOpenLoop
+SlideOpenPick:
+	lda slide_neg
+	bmi SlideNegNone
+	bne SlideHaveNeg
+SlideNegNone:
+	lda slide_pos
+	bmi SlideNone
+	beq SlideNone
+	bra SlideUsePos
+SlideHaveNeg:
+	lda slide_pos
+	bmi SlideUseNeg
+	beq SlideUseNeg
+	cmp slide_neg
+	beq SlideNone
+	bcc SlideUsePos
+SlideUseNeg:
+	lda #$ff
+	sta slide_sign
+	bra SlideNudge
+SlideUsePos:
+	lda slide_pos
+	beq SlideNone
+	stz slide_sign
+SlideNudge:
+	jsr NudgePerp
+	.accu 8
+	bcc SlideMoved
+	lda slide_sign
+	bne SlideTryPos
+	lda slide_neg
+	beq SlideNone
+	bmi SlideNone
+	lda #$ff
+	sta slide_sign
+	bra SlideNudgeAlt
+SlideTryPos:
+	lda slide_pos
+	beq SlideNone
+	bmi SlideNone
+	stz slide_sign
+SlideNudgeAlt:
+	jsr NudgePerp
+	.accu 8
+	bcs SlideNone
+SlideMoved:
+	lda #$01
+	sta moved
+	lda slide_axis
+	bne SlideRetryY
+	jsr MoveAxisX
+	.accu 8
+	rts
+SlideRetryY:
+	jsr MoveAxisY
+	.accu 8
+SlideNone:
+	rts
+
+; Carry set when the feet overlap a solid at the perpendicular offset, before
+; any forward step. A solid here ends the search on that side.
+ProbePerp:
+	.accu 8
+	jsr SavePlayer
+	.accu 8
+	jmp ProbeShift
+
+; Carry set when the blocked step is still blocked after shifting the
+; perpendicular axis by slide_sign * slide_dist pixels. Position is restored.
+ProbeForward:
+	.accu 8
+	jsr SavePlayer
+	.accu 8
+	lda slide_axis
+	bne ProbeStepY
+	lda move_dx
+	bmi ProbeStepXNeg
+	jsr AddSpeedX
+	.accu 8
+	bra ProbeShift
+ProbeStepXNeg:
+	jsr SubSpeedX
+	.accu 8
+	bra ProbeShift
+ProbeStepY:
+	lda move_dy
+	bmi ProbeStepYNeg
+	jsr AddSpeedY
+	.accu 8
+	bra ProbeShift
+ProbeStepYNeg:
+	jsr SubSpeedY
+	.accu 8
+ProbeShift:
+	lda slide_axis
+	bne ProbeShiftX
+	jsr ShiftY
+	.accu 8
+	bra ProbeFeet
+ProbeShiftX:
+	jsr ShiftX
+	.accu 8
+ProbeFeet:
+	jsr FeetBlocked
+	.accu 8
+	php
+	jsr LoadPlayer
+	.accu 8
+	plp
+	rts
+
+; One pixel on the perpendicular axis. Carry set when that pixel is blocked.
+NudgePerp:
+	.accu 8
+	lda #$01
+	sta slide_dist
+	lda slide_axis
+	bne NudgeSaveX
+	lda player_y+2
+	pha
+	lda player_y+1
+	pha
+	lda player_y
+	pha
+	jsr ShiftY
+	.accu 8
+	bra NudgeTest
+NudgeSaveX:
+	lda player_x+2
+	pha
+	lda player_x+1
+	pha
+	lda player_x
+	pha
+	jsr ShiftX
+	.accu 8
+NudgeTest:
+	jsr FeetBlocked
+	.accu 8
+	bcs NudgeRevert
+	pla
+	pla
+	pla
+	clc
+	rts
+NudgeRevert:
+	lda slide_axis
+	bne NudgeRevertX
+	pla
+	sta player_y
+	pla
+	sta player_y+1
+	pla
+	sta player_y+2
+	sec
+	rts
+NudgeRevertX:
+	pla
+	sta player_x
+	pla
+	sta player_x+1
+	pla
+	sta player_x+2
+	sec
+	rts
+
+ShiftY:
+	.accu 8
+	lda slide_sign
+	bmi ShiftYNeg
+	rep #$20
+	.accu 16
+	lda slide_dist
+	and #$00ff
+	clc
+	adc player_y+1
+	sta player_y+1
+	sep #$20
+	.accu 8
+	rts
+ShiftYNeg:
+	rep #$20
+	.accu 16
+	lda slide_dist
+	and #$00ff
+	sta slide_tmp
+	lda player_y+1
+	sec
+	sbc slide_tmp
+	sta player_y+1
+	sep #$20
+	.accu 8
+	rts
+
+ShiftX:
+	.accu 8
+	lda slide_sign
+	bmi ShiftXNeg
+	rep #$20
+	.accu 16
+	lda slide_dist
+	and #$00ff
+	clc
+	adc player_x+1
+	sta player_x+1
+	sep #$20
+	.accu 8
+	rts
+ShiftXNeg:
+	rep #$20
+	.accu 16
+	lda slide_dist
+	and #$00ff
+	sta slide_tmp
+	lda player_x+1
+	sec
+	sbc slide_tmp
+	sta player_x+1
+	sep #$20
+	.accu 8
+	rts
+
+SavePlayer:
+	.accu 8
+	lda player_x
+	sta pos_save
+	lda player_x+1
+	sta pos_save+1
+	lda player_x+2
+	sta pos_save+2
+	lda player_y
+	sta pos_save+3
+	lda player_y+1
+	sta pos_save+4
+	lda player_y+2
+	sta pos_save+5
+	rts
+
+LoadPlayer:
+	.accu 8
+	lda pos_save
+	sta player_x
+	lda pos_save+1
+	sta player_x+1
+	lda pos_save+2
+	sta player_x+2
+	lda pos_save+3
+	sta player_y
+	lda pos_save+4
+	sta player_y+1
+	lda pos_save+5
+	sta player_y+2
+	rts
+
+AddSpeedX:
+	.accu 8
+	clc
+	lda player_x
+	adc speed_lo
+	sta player_x
+	lda player_x+1
+	adc speed_hi
+	sta player_x+1
+	lda player_x+2
+	adc #$00
+	sta player_x+2
+	rts
+
+SubSpeedX:
+	.accu 8
+	sec
+	lda player_x
+	sbc speed_lo
+	sta player_x
+	lda player_x+1
+	sbc speed_hi
+	sta player_x+1
+	lda player_x+2
+	sbc #$00
+	sta player_x+2
+	rts
+
+AddSpeedY:
+	.accu 8
+	clc
+	lda player_y
+	adc speed_lo
+	sta player_y
+	lda player_y+1
+	adc speed_hi
+	sta player_y+1
+	lda player_y+2
+	adc #$00
+	sta player_y+2
+	rts
+
+SubSpeedY:
+	.accu 8
+	sec
+	lda player_y
+	sbc speed_lo
+	sta player_y
+	lda player_y+1
+	sbc speed_hi
+	sta player_y+1
+	lda player_y+2
+	sbc #$00
+	sta player_y+2
+	rts
+
+UpdateWalk:
+	.accu 8
+	lda moved
+	bne WalkAdvance
+	stz walk_time
+	stz walk_frame
+	rts
+WalkAdvance:
+	inc walk_time
+	lda walk_time
+	cmp #WALK_PERIOD
+	bcc WalkDone
+	stz walk_time
+	lda walk_frame
+	eor #$01
+	sta walk_frame
+WalkDone:
+	rts
+
+; Carry set when any corner of the feet box is in a solid map cell or off the map.
+; A negative sprite origin is also blocked. The feet sit below and to the right of
+; the origin, so they can still be on the map after the origin underflows. That
+; underflow is a 16-bit value near $FFFF, which the camera reads as the far edge.
+FeetBlocked:
+	php
+	rep #$30
+	.accu 16
+	.index 16
+	lda player_x+1
+	bmi FeetHit
+	lda player_y+1
+	bmi FeetHit
+	lda player_x+1
+	clc
+	adc #FEET_X
+	sta feet_x
+	lda player_y+1
+	clc
+	adc #FEET_Y
+	sta feet_y
+	jsr PointSolid
+	.accu 16
+	bcs FeetHit
+	lda feet_x
+	clc
+	adc #FEET_W-1
+	sta feet_x
+	jsr PointSolid
+	.accu 16
+	bcs FeetHit
+	lda feet_x
+	sec
+	sbc #FEET_W-1
+	sta feet_x
+	lda feet_y
+	clc
+	adc #FEET_H-1
+	sta feet_y
+	jsr PointSolid
+	.accu 16
+	bcs FeetHit
+	lda feet_x
+	clc
+	adc #FEET_W-1
+	sta feet_x
+	jsr PointSolid
+	.accu 16
+	bcs FeetHit
+	plp
+	clc
+	sep #$30
+	.accu 8
+	.index 8
+	rts
+FeetHit:
+	plp
+	sec
+	sep #$30
+	.accu 8
+	.index 8
+	rts
+
+PointSolid:
+	.accu 16
+	.index 16
+	lda feet_x
+	bmi PointYes
+	lda feet_y
+	bmi PointYes
+	lda feet_x
+	lsr a
+	lsr a
+	lsr a
+	lsr a
+	sta tile_x
+	lda feet_y
+	lsr a
+	lsr a
+	lsr a
+	lsr a
+.ifdef STORY_ATLAS
+	cmp map_h
+	bcs PointYes
+	sta tile_y
+	lda tile_x
+	cmp map_w
+	bcs PointYes
+	lda #$0000
+	ldy tile_y
+	beq StoryIndexed
+StoryMul:
+	clc
+	adc map_w
+	dey
+	bne StoryMul
+StoryIndexed:
+	clc
+	adc tile_x
+	tay
+	sep #$20
+	.accu 8
+	lda [col_ptr],y
+	rep #$20
+	.accu 16
+	and #$00ff
+	bne PointYes
+.else
+	cmp #FIELD_MAP_H
+	bcs PointYes
+	sta tile_y
+	lda tile_x
+	cmp #FIELD_MAP_W
+	bcs PointYes
+	lda #$0000
+	ldy tile_y
+	beq PointIndexed
+PointMul:
+	clc
+	adc #FIELD_MAP_W
+	dey
+	bne PointMul
+PointIndexed:
+	clc
+	adc tile_x
+	tax
+	sep #$20
+	.accu 8
+	lda.l FieldCollision,x
+	rep #$20
+	.accu 16
+	and #$00ff
+	bne PointYes
+.endif
+	clc
+	rts
+PointYes:
+	sec
 	rts
 
 UpdateFieldCamera:
 	rep #$30
 	.accu 16
 	.index 16
-	lda player_x
-	and #$00ff
-	asl a
-	asl a
-	asl a
-	asl a
+	lda player_x+1
+	bmi CameraXZero
 	cmp #$0078
 	bcs CameraXMove
+CameraXZero:
 	lda #$0000
 	bra CameraXStore
 CameraXMove:
 	sec
 	sbc #$0078
+.ifdef STORY_ATLAS
+	cmp cam_max_x
+	bcc CameraXStore
+	beq CameraXStore
+	lda cam_max_x
+.else
 	cmp #FIELD_CAMERA_MAX_X+1
 	bcc CameraXStore
 	lda #FIELD_CAMERA_MAX_X
+.endif
 CameraXStore:
 	sta camera_x
-	lda player_y
-	and #$00ff
-	asl a
-	asl a
-	asl a
-	asl a
+	lda player_y+1
+	bmi CameraYZero
 	cmp #$0068
 	bcs CameraYMove
+CameraYZero:
 	lda #$0000
 	bra CameraYStore
 CameraYMove:
 	sec
 	sbc #$0068
+.ifdef STORY_ATLAS
+	cmp cam_max_y
+	bcc CameraYStore
+	beq CameraYStore
+	lda cam_max_y
+.else
 	cmp #FIELD_CAMERA_MAX_Y+1
 	bcc CameraYStore
 	lda #FIELD_CAMERA_MAX_Y
+.endif
 CameraYStore:
 	sta camera_y
+	sep #$30
+	.accu 8
+	.index 8
+	rts
+
+UpdateFieldPlayer:
+	rep #$30
+	.accu 16
+	.index 16
+	lda player_x+1
+	sec
+	sbc camera_x
+	bpl ScreenXOk
+	lda #$0000
+ScreenXOk:
+	sta screen_x
+	lda player_y+1
+	sec
+	sbc camera_y
+	bpl ScreenYOk
+	lda #$0000
+ScreenYOk:
+	sta screen_y
+	sep #$30
+	.accu 8
+	.index 8
+	rts
+
+; Scroll and the player sprite. Only call this in vblank or forced blank.
+; A mid-frame write to these ports latches on the scanline the CPU has reached.
+FlushFieldPpu:
 	sep #$20
 	.accu 8
-	.index 16
 	lda camera_x
 	sta $210d
 	lda camera_x+1
@@ -513,45 +1309,21 @@ CameraYStore:
 	sta $210e
 	lda camera_y+1
 	sta $210e
-	sep #$10
-	rts
-
-UpdateFieldPlayer:
-	rep #$30
-	.accu 16
-	.index 16
-	lda player_x
-	and #$00ff
-	asl a
-	asl a
-	asl a
-	asl a
-	sec
-	sbc camera_x
-	sta screen_x
-	lda player_y
-	and #$00ff
-	asl a
-	asl a
-	asl a
-	asl a
-	sec
-	sbc camera_y
-	sta screen_y
-	sep #$20
-	.accu 8
-	lda #$00
-	sta $2102
-	sta $2103
+	stz $2102
+	stz $2103
 	lda screen_x
 	sta $2104
 	lda screen_y
 	sta $2104
-	lda #$00
+	; facing 0 down, 1 up, 2 right, 3 left. Each has its own stride pair.
+	lda facing
+	asl a
+	clc
+	adc walk_frame
+	asl a
 	sta $2104
 	lda #$3e
 	sta $2104
-	sep #$10
 	; Sprite 0 uses the large size selected by OBJSEL ($2101). The size
 	; bit lives in the OAM high table, separately from the four low-table bytes.
 	stz $2102
@@ -748,11 +1520,96 @@ UploadTitle:
 	sta $212c
 	rts
 
+.ifndef STORY_ATLAS
+; Copy the next tileset animation frame into the characters those map cells use.
+; Frame list and timing come from the tileset. Tiles without an animation stay put.
+AdvanceFieldAnim:
+	php
+	rep #$30
+	.accu 16
+	.index 16
+	phx
+	phy
+	sep #$20
+	.accu 8
+	inc anim_time
+	lda anim_time
+	cmp #FIELD_ANIM_HOLD
+	bcc AnimWait
+	stz anim_time
+	inc anim_frame
+	lda anim_frame
+	cmp #FIELD_ANIM_FRAMES
+	bcc AnimShow
+	stz anim_frame
+AnimShow:
+	rep #$20
+	.accu 16
+	lda anim_frame
+	and #$00ff
+	pha
+	asl a
+	clc
+	adc 1,s
+	tax
+	pla
+	lda.l FieldAnimSrc,x
+	sta $4302
+	sep #$20
+	.accu 8
+	lda.l FieldAnimSrc+2,x
+	sta $4304
+	rep #$20
+	.accu 16
+	lda #FIELD_ANIM_BYTES
+	sta $4305
+	lda #FIELD_ANIM_VRAM
+	sta $2116
+	sep #$20
+	.accu 8
+	lda #$01
+	sta $4300
+	lda #$18
+	sta $4301
+	lda #$80
+	sta $2115
+	; A transfer that starts after vblank writes the river while the PPU is
+	; reading those same characters. Leave the previous frame up instead.
+	lda $4212
+	bpl AnimWait
+	lda #$01
+	sta $420b
+AnimWait:
+	rep #$30
+	.accu 16
+	.index 16
+	ply
+	plx
+	plp
+	rts
+.endif
+
 Empty:
 	rti
 
 VBlank:
-	rep #$20
+	rep #$30
+	.accu 16
+	.index 16
+	pha
+	phx
+	phy
+	phb
+	phd
+	lda #$0000
+	tcd
+	sep #$20
+	.accu 8
+	lda #$00
+	pha
+	plb
+	jsl tad_process
+	rep #$30
 	.accu 16
 	.index 16
 	lda phase
@@ -774,11 +1631,27 @@ TitleVBlank:
 	pla
 	bra StoreLevel
 FieldVBlank:
+.ifndef STORY_ATLAS
+	jsr AdvanceFieldAnim
+.endif
+	.accu 16
+	jsr FlushFieldPpu
+	.accu 8
+	rep #$20
+	.accu 16
 	lda #$000f
 StoreLevel:
 	sep #$20
 	.accu 8
 	sta $2100
+	rep #$30
+	.accu 16
+	.index 16
+	pld
+	plb
+	ply
+	plx
+	pla
 	rti
 
 BootLevel:
@@ -890,6 +1763,392 @@ CopyPrompt:
 	.accu 16
 	rts
 
+.ifdef STORY_ATLAS
+EnterStory:
+	sei
+	stz $4200
+	lda #$80
+	sta $2100
+	jsr UploadStoryGfx
+	.accu 8
+	stz map_id
+	jsr LoadStorySpawn
+	.accu 8
+	jsr LoadStoryMap
+	.accu 8
+	stz facing
+	stz walk_time
+	stz walk_frame
+	jsr UpdateFieldCamera
+	.accu 8
+	jsr UpdateFieldPlayer
+	.accu 8
+	jsr FlushFieldPpu
+	.accu 8
+	lda #$0f
+	sta $2100
+	lda #$03
+	sta phase
+	stz frame
+	stz anim_time
+	stz anim_frame
+	lda #$81
+	sta $4200
+	cli
+	rts
+
+UploadStoryGfx:
+	rep #$20
+	.accu 16
+	lda #StoryChrEnd-StoryChr
+	sta $4305
+	lda #StoryChr
+	sta $4302
+	lda #$1000
+	sta $2116
+	sep #$20
+	.accu 8
+	lda #:StoryChr
+	sta $4304
+	lda #$01
+	sta $4300
+	lda #$18
+	sta $4301
+	lda #$80
+	sta $2115
+	lda #$01
+	sta $420b
+	rep #$20
+	.accu 16
+	lda #StoryActorChrEnd-StoryActorChr
+	sta $4305
+	lda #StoryActorChr
+	sta $4302
+	lda #$4000
+	sta $2116
+	sep #$20
+	.accu 8
+	lda #:StoryActorChr
+	sta $4304
+	lda #$01
+	sta $4300
+	lda #$18
+	sta $4301
+	lda #$80
+	sta $2115
+	lda #$01
+	sta $420b
+	jsr UploadStoryActorPal
+	lda #$02
+	sta $2101
+	lda #$03
+	sta $2107
+	lda #$11
+	sta $212c
+	lda #$03
+	sta $2105
+	rts
+
+LoadStorySpawn:
+	rep #$30
+	.accu 16
+	.index 16
+	lda map_id
+	and #$00ff
+	asl a
+	asl a
+	asl a
+	asl a
+	asl a
+	tax
+	lda.l StoryHeads+24,x
+	sta land_px
+	lda.l StoryHeads+26,x
+	sta land_py
+	sep #$30
+	.accu 8
+	.index 8
+	rts
+
+LoadStoryMap:
+	php
+	rep #$30
+	.accu 16
+	.index 16
+	lda map_id
+	and #$00ff
+	asl a
+	asl a
+	asl a
+	asl a
+	asl a
+	tax
+	lda.l StoryHeads,x
+	sta map_w
+	lda.l StoryHeads+2,x
+	sta map_h
+	lda.l StoryHeads+4,x
+	sta cam_max_x
+	lda.l StoryHeads+6,x
+	sta cam_max_y
+	sep #$20
+	.accu 8
+	lda.l StoryHeads+9,x
+	sta warp_left
+	lda.l StoryHeads+14,x
+	sta $4304
+	lda.l StoryHeads+12,x
+	sta $4302
+	lda.l StoryHeads+13,x
+	sta $4303
+	rep #$20
+	.accu 16
+	lda #$2000
+	sta $4305
+	lda #$0000
+	sta $2116
+	sep #$20
+	.accu 8
+	lda #$01
+	sta $4300
+	lda #$18
+	sta $4301
+	lda #$80
+	sta $2115
+	lda #$01
+	sta $420b
+	rep #$20
+	.accu 16
+	lda.l StoryHeads+8,x
+	and #$00ff
+	asl a
+	asl a
+	asl a
+	asl a
+	asl a
+	asl a
+	asl a
+	asl a
+	asl a
+	clc
+	adc #StoryPal
+	sta $4302
+	lda #$0200
+	sta $4305
+	sep #$20
+	.accu 8
+	lda #:StoryPal
+	sta $4304
+	lda #$00
+	sta $4300
+	lda #$22
+	sta $4301
+	stz $2121
+	lda #$01
+	sta $420b
+	lda.l StoryHeads+16,x
+	sta col_ptr
+	lda.l StoryHeads+17,x
+	sta col_ptr+1
+	lda.l StoryHeads+18,x
+	sta col_ptr+2
+	lda.l StoryHeads+20,x
+	sta warp_ptr
+	lda.l StoryHeads+21,x
+	sta warp_ptr+1
+	lda.l StoryHeads+22,x
+	sta warp_ptr+2
+	stz player_x
+	stz player_y
+	rep #$20
+	.accu 16
+	lda land_px
+	sta player_x+1
+	lda land_py
+	sta player_y+1
+	sep #$30
+	.accu 8
+	.index 8
+	jsr UploadStoryActorPal
+	plp
+	rts
+
+; The story map palette is 256 colors and occupies all of CGRAM. The sprite
+; colors have to be written after that, or the walker is a black silhouette.
+UploadStoryActorPal:
+	rep #$20
+	.accu 16
+	lda #StoryActorPalEnd-StoryActorPal
+	sta $4305
+	lda #StoryActorPal
+	sta $4302
+	sep #$20
+	.accu 8
+	lda #:StoryActorPal
+	sta $4304
+	lda #$00
+	sta $4300
+	lda #$22
+	sta $4301
+	lda #$f0
+	sta $2121
+	lda #$01
+	sta $420b
+	rts
+
+CheckStoryWarp:
+	php
+	rep #$30
+	.accu 16
+	.index 16
+	lda warp_left
+	and #$00ff
+	bne HaveWarps
+	jmp WarpNone
+HaveWarps:
+	lda player_x+1
+	clc
+	adc #FEET_X
+	lsr a
+	lsr a
+	lsr a
+	lsr a
+	sta tile_x
+	lda player_y+1
+	clc
+	adc #FEET_Y
+	lsr a
+	lsr a
+	lsr a
+	lsr a
+	sta tile_y
+	sep #$20
+	.accu 8
+	lda warp_left
+	sta $5a
+	bne StartScan
+	jmp WarpNone
+StartScan:
+	ldy #$0000
+WarpScan:
+	lda [warp_ptr],y
+	sta $60
+	iny
+	lda [warp_ptr],y
+	sta $61
+	iny
+	lda [warp_ptr],y
+	sta $62
+	iny
+	lda [warp_ptr],y
+	sta $63
+	iny
+	lda [warp_ptr],y
+	sta $64
+	iny
+	lda [warp_ptr],y
+	sta $65
+	iny
+	lda $60
+	cmp tile_x
+	bne WarpMore
+	lda $61
+	cmp tile_y
+	bne WarpMore
+	lda $62
+	sta map_id
+	lda $65
+	beq WarpPlace
+	lda move_dy
+	beq WarpSideX
+	cmp #$01
+	beq WarpDown
+	dec $64
+	bra WarpPlace
+WarpDown:
+	inc $64
+	bra WarpPlace
+WarpSideX:
+	lda move_dx
+	beq WarpByFacing
+	cmp #$01
+	beq WarpRight
+	dec $63
+	bra WarpPlace
+WarpRight:
+	inc $63
+	bra WarpPlace
+WarpByFacing:
+	lda facing
+	beq WarpDown
+	cmp #$01
+	beq WarpUp
+	cmp #$02
+	beq WarpRight
+	dec $63
+	bra WarpPlace
+WarpUp:
+	dec $64
+WarpPlace:
+	rep #$20
+	.accu 16
+	lda $63
+	and #$00ff
+	asl a
+	asl a
+	asl a
+	asl a
+	clc
+	adc #$0004
+	sta land_px
+	lda $64
+	and #$00ff
+	asl a
+	asl a
+	asl a
+	asl a
+	clc
+	adc #$0001
+	sta land_py
+	sep #$30
+	.accu 8
+	.index 8
+	plp
+	jsr StoryTransition
+	.accu 8
+	rts
+WarpMore:
+	dec $5a
+	beq WarpNone
+	jmp WarpScan
+WarpNone:
+	sep #$30
+	.accu 8
+	.index 8
+	plp
+	rts
+
+StoryTransition:
+	sei
+	stz $4200
+	lda #$80
+	sta $2100
+	jsr LoadStoryMap
+	.accu 8
+	jsr UpdateFieldCamera
+	.accu 8
+	jsr UpdateFieldPlayer
+	.accu 8
+	jsr FlushFieldPpu
+	.accu 8
+	lda #$0f
+	sta $2100
+	lda #$81
+	sta $4200
+	cli
+	rts
+.endif
+
 .include "prompt.inc"
 .include "logo.inc"
 .include "toy.inc"
@@ -907,6 +2166,7 @@ CopyPrompt:
 .include "tad-audio.asm"
 .include "audio.asm"
 
+.ifndef STORY_ATLAS
 .bank 3 slot 0
 .org $0000
 .section "FieldAssets" force
@@ -914,3 +2174,8 @@ CopyPrompt:
 .include "field-assets.inc"
 
 .ends
+.endif
+
+.ifdef STORY_ATLAS
+.include "story-field.inc"
+.endif
