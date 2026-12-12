@@ -31,6 +31,7 @@ INSTRUMENTS = (
     ("pad", 128, ((1, 1.0), (2, 0.04)), 6000),
     ("flute", 64, ((1, 1.0), (2, 0.12)), 6500),
     ("bell", 64, ((1, 1.0), (2, 0.22)), 6000),
+    ("drum", 64, ((1, 1.0), (2, 0.45), (3, 0.2)), 11000),
 )
 
 
@@ -62,13 +63,20 @@ def write_samples():
         write_wav(SAMPLES / f"{name}.wav", instrument_wave(cycle, harmonics, amp))
 
 
-def song_id(header):
+def song_defines(header):
+    lines = []
     for line in header.splitlines():
-        if "SONG_boot" not in line:
+        line = line.strip().rstrip(",")
+        if not line.startswith("SONG_") or "=" not in line:
             continue
-        number = line.split("=", 1)[1].strip().rstrip(",").rstrip(";")
-        return int(number)
-    raise SystemExit("tad-compiler did not export SONG_boot")
+        name, value = (part.strip() for part in line.split("=", 1))
+        value = value.split()[0].rstrip(";")
+        if name == "SONG_BLANK":
+            continue
+        lines.append(f".define {name.upper()} {int(value)}")
+    if not any(line.startswith(".define SONG_BOOT ") for line in lines):
+        raise SystemExit("tad-compiler did not export SONG_boot")
+    return lines
 
 
 def main():
@@ -93,14 +101,14 @@ def main():
             str(PROJECT),
         ],
         check=True)
-    number = song_id(enum_path.read_text())
+    defines = song_defines(enum_path.read_text())
     lines = [
         line for line in asm_path.read_text().splitlines()
         if not line.startswith(".export ")
     ]
     asm_path.write_text("\n".join(lines) + "\n")
-    (out / "songid.inc").write_text(f".define SONG_BOOT {number}\n")
-    print(f"boot theme: song {number}, {bin_path.stat().st_size} bytes")
+    (out / "songid.inc").write_text("\n".join(defines) + "\n")
+    print(f"songs: {', '.join(defines)}, {bin_path.stat().st_size} bytes")
 
 
 if __name__ == "__main__":

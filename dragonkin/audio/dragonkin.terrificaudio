@@ -54,12 +54,37 @@
         "last_octave": 6
       },
       "envelope": "adsr 10 5 2 8"
+    },
+    {
+      "name": "drum",
+      "source": {
+        "type": "wav",
+        "source": "samples/drum.wav",
+        "loop_point": 16,
+        "dupe_block_hack": 2
+      },
+      "ignore_gaussian_overflow": false,
+      "pitches": {
+        "type": "octave",
+        "frequency": 500.0,
+        "first_octave": 1,
+        "last_octave": 4
+      },
+      "envelope": "adsr 15 5 0 6"
     }
   ],
   "songs": [
     {
       "name": "boot",
       "source": "boot.mml"
+    },
+    {
+      "name": "alert",
+      "source": "alert.mml"
+    },
+    {
+      "name": "battle",
+      "source": "battle.mml"
     }
   ]
 }

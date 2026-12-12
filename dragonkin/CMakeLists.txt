@@ -111,6 +111,8 @@ COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_music.py
 	DEPENDS
 		"${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_music.py"
 		"${CMAKE_CURRENT_SOURCE_DIR}/audio/boot.mml"
+		"${CMAKE_CURRENT_SOURCE_DIR}/audio/alert.mml"
+		"${CMAKE_CURRENT_SOURCE_DIR}/audio/battle.mml"
 		"${CMAKE_CURRENT_SOURCE_DIR}/audio/dragonkin.terrificaudio"
 		"${CMAKE_CURRENT_SOURCE_DIR}/src/tad-audio.asm"
 	VERBATIM
@@ -160,6 +162,9 @@ add_custom_command(
 		"${DEV_ROM}" "${DISC_DIR}/dragonkin-dev.sfc"
 	DEPENDS
 		"${CMAKE_CURRENT_SOURCE_DIR}/src/main.asm"
+		"${CMAKE_CURRENT_SOURCE_DIR}/src/battle.asm"
+		"${CMAKE_CURRENT_SOURCE_DIR}/src/capture.asm"
+		"${CMAKE_CURRENT_SOURCE_DIR}/src/bitexpand.asm"
 		"${CMAKE_CURRENT_SOURCE_DIR}/linkfile"
 		"${CMAKE_CURRENT_SOURCE_DIR}/linkfile-dev"
 		"${CMAKE_CURRENT_SOURCE_DIR}/tools/snes_rom.py"
@@ -208,6 +213,7 @@ add_custom_command(
 		"${FIELD_ATLAS}"
 		"${CMAKE_CURRENT_SOURCE_DIR}/assets/PUNY_DUNGEON_v1/punyworld-dungeon-tileset.png"
 		"${CMAKE_CURRENT_SOURCE_DIR}/assets/Puny-Characters/Human-Worker-Cyan.png"
+		"${CMAKE_CURRENT_SOURCE_DIR}/assets/Puny-Characters/Orc-Peon-Red.png"
 	VERBATIM
 )
 add_custom_target(dragonkin ALL DEPENDS "${ROM}")

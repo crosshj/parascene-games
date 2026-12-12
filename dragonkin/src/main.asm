@@ -112,7 +112,36 @@
 .define warp_left $0054
 .define land_px $0056
 .define land_py $0058
+; $005a-$0065 is the warp scan scratch. The blink timer has to survive that.
+.define idle_time $0066
+.define peon_xh $0067
+.define peon_sx $0068
+.define peon_sy $006a
 .define toast_time $0070
+; Past the direct page and past the audio driver's RAM at $0100-$0117.
+; $005a-$0065 is warp scratch, so the peon and the battle state live above both.
+.define peon_wx $0118
+.define peon_wy $011a
+.define peon_back_x $011c
+.define peon_back_y $011e
+.define battle $0120
+.define battle_time $0121
+.define battle_pick $0122
+.define battle_latch $0123
+.define battle_hold $0124
+; Scratch for the Mode 7 capture. It runs with NMI off, before the next joypad read.
+.define cap_n $0140
+.define cap_finex $0142
+.define cap_finey $0144
+.define cap_src $0146
+.define cap_map $0148
+.define cap_last $014c
+.define cap_dest $014e
+.define cap_row $0150
+.define cap_col $0152
+.define cap_tx $0154
+.define m7_a $0156
+.define m7_b $0158
 .define name_ptr $0071
 .define sign_ptr $0074
 .define sign_count $0077
@@ -128,6 +157,13 @@
 .define DIAG_LO $E2
 .define DIAG_HI $00
 .define WALK_PERIOD 10
+; Veyrwood grass two tiles east of the opening spawn, same origin offset as the walker.
+.define PEON_X 260
+.define PEON_Y 369
+.define PEON_STAND 64
+.define PEON_BLINK 66
+.define PEON_HOLD 90
+.define PEON_PERIOD 96
 ; Feet box, centered under the 16-wide sprite and shorter than the body.
 ; Corner correction looks this many pixels along open ground beside a blocked step.
 ; The search stops at the first solid on that side, so a wider reach cannot see through a wall.
@@ -315,6 +351,8 @@ FieldMain:
 	sep #$20
 	.accu 8
 .ifdef STORY_ATLAS
+	lda battle
+	bne RunBattle
 	lda toast_time
 	beq StoryToastHeld
 	dec toast_time
@@ -324,8 +362,16 @@ StoryToastHeld:
 .ifdef STORY_ATLAS
 	jsr CheckStoryWarp
 	.accu 8
+	jsr BattleTouch
+	.accu 8
 .endif
 	jmp Hold
+.ifdef STORY_ATLAS
+RunBattle:
+	jsr BattleStep
+	.accu 8
+	jmp Hold
+.endif
 
 EnterField:
 .ifdef STORY_ATLAS
@@ -1315,6 +1361,705 @@ ScreenYOk:
 	.index 8
 	rts
 
+; Sprite 1. The red peon stands on the Veyrwood grass east of the spawn and
+; blinks. Any other map hides the slot so the sign glyphs keep their places.
+DrawPeon:
+	php
+	sep #$30
+	.accu 8
+	.index 8
+	inc idle_time
+	lda idle_time
+	cmp #PEON_PERIOD
+	bcc PeonTimed
+	stz idle_time
+PeonTimed:
+	stz peon_xh
+	lda map_id
+	bne PeonHide
+	rep #$20
+	.accu 16
+	lda peon_wx
+	sec
+	sbc camera_x
+	sta peon_sx
+	lda peon_wy
+	sec
+	sbc camera_y
+	sta peon_sy
+	lda peon_sx
+	bmi PeonXNeg
+	cmp #$0100
+	bcs PeonHide16
+	bra PeonShow
+PeonXNeg:
+	cmp #$fff0
+	bcc PeonHide16
+PeonShow:
+	lda peon_sy
+	bmi PeonHide16
+	cmp #$00e0
+	bcs PeonHide16
+	sep #$20
+	.accu 8
+	lda peon_sx+1
+	and #$01
+	beq PeonXLow
+	lda #$04
+	sta peon_xh
+PeonXLow:
+	lda peon_sx
+	sta $2104
+	lda peon_sy
+	sta $2104
+	lda #PEON_STAND
+	ldx idle_time
+	cpx #PEON_HOLD
+	bcc PeonEyes
+	lda #PEON_BLINK
+PeonEyes:
+	sta $2104
+	; Priority 3, OBJ palette 6. The name stays below 256.
+	lda #$3c
+	sta $2104
+	plp
+	rts
+PeonHide16:
+	sep #$20
+	.accu 8
+PeonHide:
+	stz $2104
+	lda #$f0
+	sta $2104
+	stz $2104
+	stz $2104
+	plp
+	rts
+
+.ifdef STORY_ATLAS
+; The peon is a 16-pixel box. Overlap starts the transition once, and the
+; latch stays set until the two sprites separate again.
+BattleTouch:
+	.accu 8
+	lda map_id
+	bne TouchOut
+	rep #$20
+	.accu 16
+	lda player_x+1
+	sec
+	sbc peon_wx
+	bpl TouchAbsX
+	eor #$ffff
+	inc a
+TouchAbsX:
+	cmp #16
+	bcs TouchClear
+	lda player_y+1
+	sec
+	sbc peon_wy
+	bpl TouchAbsY
+	eor #$ffff
+	inc a
+TouchAbsY:
+	cmp #16
+	bcs TouchClear
+	sep #$20
+	.accu 8
+	lda battle_latch
+	bne TouchOut
+	rep #$20
+	.accu 16
+	lda peon_wx
+	sta peon_back_x
+	lda peon_wy
+	sta peon_back_y
+	sep #$20
+	.accu 8
+	lda #2
+	sta battle
+	lda #1
+	sta battle_latch
+	stz battle_time
+	jsr BuildMode7
+	.accu 8
+	lda #SONG_ALERT
+	jsr PlaySong
+	.accu 8
+	rts
+TouchClear:
+	sep #$20
+	.accu 8
+	stz battle_latch
+TouchOut:
+	rts
+
+BattleStep:
+	.accu 8
+	inc battle_time
+	lda battle
+	cmp #2
+	beq BattleSwirl
+	cmp #6
+	beq BattleFadeIn
+	cmp #5
+	beq BattleFadeOut
+	cmp #7
+	beq FieldFadeIn
+	cmp #3
+	beq BattleWaitButton
+	jmp BattleMenu
+BattleSwirl:
+	lda battle_time
+	cmp #36
+	bcc BattleStepDone
+	lda #6
+	sta battle
+	stz battle_time
+	jsr BuildBattleScreen
+	.accu 8
+	lda #SONG_BATTLE
+	jsr PlaySong
+	.accu 8
+	rts
+BattleFadeIn:
+	lda battle_time
+	cmp #16
+	bcc BattleStepDone
+	lda #3
+	sta battle
+	stz battle_time
+	rts
+BattleFadeOut:
+	lda battle_time
+	cmp #16
+	bcc BattleStepDone
+	jmp BattleRestore
+FieldFadeIn:
+	lda battle_time
+	cmp #16
+	bcc BattleStepDone
+	stz battle
+BattleStepDone:
+	rts
+BattleWaitButton:
+	lda edge
+	ora edge+1
+	beq BattleStepDone
+	lda #4
+	sta battle
+	stz battle_pick
+	stz battle_time
+	rts
+BattleMenu:
+	lda edge+1
+	and #$0a
+	beq BattleMenuDown
+	stz battle_pick
+BattleMenuDown:
+	lda edge+1
+	and #$05
+	beq BattleMenuConfirm
+	lda #1
+	sta battle_pick
+BattleMenuConfirm:
+	lda edge
+	and #$90
+	bne BattleChoose
+	lda edge+1
+	and #$80
+	beq BattleStepDone
+BattleChoose:
+	lda battle_pick
+	beq BattleQuitGo
+	lda #3
+	sta battle
+	stz battle_time
+	rts
+BattleQuitGo:
+	lda #5
+	sta battle
+	stz battle_time
+	rts
+
+; Quit is the only way back to the field. The peon is placed a short walk away.
+BattleRestore:
+	sep #$30
+	.accu 8
+	.index 8
+	lda #7
+	sta battle
+	stz battle_time
+	lda #1
+	sta battle_latch
+	jsr PlacePeonAway
+	.accu 8
+BattleReload:
+	sei
+	stz $4200
+	lda #$80
+	sta $2100
+	ldx #$00
+BattleSave:
+	lda player_x,x
+	sta battle_hold,x
+	inx
+	cpx #$06
+	bne BattleSave
+	jsr UploadStoryGfx
+	.accu 8
+	jsr LoadStoryMap
+	.accu 8
+	ldx #$00
+BattleLoad:
+	lda battle_hold,x
+	sta player_x,x
+	inx
+	cpx #$06
+	bne BattleLoad
+	stz toast_time
+	stz $2106
+	stz battle_time
+	lda #7
+	sta battle
+	lda #1
+	sta battle_latch
+	jsr UpdateFieldCamera
+	.accu 8
+	jsr UpdateFieldPlayer
+	.accu 8
+	jsr FlushFieldPpu
+	.accu 8
+	lda #$00
+	sta $2100
+	lda #$81
+	sta $4200
+	cli
+	lda #SONG_BOOT
+	jsr PlaySong
+	.accu 8
+	rts
+
+PlaySong:
+	php
+	rep #$20
+	.accu 16
+	and #$00ff
+	pha
+	jsl tad_loadSong
+	pla
+	plp
+	rts
+
+; Eight tries, clockwise-ish, each far enough to see but still on the screen.
+FleeOff:
+	.dw 96, 8, -96, 8, 8, -80, 8, 80
+	.dw 72, -56, -72, 48, 64, 64, -48, -64
+
+PlacePeonAway:
+	php
+	sep #$10
+	.accu 8
+	.index 8
+	ldx #$00
+FleeTry:
+	rep #$20
+	.accu 16
+	txa
+	and #$00ff
+	asl a
+	asl a
+	tay
+	lda player_x+1
+	clc
+	adc.w FleeOff,y
+	sta peon_wx
+	lda player_y+1
+	clc
+	adc.w FleeOff+2,y
+	sta peon_wy
+	jsr PeonFits
+	.accu 16
+	bcc FleeDone
+	sep #$10
+	.index 8
+	inx
+	cpx #$08
+	bne FleeTry
+FleeDone:
+	plp
+	rts
+
+; Carry set when this origin is off the map, inside a wall, or still touching.
+PeonFits:
+	rep #$10
+	.index 16
+	.accu 16
+	lda peon_wx
+	bmi PeonBad
+	cmp #464
+	bcs PeonBad
+	lda peon_wy
+	bmi PeonBad
+	cmp #448
+	bcs PeonBad
+	lda player_x+1
+	sec
+	sbc peon_wx
+	bpl PeonAbsX
+	eor #$ffff
+	inc a
+PeonAbsX:
+	cmp #20
+	bcc PeonBad
+	lda player_y+1
+	sec
+	sbc peon_wy
+	bpl PeonAbsY
+	eor #$ffff
+	inc a
+PeonAbsY:
+	cmp #20
+	bcc PeonBad
+	lda peon_wx
+	clc
+	adc #FEET_X
+	sta feet_x
+	lda peon_wy
+	clc
+	adc #FEET_Y
+	sta feet_y
+	jsr PointSolid
+	.accu 16
+	bcs PeonBad
+	clc
+	rts
+PeonBad:
+	sec
+	rts
+
+BuildMode7:
+	php
+	sei
+	sep #$20
+	.accu 8
+	stz $4200
+	jsr CaptureField
+	.accu 8
+	lda #$0f
+	sta $2100
+	lda #$81
+	sta $4200
+	cli
+	plp
+	rts
+
+BuildBattleScreen:
+	php
+	sei
+	sep #$20
+	.accu 8
+	stz $4200
+	lda #$80
+	sta $2100
+	stz $2106
+	lda #$03
+	sta $2105
+	stz $2107
+	lda #$01
+	sta $210b
+	lda #$11
+	sta $212c
+	stz $212d
+	stz $2130
+	stz $2131
+	lda #$02
+	sta $2101
+	stz $210d
+	stz $210d
+	stz $210e
+	stz $210e
+	jsr ClearOam
+	.accu 8
+	jsr UploadStoryActorPal
+	.accu 8
+	jsr BattleColors
+	.accu 8
+	rep #$10
+	.index 16
+	ldx #$1000
+	lda #$01
+	jsr SolidTile
+	.accu 8
+	ldx #$1020
+	lda #$02
+	jsr SolidTile
+	.accu 8
+	ldx #$1040
+	lda #$03
+	jsr SolidTile
+	.accu 8
+	ldx #$1060
+	lda #$04
+	jsr SolidTile
+	.accu 8
+	jsr BattleMap
+	.accu 8
+	lda #$00
+	sta $2100
+	lda #$81
+	sta $4200
+	cli
+	plp
+	rts
+
+; Color 1 field, 2 border, 3 window, 4 the empty stand. Sprite white is $FD.
+BattleColors:
+	.accu 8
+	stz $2121
+	lda #$00
+	sta $2122
+	sta $2122
+	lda #$44
+	sta $2122
+	lda #$19
+	sta $2122
+	lda #$5a
+	sta $2122
+	lda #$63
+	sta $2122
+	lda #$21
+	sta $2122
+	lda #$10
+	sta $2122
+	lda #$a2
+	sta $2122
+	lda #$0c
+	sta $2122
+	lda #$fd
+	sta $2121
+	lda #$ff
+	sta $2122
+	lda #$7f
+	sta $2122
+	rts
+
+; A is the color index, 1 through 3. X is the VRAM word address.
+SolidTile:
+	php
+	rep #$10
+	sep #$20
+	.accu 8
+	.index 16
+	stx $2116
+	sta $08
+	lda #$80
+	sta $2115
+	lda $08
+	ldy #$0004
+SolidPair:
+	ldx #$0008
+SolidRow:
+	pha
+	and #$01
+	beq SolidLo
+	lda #$ff
+	bra SolidLoPut
+SolidLo:
+	lda #$00
+SolidLoPut:
+	sta $2118
+	pla
+	pha
+	and #$02
+	beq SolidHi
+	lda #$ff
+	bra SolidHiPut
+SolidHi:
+	lda #$00
+SolidHiPut:
+	sta $2119
+	pla
+	dex
+	bne SolidRow
+	lsr a
+	lsr a
+	dey
+	bne SolidPair
+	plp
+	rts
+
+ClearOam:
+	php
+	sep #$20
+	rep #$10
+	.accu 8
+	.index 16
+	stz $2102
+	stz $2103
+	ldy #$0080
+ClearOamLow:
+	lda #$f0
+	sta $2104
+	stz $2104
+	stz $2104
+	stz $2104
+	dey
+	bne ClearOamLow
+	lda #$01
+	sta $2103
+	stz $2102
+	ldy #$0010
+ClearOamHigh:
+	stz $2104
+	dey
+	bne ClearOamHigh
+	plp
+	rts
+
+BattleMap:
+	.accu 8
+	rep #$30
+	.accu 16
+	.index 16
+	lda #$0080
+	sta $2115
+	stz $2116
+	ldy #$0400
+BattleClear:
+	stz $2118
+	dey
+	bne BattleClear
+	sep #$20
+	.accu 8
+	ldx #$00
+	ldy #$00
+	lda #32
+	sta $00
+	lda #3
+	sta $01
+	lda #2
+	sta $08
+	jsr DrawBox
+	.accu 8
+	ldx #$00
+	ldy #19
+	lda #15
+	sta $00
+	lda #9
+	sta $01
+	lda #2
+	sta $08
+	jsr DrawBox
+	.accu 8
+	ldx #14
+	ldy #19
+	lda #18
+	sta $00
+	lda #9
+	sta $01
+	lda #2
+	sta $08
+	jsr DrawBox
+	.accu 8
+	ldx #2
+	ldy #8
+	lda #8
+	sta $00
+	lda #8
+	sta $01
+	lda #3
+	sta $08
+	jsr DrawBox
+	.accu 8
+	ldx #22
+	ldy #8
+	lda #8
+	sta $00
+	lda #8
+	sta $01
+	lda #3
+	sta $08
+	jsr DrawBox
+	.accu 8
+	rts
+
+; X,Y origin and $00 width, $01 height, in tiles. Border is tile 1, inside is tile 2.
+DrawBox:
+	php
+	sep #$30
+	.accu 8
+	.index 8
+	stx $02
+	sty $03
+	sty $04
+	lda $01
+	sta $05
+BoxRow:
+	jsr BoxAddr
+	.accu 8
+	lda $00
+	sta $06
+	ldy $02
+BoxCell:
+	cpy $02
+	beq BoxEdge
+	lda $02
+	clc
+	adc $00
+	sec
+	sbc #1
+	sta $07
+	cpy $07
+	beq BoxEdge
+	lda $04
+	cmp $03
+	beq BoxEdge
+	lda $03
+	clc
+	adc $01
+	sec
+	sbc #1
+	cmp $04
+	beq BoxEdge
+	lda $08
+	bra BoxWrite
+BoxEdge:
+	lda #1
+BoxWrite:
+	sta $2118
+	stz $2119
+	iny
+	dec $06
+	bne BoxCell
+	inc $04
+	dec $05
+	bne BoxRow
+	plp
+	rts
+
+BoxAddr:
+	rep #$20
+	.accu 16
+	lda $04
+	and #$00ff
+	asl a
+	asl a
+	asl a
+	asl a
+	asl a
+	sta $0e
+	lda $02
+	and #$00ff
+	clc
+	adc $0e
+	sta $2116
+	sep #$20
+	.accu 8
+	lda #$80
+	sta $2115
+	rts
+.endif
+
 ; Scroll and the player sprite. Only call this in vblank or forced blank.
 ; A mid-frame write to these ports latches on the scanline the CPU has reached.
 FlushFieldPpu:
@@ -1352,6 +2097,8 @@ FlushFieldPpu:
 	; Sprite 0 uses the large size selected by OBJSEL ($2101). The size
 	; bit lives in the OAM high table, separately from the four low-table bytes.
 .ifdef STORY_ATLAS
+	jsr DrawPeon
+	.accu 8
 	jsl DrawStoryOverlay
 	.accu 8
 	.index 8
@@ -1359,8 +2106,15 @@ FlushFieldPpu:
 	stz $2102
 	lda #$01
 	sta $2103
+.ifdef STORY_ATLAS
+	; Sprite 0 and the peon are 16x16. peon_xh is $04 when the peon's X uses bit 8.
+	lda #$0a
+	ora peon_xh
+	sta $2104
+.else
 	lda #$02
 	sta $2104
+.endif
 .ifdef STORY_ATLAS
 	lda #15
 	sta oam_n
@@ -1669,12 +2423,30 @@ TitleVBlank:
 	pla
 	bra StoreLevel
 FieldVBlank:
+.ifdef STORY_ATLAS
+	lda battle
+	and #$00ff
+	beq FieldDraw
+	cmp #$0007
+	beq ReturnFade
+	jsl BattleVBlank
+	bra StoreLevel
+ReturnFade:
+	jsr AdvanceFieldAnim
+	.accu 16
+	jsr FlushFieldPpu
+	.accu 8
+	jsl BattleBright
+	bra StoreLevel
+FieldDraw:
+.endif
 	jsr AdvanceFieldAnim
 	.accu 16
 	jsr FlushFieldPpu
 	.accu 8
 	rep #$20
 	.accu 16
+FieldBright:
 	lda #$000f
 StoreLevel:
 	sep #$20
@@ -1818,6 +2590,19 @@ EnterStory:
 	stz facing
 	stz walk_time
 	stz walk_frame
+	stz idle_time
+	stz peon_xh
+	stz battle
+	stz battle_time
+	stz battle_latch
+	rep #$20
+	.accu 16
+	lda #PEON_X
+	sta peon_wx
+	lda #PEON_Y
+	sta peon_wy
+	sep #$20
+	.accu 8
 	jsr UpdateFieldCamera
 	.accu 8
 	jsr UpdateFieldPlayer
@@ -2031,6 +2816,7 @@ LoadStoryMap:
 
 ; The story map palette is 256 colors and occupies all of CGRAM. The sprite
 ; colors have to be written after that, or the walker is a black silhouette.
+; The peon is OBJ palette 6 at $E0 and the walker is palette 7 at $F0.
 UploadStoryActorPal:
 	rep #$20
 	.accu 16
@@ -2046,7 +2832,7 @@ UploadStoryActorPal:
 	sta $4300
 	lda #$22
 	sta $4301
-	lda #$f0
+	lda #$e0
 	sta $2121
 	lda #$01
 	sta $420b
@@ -2205,6 +2991,9 @@ StoryTransition:
 	rts
 .endif
 
+.ifdef STORY_ATLAS
+.include "capture.asm"
+.endif
 .include "prompt.inc"
 .include "logo.inc"
 .include "toy.inc"
@@ -2233,7 +3022,7 @@ DrawStoryOverlay:
 	rep #$10
 	.accu 8
 	.index 16
-	lda #1
+	lda #2
 	sta oam_n
 	lda sign_open
 	bne OverlaySign
@@ -2507,6 +3296,7 @@ FrontOut:
 	.index 8
 	rts
 
+.include "battle.asm"
 
 .ends
 .endif

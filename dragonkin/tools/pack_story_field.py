@@ -18,6 +18,10 @@ TILE = 16
 OVER = Path(__file__).resolve().parents[1] / "assets" / "punyworld-overworld-tileset.png"
 DUN = Path(__file__).resolve().parents[1] / "assets" / "PUNY_DUNGEON_v1" / "punyworld-dungeon-tileset.png"
 ACTOR = Path(__file__).resolve().parents[1] / "assets" / "Puny-Characters" / "Human-Worker-Cyan.png"
+PEON = Path(__file__).resolve().parents[1] / "assets" / "Puny-Characters" / "Orc-Peon-Red.png"
+# South row of the peon sheet. Column 1 is the stand. Column 22 is that stand
+# with the eyes shut, so the two cells are the idle blink.
+PEON_CELLS = ((1, 0), (22, 0))
 
 # Existing cells. Houses are one cottage. The door is the dungeon entrance.
 # The bridge tile is the pier and the river crossing.
@@ -1515,6 +1519,20 @@ GLYPHS = {
     "?": ("01110", "10001", "00010", "00100", "00100", "00000", "00100"),
 }
 
+# Ten digits sit past the peon block so the stand tile stays at 64.
+DIGITS = {
+    "0": ("01110", "10001", "10011", "10101", "11001", "10001", "01110"),
+    "1": ("00100", "01100", "00100", "00100", "00100", "00100", "01110"),
+    "2": ("01110", "10001", "00001", "00010", "00100", "01000", "11111"),
+    "3": ("11110", "00001", "00001", "01110", "00001", "00001", "11110"),
+    "4": ("00010", "00110", "01010", "10010", "11111", "00010", "00010"),
+    "5": ("11111", "10000", "10000", "11110", "00001", "00001", "11110"),
+    "6": ("01110", "10000", "10000", "11110", "10001", "10001", "01110"),
+    "7": ("11111", "00001", "00010", "00100", "01000", "01000", "01000"),
+    "8": ("01110", "10001", "10001", "01110", "10001", "10001", "01110"),
+    "9": ("01110", "10001", "10001", "01111", "00001", "00001", "01110"),
+}
+
 
 def encode_4bpp(tile):
     planar = bytearray(32)
@@ -1542,6 +1560,20 @@ def build_font():
         blobs.append(encode_4bpp(tile))
         table[ord(char)] = 32 + index
     return b"".join(blobs), table
+
+
+def build_digits(table):
+    """Sprite tiles 96-105. The peon block owns 64-95."""
+    blobs = []
+    for index, (char, rows) in enumerate(DIGITS.items()):
+        tile = [0] * 64
+        for y, row in enumerate(rows):
+            for x, bit in enumerate(row):
+                if bit == "1":
+                    tile[y * 8 + x + 1] = 13
+        blobs.append(encode_4bpp(tile))
+        table[ord(char)] = 96 + index
+    return b"".join(blobs)
 
 
 def bake(out):
@@ -1671,6 +1703,13 @@ def bake(out):
     if len(chr_tiles) > 384:
         raise ValueError(f"story field needs {len(chr_tiles)} characters; VRAM allows 384")
     chr_data = b"".join(pack_field_assets.encode_8bpp_tile(tile) for tile in chr_tiles)
+    # Mode 7 wants one byte per pixel. The encounter copies these instead of
+    # unpacking the planar characters while the screen is blank.
+    pix = bytearray()
+    for tile in chr_tiles:
+        if len(tile) != 64:
+            raise ValueError(f"story character is {len(tile)} pixels")
+        pix.extend(tile)
     map_blobs = []
     col_blobs = []
     warp_blobs = []
@@ -1701,13 +1740,22 @@ def bake(out):
         pal_blobs.append(blob + bytes(512 - len(blob)))
 
     actor_chr, actor_pal, _preview, _actor_colors = pack_field_assets.bake_actor(ACTOR)
+    peon_chr, peon_pal, _peon_preview, _peon_colors = pack_field_assets.bake_actor(PEON, PEON_CELLS)
     font_chr, glyph_table = build_font()
-    actor_chr = actor_chr + font_chr
+    digit_chr = build_digits(glyph_table)
+    # The walker owns tiles 0-31 and the glyphs own 32-63. The peon is the next
+    # 32-tile block, so its stand is sprite tile 64 and its blink is tile 66.
+    if len(font_chr) != 32 * 32:
+        raise ValueError(f"font is {len(font_chr)} bytes; the peon is placed at tile 64")
+    actor_chr = actor_chr + font_chr + peon_chr + digit_chr
     (out / "story.chr").write_bytes(chr_data)
+    (out / "story.pix").write_bytes(pix)
     (out / "story-anim.chr").write_bytes(anim_blob)
     (out / "story.pal").write_bytes(b"".join(pal_blobs))
     (out / "story-actor.chr").write_bytes(actor_chr)
-    (out / "story-actor.pal").write_bytes(actor_pal)
+    # OBJ palette 6, then the walker at palette 7. The story BG stops at color
+    # 154, so $E0-$EF is empty until this upload.
+    (out / "story-actor.pal").write_bytes(peon_pal + actor_pal)
     for item, blob, collision, warps in zip(maps, map_blobs, col_blobs, warp_blobs):
         (out / f"story-{item['name']}.map").write_bytes(blob)
         (out / f"story-{item['name']}.col").write_bytes(collision)
@@ -1726,6 +1774,14 @@ def bake(out):
         "StoryChr:",
         f'\t.incbin "{source("story.chr")}"',
         "StoryChrEnd:",
+        ".ends",
+        "",
+        ".bank 12 slot 0",
+        ".org $0000",
+        '.section "StoryPix" force',
+        "StoryPix:",
+        f'\t.incbin "{source("story.pix")}"',
+        "StoryPixEnd:",
         ".ends",
         "",
         ".bank 4 slot 0",

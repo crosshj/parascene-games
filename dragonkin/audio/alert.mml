@@ -1,0 +1,15 @@
+#Title Battle alert
+#Tempo 144
+#ZenLen 192
+#MainVolume 100
+#EchoVolume 0
+
+@bell bell adsr 12 4 2 6
+@flute flute adsr 8 2 4 4
+
+; A short rising stab. It does not loop.
+A @bell v15 p0
+A o5 c16 e g >c e c <g e c8 r1
+
+B @flute v13 p0
+B o4 r16 c e g >c4 r1

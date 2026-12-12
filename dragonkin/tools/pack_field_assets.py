@@ -293,7 +293,7 @@ def collision_bytes(atlas, atlas_w, map_data, terrain, frame_base):
     return bytes(out)
 
 
-def bake_actor(source):
+def bake_actor(source, cells=WALK_CELLS):
     width, height, pixels = pack_sprites.read_png(source)
     # Puny Characters uses 32x32 animation cells with a 16x16 sprite centered
     # inside each cell. Crop the complete pose for the SNES OBJ.
@@ -317,7 +317,9 @@ def bake_actor(source):
 
     chr_data = bytearray(32 * 32)
     preview = bytearray()
-    for frame, (col, row) in enumerate(WALK_CELLS):
+    if len(cells) > 8:
+        raise ValueError(f"actor has {len(cells)} frames; the 32-tile OBJ block holds 8")
+    for frame, (col, row) in enumerate(cells):
         x0 = col * cell + (cell - 16) // 2
         y0 = row * cell + (cell - 16) // 2
         if x0 + 16 > width or y0 + 16 > height:

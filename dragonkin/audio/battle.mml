@@ -1,0 +1,24 @@
+#Title Battle
+#Tempo 156
+#ZenLen 192
+#MainVolume 96
+#EchoVolume 40
+
+@drum drum adsr 15 5 0 6
+@bell bell adsr 10 4 3 6
+@flute flute adsr 6 2 5 4
+
+; Low timpani pulse under a quick figure.
+A @drum v14 p0
+A L
+A o2 c8 c c r c c r8 c8 c r c4
+
+B @bell v11 p0
+B L
+B o4 c8 e g >c <b g e c
+B o4 d f a >d <c a f d
+
+C @flute v9 p20
+C L
+C o5 e8 d c g a g e r
+C o5 f e d a b a f r
