@@ -14,6 +14,7 @@ BattleMark: .db "-", 0
 
 ; One encounter swirl. Each row is M7A, M7B. M7C is -M7B and M7D is M7A.
 ; Scale swings in and out while a few degrees of rotation drift across it.
+; battle_time counts frames. Each row is held for two frames.
 SwirlM7:
 	.dw $0100, $0000
 	.dw $0113, $0004
@@ -132,7 +133,8 @@ FadeSwirl:
 	.index 16
 	lda battle_time
 	and #$00ff
-	cmp #36
+	lsr a
+	cmp #SWIRL_STEPS
 	bcc FadeSwirlIx
 	lda #35
 FadeSwirlIx:
@@ -151,7 +153,8 @@ SwirlNow:
 	.index 16
 	lda battle_time
 	and #$00ff
-	cmp #36
+	lsr a
+	cmp #SWIRL_STEPS
 	bcc SwirlIndex
 	lda #35
 SwirlIndex:

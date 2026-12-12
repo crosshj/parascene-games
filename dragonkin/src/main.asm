@@ -146,6 +146,9 @@
 .define sign_ptr $0074
 .define sign_count $0077
 .define sign_open $0078
+; Zero while a sign is held. Once the walker moves, 8 frames count down
+; through the stippled window tiles so the field shows through.
+.define sign_fade $015a
 .define text_ptr $0079
 .define text_x $007c
 .define text_y $007d
@@ -180,6 +183,9 @@
 .define BOOT_OUT 200
 .define BOOT_END 220
 .define FADE 30
+; 36 Mode 7 steps, two frames each, so the encounter swirl can be read.
+.define SWIRL_STEPS 36
+.define SWIRL_FRAMES 72
 .define SOON_HOLD 180
 .define CONFIRM $8090
 .define LOROM
@@ -556,23 +562,6 @@ FieldStep:
 	; D-pad is the high byte of the joypad read. Held, so the walk continues
 	; every frame instead of stepping once per press.
 	.accu 8
-.ifdef STORY_ATLAS
-	lda sign_open
-	beq StoryWalk
-	lda edge
-	and #$80
-	bne StoryShut
-	lda edge+1
-	and #$80
-	beq StoryHold
-StoryShut:
-	stz sign_open
-StoryHold:
-	stz move_dx
-	stz move_dy
-	rts
-StoryWalk:
-.endif
 	stz move_dx
 	stz move_dy
 	lda held+1
@@ -661,6 +650,20 @@ StepMove:
 	jsr UpdateFieldPlayer
 	.accu 8
 .ifdef STORY_ATLAS
+	lda sign_open
+	beq StoryTalkNow
+	lda sign_fade
+	bne SignFading
+	lda held+1
+	and #$0f
+	beq StoryTalkNow
+	lda #9
+	sta sign_fade
+SignFading:
+	dec sign_fade
+	bne StoryTalkNow
+	stz sign_open
+StoryTalkNow:
 	jsl StoryTalk
 	.accu 8
 .endif
@@ -1510,7 +1513,7 @@ BattleStep:
 	jmp BattleMenu
 BattleSwirl:
 	lda battle_time
-	cmp #36
+	cmp #SWIRL_FRAMES
 	bcc BattleStepDone
 	lda #6
 	sta battle
@@ -2116,7 +2119,7 @@ FlushFieldPpu:
 	sta $2104
 .endif
 .ifdef STORY_ATLAS
-	lda #15
+	lda #31
 	sta oam_n
 StoryHigh:
 	stz $2104
@@ -2799,6 +2802,7 @@ LoadStoryMap:
 	lda #180
 	sta toast_time
 	stz sign_open
+	stz sign_fade
 	stz player_x
 	stz player_y
 	rep #$20
@@ -2833,6 +2837,25 @@ UploadStoryActorPal:
 	lda #$22
 	sta $4301
 	lda #$e0
+	sta $2121
+	lda #$01
+	sta $420b
+	rep #$20
+	.accu 16
+	lda #128
+	sta $4305
+	lda #WindowPal
+	sta $4302
+	sep #$20
+	.accu 8
+	lda #:WindowPal
+	sta $4304
+	lda #$00
+	sta $4300
+	lda #$22
+	sta $4301
+	; OBJ palettes 2-5. The field picture stops at color 154, so $A0 is free.
+	lda #$a0
 	sta $2121
 	lda #$01
 	sta $420b
@@ -3015,7 +3038,7 @@ StoryTransition:
 
 ; Region name and sign text are sprites, so they stay put while the field scrolls.
 ; The name sits in the upper corner away from the walker and clears itself.
-; A sign is read with A or B, and that same button puts it away.
+; A sign is read with A or B. Walking leaves it, and the box fades out.
 DrawStoryOverlay:
 	php
 	sep #$20
@@ -3038,7 +3061,7 @@ OverlaySign:
 	.index 16
 OverlayPad:
 	lda oam_n
-	cmp #40
+	cmp #114
 	bcs OverlayDone
 	lda #$f0
 	sta $2104
@@ -3103,23 +3126,27 @@ ToastSpot:
 	sta text_ptr+2
 	jmp DrawText
 
+.include "window.inc"
+.include "window.asm"
+
+; The box sits low unless the walker is already down there.
 DrawSign:
 	.accu 8
 	.index 16
 	lda #16
 	sta text_x
-	lda #168
+	lda #184
 	sta text_y
 	lda screen_y+1
 	bne SignHigh
 	lda screen_y
-	cmp #140
+	cmp #144
 	bcc SignDraw
 SignHigh:
-	lda #28
+	lda #8
 	sta text_y
 SignDraw:
-	jmp DrawText
+	jmp DrawWindow
 
 DrawText:
 	.accu 8
@@ -3230,6 +3257,7 @@ TalkScan:
 	sta text_ptr+2
 	lda #$01
 	sta sign_open
+	stz sign_fade
 	plp
 	.accu 8
 	.index 8

@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "runner" / "tools")
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pack_field_assets
 import pack_sprites
+import pack_window
 
 TILE = 16
 OVER = Path(__file__).resolve().parents[1] / "assets" / "punyworld-overworld-tileset.png"
@@ -1635,6 +1636,9 @@ def bake(out):
     water_frames = [0, 1, 2, 3]
     if len(colors) > 256:
         raise ValueError(f"story tiles use {len(colors)} colors; 8bpp allows 256")
+    # OBJ palettes 2-5 live at CGRAM $A0. A field color past 159 would share them.
+    if len(colors) > 160:
+        raise ValueError(f"story tiles use {len(colors)} colors; menu palettes start at 160")
     palette = [(0, 0, 0)] + sorted(color for color in colors if color != (0, 0, 0))
     lookup = {color: index for index, color in enumerate(palette)}
 
@@ -1745,14 +1749,20 @@ def bake(out):
     digit_chr = build_digits(glyph_table)
     # The walker owns tiles 0-31 and the glyphs own 32-63. The peon is the next
     # 32-tile block, so its stand is sprite tile 64 and its blink is tile 66.
+    # The menu frame and its m5x7 face follow the digits.
     if len(font_chr) != 32 * 32:
         raise ValueError(f"font is {len(font_chr)} bytes; the peon is placed at tile 64")
-    actor_chr = actor_chr + font_chr + peon_chr + digit_chr
+    menu_base = (len(actor_chr) + len(font_chr) + len(peon_chr) + len(digit_chr)) // 32
+    window_chr, window_pal, window_asm, window_tiles, window_fills = pack_window.bake_window(menu_base)
+    actor_chr = actor_chr + font_chr + peon_chr + digit_chr + window_chr
     (out / "story.chr").write_bytes(chr_data)
     (out / "story.pix").write_bytes(pix)
     (out / "story-anim.chr").write_bytes(anim_blob)
     (out / "story.pal").write_bytes(b"".join(pal_blobs))
     (out / "story-actor.chr").write_bytes(actor_chr)
+    (out / "window.pal").write_bytes(window_pal)
+    (out / "window.inc").write_text(window_asm)
+    pack_window.preview(out / "window-preview.png", window_tiles, window_fills)
     # OBJ palette 6, then the walker at palette 7. The story BG stops at color
     # 154, so $E0-$EF is empty until this upload.
     (out / "story-actor.pal").write_bytes(peon_pal + actor_pal)
@@ -1796,13 +1806,18 @@ def bake(out):
         "StoryActorPal:",
         f'\t.incbin "{source("story-actor.pal")}"',
         "StoryActorPalEnd:",
+        "WindowPal:",
+        f'\t.incbin "{source("window.pal")}"',
+        "WindowPalEnd:",
     ]
     for item in maps:
         lines.append(f"StoryCol{item['index']}:")
-        lines.append(f'\t.incbin "{source(f"story-{item["name"]}.col")}"')
+        col_path = source(f"story-{item['name']}.col")
+        lines.append(f'\t.incbin "{col_path}"')
     for item in maps:
         lines.append(f"StoryWarp{item['index']}:")
-        lines.append(f'\t.incbin "{source(f"story-{item["name"]}.warps")}"')
+        warp_path = source(f"story-{item['name']}.warps")
+        lines.append(f'\t.incbin "{warp_path}"')
     lines.append("StoryHeads:")
     for item in maps:
         width = len(item["grid"][0])
@@ -1865,13 +1880,14 @@ def bake(out):
     for item in maps:
         bank = 5 + item["index"] // 3
         org = (item["index"] % 3) * 0x2000
+        map_path = source(f"story-{item['name']}.map")
         lines.extend([
             "",
             f".bank {bank} slot 0",
             f".org ${org:04X}",
             f'.section "StoryMapSection{item["index"]}" force',
             f"StoryMap{item['index']}:",
-            f'\t.incbin "{source(f"story-{item["name"]}.map")}"',
+            f'\t.incbin "{map_path}"',
             ".ends",
         ])
     (out / "story-field.inc").write_text("\n".join(lines) + "\n", encoding="ascii")
