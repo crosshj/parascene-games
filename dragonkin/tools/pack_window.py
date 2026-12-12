@@ -206,7 +206,7 @@ def inside(shapes, x, y):
     return hits % 2 == 1
 
 
-def paint_glyph(font, char):
+def paint_glyph(font, char, ink_color=WHITE):
     """m5x7 with a shadow one pixel down and right.
 
     A one-pixel left margin keeps narrow letters off the cell edge. M and W
@@ -239,12 +239,47 @@ def paint_glyph(font, char):
         if 0 <= sx < 8 and 0 <= sy < 8:
             ink.add((sx, sy))
     for sx, sy in ink:
-        tile[sy * 8 + sx] = WHITE
+        tile[sy * 8 + sx] = ink_color
     for sx, sy in ink:
         tx, ty = sx + 1, sy + 1
         if tx < 8 and ty < 8 and (tx, ty) not in ink:
             tile[ty * 8 + tx] = SHADOW
-    return tile
+    return loosen(tile)
+
+
+def loosen(tile):
+    """Keep the bottom scanline as window fill.
+
+    A menu row is one tile, so a blank scanline there is the gap before the
+    next line. A repeated body row is the one that gives way. Letters with
+    no repeat only lose the shadow that was sitting on that scanline.
+    """
+    rows = [tile[y * 8:(y + 1) * 8][:] for y in range(8)]
+
+    def ink_at(row):
+        return tuple(pixel in (WHITE, 14) for pixel in row)
+
+    drop = None
+    for y in range(6, 0, -1):
+        if any(ink_at(rows[y])) and ink_at(rows[y]) == ink_at(rows[y - 1]):
+            drop = y
+            break
+    if drop is not None:
+        del rows[drop]
+        rows.append(None)
+    elif any(ink_at(rows[7])) and not any(ink_at(rows[0])):
+        rows = rows[1:] + [None]
+    else:
+        rows[7] = None
+    out = []
+    for y, row in enumerate(rows):
+        for x in range(8):
+            pixel = None if row is None else row[x]
+            if pixel in (WHITE, 14, SHADOW):
+                out.append(pixel)
+            else:
+                out.append(y + 1)
+    return out
 
 
 def paint_mark():
@@ -264,6 +299,57 @@ def paint_mark():
         if tx < 8 and ty < 8 and (tx, ty) not in ink:
             tile[ty * 8 + tx] = SHADOW
     return tile
+
+
+# A 40x8 gauge, five tiles wide. The ends step in by two pixels. The hollow
+# uses the row's own fill so the window shows through. The meter is the two
+# center rows, 36 pixels across, inset one pixel from each side wall.
+GAUGE_FILL = 36
+
+
+def _gauge_grid(filled, yellow):
+    ink = 14 if yellow else WHITE
+    # Seven pixels of frame. The last scanline stays the window fill, the
+    # same gap the letters leave under a line.
+    grid = [[y + 1 for _ in range(40)] for y in range(8)]
+    for x in range(2, 38):
+        grid[0][x] = WHITE
+        grid[6][x] = DARK
+    grid[1][1] = WHITE
+    grid[1][38] = MID
+    grid[5][1] = GRAY
+    grid[5][38] = DARK
+    for y, left, right in ((2, WHITE, MID), (3, WHITE, MID), (4, GRAY, DARK)):
+        grid[y][0] = left
+        grid[y][39] = right
+    for index in range(min(filled, GAUGE_FILL)):
+        x = 2 + index
+        grid[3][x] = ink
+        grid[4][x] = ink
+    return grid
+
+
+def _gauge_tile(grid, col):
+    tile = []
+    for y in range(8):
+        tile.extend(grid[y][col * 8:(col + 1) * 8])
+    return tile
+
+
+def gauge_tiles():
+    """White caps and segments, then the three yellow tiles for a full gauge."""
+    tiles = []
+    for count in range(7):
+        tiles.append(_gauge_tile(_gauge_grid(count, False), 0))
+    for count in range(9):
+        tiles.append(_gauge_tile(_gauge_grid(6 + count, False), 1))
+    for count in range(7):
+        tiles.append(_gauge_tile(_gauge_grid(30 + count, False), 4))
+    full = _gauge_grid(GAUGE_FILL, True)
+    tiles.append(_gauge_tile(full, 0))
+    tiles.append(_gauge_tile(full, 1))
+    tiles.append(_gauge_tile(full, 4))
+    return tiles
 
 
 def palette(steps, shadow):
@@ -396,7 +482,60 @@ def bake_window(first_tile):
     rows = []
     for start in range(0, 128, 16):
         rows.append("\t.db " + ", ".join(str(value) for value in glyph[start:start + 16]))
-    asm = "\n".join(defines + ["MenuGlyph:"] + rows) + "\n"
+    # Yellow name letters, then the gauge tiles. Battle uploads both over the
+    # sign-fade copies it does not draw. The gauge frame is silver in every
+    # row palette; only the two-pixel strip turns yellow when the gauge is full.
+    letters = []
+    for char in "KaelLyraTheronMira":
+        if char not in letters:
+            letters.append(char)
+    yellow_base = first_tile + len(solid)
+    if yellow_base + len(letters) > 256:
+        raise ValueError(f"yellow names at {yellow_base} do not fit a glyph byte")
+    yellow_glyph = [0] * 128
+    yellow_tiles = []
+    for char in letters:
+        yellow_glyph[ord(char)] = yellow_base + len(yellow_tiles)
+        yellow_tiles.append(paint_glyph(font, char, 14))
+    yellow_rows = []
+    for start in range(0, 128, 16):
+        yellow_rows.append("\t.db " + ", ".join(str(value) for value in yellow_glyph[start:start + 16]))
+    yellow_chr = b"".join(encode_4bpp(tile) for tile in yellow_tiles)
+    yellow_db = []
+    for start in range(0, len(yellow_chr), 16):
+        chunk = yellow_chr[start:start + 16]
+        yellow_db.append("\t.db " + ", ".join(str(b) for b in chunk))
+    gauges = gauge_tiles()
+    gauge_base = yellow_base + len(yellow_tiles)
+    if gauge_base + len(gauges) > yellow_base + len(solid):
+        raise ValueError("gauge tiles spill out of the sign-fade slots battle can reuse")
+    # Tile 224 is Lyra's battle stand. The gauges have to stay below it.
+    if gauge_base + len(gauges) > 224:
+        raise ValueError("gauge tiles collide with the companion sprites at tile 224")
+    if gauge_base + len(gauges) - 1 > 255:
+        raise ValueError(f"gauge tiles at {gauge_base} do not fit a name byte")
+    gauge_chr = b"".join(encode_4bpp(tile) for tile in gauges)
+    gauge_db = []
+    for start in range(0, len(gauge_chr), 16):
+        chunk = gauge_chr[start:start + 16]
+        gauge_db.append("\t.db " + ", ".join(str(b) for b in chunk))
+    vram = 0x6000 + yellow_base * 16
+    defines.append(f".define YELLOW_VRAM ${vram:04X}")
+    defines.append(f".define GAUGE_LO {gauge_base}")
+    defines.append(f".define GAUGE_VRAM ${vram + len(yellow_tiles) * 16:04X}")
+    asm = "\n".join(
+        defines
+        + ["MenuGlyph:"]
+        + rows
+        + ["YellowGlyph:"]
+        + yellow_rows
+        + ["YellowChr:"]
+        + yellow_db
+        + ["YellowChrEnd:"]
+        + ["GaugeChr:"]
+        + gauge_db
+        + ["GaugeChrEnd:"]
+    ) + "\n"
     return chr_bytes, pal, asm, solid, GOLD_ROWS, BLUE_ROWS
 
 

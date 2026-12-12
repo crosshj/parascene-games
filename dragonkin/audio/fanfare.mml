@@ -1,0 +1,38 @@
+#Title Victory Fanfare
+#Tempo 156
+#ZenLen 192
+#MainVolume 80
+#EchoVolume 20
+
+@drum drum adsr 15 5 0 4
+@bell bell adsr 12 4 3 5
+@flute flute adsr 12 2 6 4
+@bass pad adsr 8 3 6 4
+
+; Triumphant lead
+A @flute v13 p64
+A o4 g16 g16 >c8 e8 d8 c4 e8 g8
+A o5 f8 e16 d16 e8 g8 >c4 <b8 g8
+A o5 a8 g8 e8 d8 c2
+A r4
+
+; Bright harmonic accompaniment
+B @bell v11 p64
+B o4 e16 e16 g8 >c8 <b8 g4 >c8 e8
+B o4 a8 g16 f16 g8 b8 >e4 d8 <b8
+B o4 f8 e8 g8 b8 >e2
+B r4
+
+; Harmonic foundation
+C @bass v12 p64
+C o2 c4 g4 c4 e4
+C o2 f4 c4 c4 g4
+C o2 f4 g4 c2
+C r4
+
+; Ceremonial percussion
+D @drum v12 p64
+D o2 c16 c16 c8 r8 c8 c4 r8 c8
+D o2 c8 r8 c8 r8 c4 c16 c16 c8
+D o2 c8 r8 c8 c8 c4 r4
+D r4

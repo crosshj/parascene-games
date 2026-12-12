@@ -1,24 +1,65 @@
 #Title Battle
 #Tempo 156
-#ZenLen 192
-#MainVolume 96
-#EchoVolume 40
+#ZenLen 176
+#MainVolume 80
+#EchoVolume 20
 
-@drum drum adsr 15 5 0 6
-@bell bell adsr 10 4 3 6
-@flute flute adsr 6 2 5 4
+; The driver will not tick faster than 156 BPM when a whole note is 192 ticks.
+; A 176-tick whole note at that clock is about 170 BPM, the nearest it can play to 168.
 
-; Low timpani pulse under a quick figure.
-A @drum v14 p0
+@drum thump adsr 15 5 0 4
+@bell rasp adsr 12 3 2 3
+@flute grit adsr 10 2 5 3
+@bass growl adsr 6 3 6 2
+
+; Galloping percussion
+A @drum v15 p64
 A L
-A o2 c8 c c r c c r8 c8 c r c4
+A o2 c8 r16 c16 c8 r8 c8 c16 c16 r8 c8
+A o2 c8 r16 c16 c8 r8 c8 r16 c16 c8 c8
+A o2 c8 r16 c16 c8 r8 c8 c16 c16 r8 c8
+A o2 c8 c8 r8 c8 c16 c16 c16 c16 c8 r8
 
-B @bell v11 p0
+A o2 c8 r16 c16 c8 r8 c8 c16 c16 r8 c8
+A o2 c8 r16 c16 c8 r8 c8 r16 c16 c8 c8
+A o2 c8 r16 c16 c8 r8 c8 c16 c16 r8 c8
+A o2 c8 c8 c8 c8 c16 c16 c16 c16 c8 r8
+
+; Driving bass ostinato
+B @bass v14 p64
 B L
-B o4 c8 e g >c <b g e c
-B o4 d f a >d <c a f d
+B o2 a8 a16 a16 e8 a8 >c8 <a8 e8 g8
+B o2 f8 f16 f16 c8 f8 a8 f8 c8 e8
+B o2 d8 d16 d16 a8 d8 f8 d8 a8 c8
+B o2 e8 e16 e16 b8 e8 f8 e8 d8 b8
 
-C @flute v9 p20
+B o2 a8 a16 a16 e8 a8 >c8 <a8 e8 g8
+B o2 c8 c16 c16 g8 c8 e8 c8 g8 b8
+B o2 f8 f16 f16 c8 f8 a8 f8 c8 d8
+B o2 e8 e16 e16 b8 e8 f8 e8 e8 e8
+
+; Syncopated metallic accompaniment
+C @bell v9 p64
 C L
-C o5 e8 d c g a g e r
-C o5 f e d a b a f r
+C o1 r8 a16 >c16 e8 r8 c8 e16 c16 <a8 r8
+C o1 r8 f16 a16 >c8 r8 <a8 >c16 <a16 f8 r8
+C o1 r8 d16 f16 a8 r8 f8 a16 f16 d8 r8
+C o1 r8 e16 b16 >d8 r8 f8 e16 d16 <b8 r8
+
+C o1 a16 >c16 e8 r8 e8 g16 e16 c8 r8 e8
+C o1 g16 >c16 e8 r8 e8 g16 e16 c8 r8 e8
+C o1 f16 a16 >c8 r8 c8 e16 c16 <a8 r8 f8
+C o1 e16 b16 >d8 f8 e8 d16 e16 f8 e8 r8
+
+; Heroic, urgent lead melody
+D @flute v1 p64
+D L
+D o3 a8 a16 b16 >c8 <b8 a4 e8 g8
+D o3 a8 g16 f16 e8 f8 a4 g8 e8
+D o3 f8 f16 g16 a8 g8 f4 d8 e8
+D o3 b8 a16 g16 f8 e8 d8 f8 e4
+
+D o3 e8 a8 >c8 e8 d4 c8 <b8
+D o3 g8 >c8 e8 g8 e4 d8 c8
+D o3 a8 >c8 f8 e8 c4 <a8 f8
+D o3 b8 >d8 f8 e8 d8 c8 <b8 g8

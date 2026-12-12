@@ -33,13 +33,23 @@ INSTRUMENTS = (
     ("bell", 64, ((1, 1.0), (2, 0.22)), 6000),
     ("drum", 64, ((1, 1.0), (2, 0.45), (3, 0.2)), 11000),
 )
+# Battle-only voices. A long cycle puts the fundamental in the low register,
+# and the clip stays on the first few harmonics so the note does not chirp.
+CRUNCH = (
+    ("growl", 256, ((1, 1.0), (2, 0.4), (3, 0.18), (4, 0.06)), 14000, 1.6),
+    ("grit", 128, ((1, 1.0), (2, 0.3), (3, 0.35), (4, 0.1), (5, 0.06)), 14000, 1.8),
+    ("rasp", 128, ((1, 1.0), (2, 0.16), (3, 0.28), (5, 0.08)), 13000, 1.6),
+    ("thump", 128, ((1, 1.0), (2, 0.5), (3, 0.22), (4, 0.08)), 15000, 2.0),
+)
 
 
-def tone(cycle, harmonics, amp):
+def tone(cycle, harmonics, amp, drive=0):
     samples = []
     for i in range(cycle):
         t = 2 * math.pi * i / cycle
         shaped = sum(weight * math.sin(n * t) for n, weight in harmonics)
+        if drive:
+            shaped = math.tanh(shaped * drive)
         samples.append(shaped)
     peak = max(abs(sample) for sample in samples)
     return [int(round(sample / peak * amp)) for sample in samples]
@@ -54,13 +64,15 @@ def write_wav(path, samples):
         handle.writeframes(b"".join(struct.pack("<h", sample) for sample in samples))
 
 
-def instrument_wave(cycle, harmonics, amp):
-    return [0] * LEAD + tone(cycle, harmonics, amp)
+def instrument_wave(cycle, harmonics, amp, drive=0):
+    return [0] * LEAD + tone(cycle, harmonics, amp, drive)
 
 
 def write_samples():
     for name, cycle, harmonics, amp in INSTRUMENTS:
         write_wav(SAMPLES / f"{name}.wav", instrument_wave(cycle, harmonics, amp))
+    for name, cycle, harmonics, amp, drive in CRUNCH:
+        write_wav(SAMPLES / f"{name}.wav", instrument_wave(cycle, harmonics, amp, drive))
 
 
 def song_defines(header):

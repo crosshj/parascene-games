@@ -34,7 +34,7 @@
         "type": "octave",
         "frequency": 500.0,
         "first_octave": 3,
-        "last_octave": 5
+        "last_octave": 6
       },
       "envelope": "adsr 4 1 5 3"
     },
@@ -71,6 +71,74 @@
         "last_octave": 4
       },
       "envelope": "adsr 15 5 0 6"
+    },
+    {
+      "name": "growl",
+      "source": {
+        "type": "wav",
+        "source": "samples/growl.wav",
+        "loop_point": 16,
+        "dupe_block_hack": 2
+      },
+      "ignore_gaussian_overflow": false,
+      "pitches": {
+        "type": "octave",
+        "frequency": 125.0,
+        "first_octave": 0,
+        "last_octave": 3
+      },
+      "envelope": "adsr 6 3 6 2"
+    },
+    {
+      "name": "grit",
+      "source": {
+        "type": "wav",
+        "source": "samples/grit.wav",
+        "loop_point": 16,
+        "dupe_block_hack": 2
+      },
+      "ignore_gaussian_overflow": false,
+      "pitches": {
+        "type": "octave",
+        "frequency": 250.0,
+        "first_octave": 1,
+        "last_octave": 4
+      },
+      "envelope": "adsr 10 2 5 3"
+    },
+    {
+      "name": "rasp",
+      "source": {
+        "type": "wav",
+        "source": "samples/rasp.wav",
+        "loop_point": 16,
+        "dupe_block_hack": 2
+      },
+      "ignore_gaussian_overflow": false,
+      "pitches": {
+        "type": "octave",
+        "frequency": 250.0,
+        "first_octave": 0,
+        "last_octave": 3
+      },
+      "envelope": "adsr 12 3 2 3"
+    },
+    {
+      "name": "thump",
+      "source": {
+        "type": "wav",
+        "source": "samples/thump.wav",
+        "loop_point": 16,
+        "dupe_block_hack": 2
+      },
+      "ignore_gaussian_overflow": false,
+      "pitches": {
+        "type": "octave",
+        "frequency": 250.0,
+        "first_octave": 0,
+        "last_octave": 2
+      },
+      "envelope": "adsr 15 5 0 4"
     }
   ],
   "songs": [
@@ -85,6 +153,10 @@
     {
       "name": "battle",
       "source": "battle.mml"
+    },
+    {
+      "name": "fanfare",
+      "source": "fanfare.mml"
     }
   ]
 }

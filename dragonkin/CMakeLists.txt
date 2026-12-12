@@ -114,6 +114,7 @@ COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_music.py
 		"${CMAKE_CURRENT_SOURCE_DIR}/audio/boot.mml"
 		"${CMAKE_CURRENT_SOURCE_DIR}/audio/alert.mml"
 		"${CMAKE_CURRENT_SOURCE_DIR}/audio/battle.mml"
+		"${CMAKE_CURRENT_SOURCE_DIR}/audio/fanfare.mml"
 		"${CMAKE_CURRENT_SOURCE_DIR}/audio/dragonkin.terrificaudio"
 		"${CMAKE_CURRENT_SOURCE_DIR}/src/tad-audio.asm"
 	VERBATIM

@@ -1085,7 +1085,25 @@
       }
       function hold(b, who) { if (!b.holders.has(who)) { b.holders.add(who); send(b); } }
       function free(b, who) { if (b.holders.delete(who)) send(b); }
+      let wantPlay = false;
+      let eatPad = false;
+      let wasDown = false;
+      function playButton() {
+        const play = document.getElementById("play");
+        return play && !play.hidden ? play : null;
+      }
       addEventListener("keydown", (e) => {
+        /* Enter presses Play while that button is covering the screen. */
+        if ((e.code === "Enter" || e.code === "NumpadEnter") && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) {
+          const play = playButton();
+          if (play && !document.querySelector("dialog[open]")) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            if (play.disabled) wantPlay = true;
+            else play.click();
+            return;
+          }
+        }
         const b = byKey.get(e.code);
         if (!b || e.metaKey || e.ctrlKey || e.altKey) return;
         e.preventDefault();
@@ -1170,7 +1188,17 @@
       async function openHid(device) {
         if (!device.opened) await device.open();
         hid.device = device;
-        device.oninputreport = (e) => readHid(e.reportId, e.data);
+        device.oninputreport = (e) => {
+          readHid(e.reportId, e.data);
+          const play = playButton();
+          if (!play || document.querySelector("dialog[open]")) return;
+          if (hid.hat === 8 && !hid.face && !hid.shoulder) return;
+          if (play.disabled) { wantPlay = true; return; }
+          wantPlay = false;
+          eatPad = true;
+          wasDown = true;
+          play.click();
+        };
         chosen = "hid";
         padSig = "";
         if (status) status.textContent = device.productName || "PS5 controller";
@@ -1235,9 +1263,40 @@
         });
       }
       addEventListener("gamepadconnected", () => { padSig = ""; });
+      function controllerDown(list) {
+        if (hid.device && (hid.hat !== 8 || hid.face !== 0 || hid.shoulder !== 0)) return true;
+        for (const pad of list) {
+          if (!pad) continue;
+          for (const button of pad.buttons) {
+            if (button && (button.pressed || button.value > 0.5)) return true;
+          }
+        }
+        return false;
+      }
       (function watchPads() {
+        requestAnimationFrame(watchPads);
         const list = [...(navigator.getGamepads?.() || [])].filter(Boolean);
         syncPads(list);
+        const down = controllerDown(list);
+        const play = playButton();
+        if (play) {
+          const dialog = document.querySelector("dialog[open]");
+          if (!dialog && down && !wasDown) wantPlay = true;
+          if (!dialog && wantPlay && !play.disabled) {
+            wantPlay = false;
+            eatPad = down;
+            play.click();
+          }
+          wasDown = down;
+          return;
+        }
+        /* The button that pressed Play stays out of the game until it is released. */
+        if (eatPad && down) {
+          wasDown = true;
+          return;
+        }
+        eatPad = false;
+        wasDown = down;
         const pad = chosen === "hid" ? null : list.find(p => p.index === chosen);
         let any = false;
         for (const b of buttons) {
@@ -1248,7 +1307,6 @@
           if (down) { hold(b, "pad"); any = true; }
           else free(b, "pad");
         }
-        requestAnimationFrame(watchPads);
       })();
       for (const b of buttons) {
         if (!b.el) continue;
@@ -1539,6 +1597,8 @@
       wirePad(buttons);
       boot(game);
       document.getElementById("play").addEventListener("click", () => {
+        const play = document.getElementById("play");
+        if (!play || play.hidden || play.disabled) return;
         if (game.system !== "snes") cardStatus("Memory card connecting");
         const AC = window.AudioContext || window.webkitAudioContext;
         if (AC) {

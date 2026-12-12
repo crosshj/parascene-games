@@ -166,6 +166,32 @@
 .define btl_keep $7F0233
 .define btl_arg $7F0234
 .define btl_snap $7F0240
+; Active Time Battle. Gauges are 16-bit, full at $FFFF. The queue holds enemy
+; actions until the current swing is done. Pace 0 keeps time during commands
+; (Active). Pace 1 is reserved for Wait. Meet 0 is a normal open, 1 preemptive,
+; 2 an ambush.
+.define btl_atb $7F04D0
+.define btl_qwho $7F04DA
+.define btl_qact $7F04E2
+.define btl_qarg $7F04EA
+.define btl_qtgt $7F04F2
+.define btl_qhead $7F04FA
+.define btl_qtail $7F04FB
+.define btl_rng $7F04FC
+.define btl_pace $7F04FD
+.define btl_meet $7F04FE
+.define btl_busy $7F04FF
+.define btl_eq $7F0500
+; 0 charging, 1 ready for a command, 2 committed in the queue, 3 executing.
+.define btl_phase $7F0501
+.define btl_victim $7F0506
+; Death stipple. Counts down like a closing sign. btl_ash names the copy to upload.
+.define btl_melt $7F0507
+.define btl_ash $7F0508
+; Frames left in the victory fanfare. The result stays up until this hits 0.
+.define btl_fan $7F0509
+; Three rows of the result banner, 32 map words each.
+.define btl_banner $7F0520
 .define btl_kinds $7F0260
 .define btl_args $7F0268
 .define btl_note $7F0270
@@ -1586,6 +1612,8 @@ BattleSwirl:
 	stz battle_time
 	jsr BuildBattleScreen
 	.accu 8
+	; The alert's notes end around frame 45. This switch is frame 72, so the
+	; stab finishes and the battle song takes the place of its closing rest.
 	lda #SONG_BATTLE
 	jsr PlaySong
 	.accu 8
@@ -1679,6 +1707,12 @@ PlaySong:
 	pla
 	plp
 	rts
+
+; Battle commands live in another bank. A jsr from there would land in this
+; bank's data instead of PlaySong.
+PlaySongFar:
+	jsr PlaySong
+	rtl
 
 ; Eight tries, clockwise-ish, each far enough to see but still on the screen.
 FleeOff:
@@ -1995,6 +2029,65 @@ UploadBattlePic:
 	sta $2115
 	lda #$01
 	sta $420b
+	; Yellow name letters sit on the sign-fade tiles battle does not draw.
+	rep #$20
+	.accu 16
+	lda #YellowChrEnd-YellowChr
+	sta $4305
+	lda #YellowChr
+	sta $4302
+	lda #YELLOW_VRAM
+	sta $2116
+	sep #$20
+	.accu 8
+	lda #:YellowChr
+	sta $4304
+	lda #$01
+	sta $420b
+	; Gauge tiles follow the yellow letters, still inside the fade copies.
+	rep #$20
+	.accu 16
+	lda #GaugeChrEnd-GaugeChr
+	sta $4305
+	lda #GaugeChr
+	sta $4302
+	lda #GAUGE_VRAM
+	sta $2116
+	sep #$20
+	.accu 8
+	lda #:GaugeChr
+	sta $4304
+	lda #$01
+	sta $420b
+	; Lyra, Theron, and Mira. Six strips: the top of three west poses, then
+	; the bottom, for each companion. These tiles sit in the sign-fade copies
+	; battle does not draw. Kael's walker tiles are left alone.
+	rep #$10
+	.index 16
+	ldx #$0000
+PartyStrip:
+	rep #$20
+	.accu 16
+	lda #192
+	sta $4305
+	lda.l PartyDst,x
+	sta $2116
+	lda.l PartyOff,x
+	clc
+	adc #PartyChr
+	sta $4302
+	sep #$20
+	.accu 8
+	lda #:PartyChr
+	sta $4304
+	lda #$01
+	sta $420b
+	inx
+	inx
+	cpx #12
+	bne PartyStrip
+	sep #$10
+	.index 8
 	; Eight blue palettes, one per menu row, at colors 0-127. The picture
 	; owns colors 128-191, so it can keep its 63 colors.
 	rep #$20
@@ -2031,6 +2124,21 @@ UploadBattlePic:
 	sta $4300
 	lda #$22
 	sta $4301
+	lda #$01
+	sta $420b
+	; OBJ palette 5. The three companions share it. Color 0 stays clear.
+	lda #$d0
+	sta $2121
+	rep #$20
+	.accu 16
+	lda #PartyPalEnd-PartyPal
+	sta $4305
+	lda #PartyPal
+	sta $4302
+	sep #$20
+	.accu 8
+	lda #:PartyPal
+	sta $4304
 	lda #$01
 	sta $420b
 	lda #$80

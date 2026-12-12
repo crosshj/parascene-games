@@ -20,6 +20,14 @@ OVER = Path(__file__).resolve().parents[1] / "assets" / "punyworld-overworld-til
 DUN = Path(__file__).resolve().parents[1] / "assets" / "PUNY_DUNGEON_v1" / "punyworld-dungeon-tileset.png"
 ACTOR = Path(__file__).resolve().parents[1] / "assets" / "Puny-Characters" / "Human-Worker-Cyan.png"
 PEON = Path(__file__).resolve().parents[1] / "assets" / "Puny-Characters" / "Orc-Peon-Red.png"
+# Kael keeps the walker. The others follow the prototype:
+# Lyra the swordswoman, Theron the sylvan archer, Mira the water healer.
+PARTY = (
+    Path(__file__).resolve().parents[1] / "assets" / "Puny-Characters" / "Warrior-Blue.png",
+    Path(__file__).resolve().parents[1] / "assets" / "Puny-Characters" / "Archer-Green.png",
+    Path(__file__).resolve().parents[1] / "assets" / "Puny-Characters" / "Mage-Cyan.png",
+)
+PARTY_NAMES = ("LYRA", "THERON", "MIRA")
 # South stand and its blink are the field idle. The east stand faces the
 # party in battle. Columns 4 and 7 of that row are the swing's windup and hit.
 PEON_CELLS = ((1, 0), (22, 0), (1, 2), (4, 2), (7, 2))
@@ -1596,6 +1604,75 @@ def ground_of(key, solid):
     return 0
 
 
+def enemy_fade_chr(peon_chr):
+    """Four Bayer dissolves of the east stand, then an empty sprite.
+
+    The stand is peon frame 2. Its 16x16 name uses tiles 4 and 5 on the top
+    row and tiles 20 and 21 on the bottom row. Each step is those two pairs,
+    punched with the same thresholds as a closing sign.
+    """
+    ids = (4, 5, 20, 21)
+    tiles = [peon_chr[i * 32:(i + 1) * 32] for i in ids]
+    blob = bytearray()
+    for threshold in (4, 8, 12, 15):
+        punched = [_punch_tile(tile, threshold) for tile in tiles]
+        blob += b"".join(punched[:2] + punched[2:])
+    blob += bytes(128)
+    return bytes(blob)
+
+
+def _punch_tile(tile, threshold):
+    out = bytearray(tile)
+    bayer = pack_window.BAYER
+    for y in range(8):
+        for x in range(8):
+            if bayer[y & 3][x & 3] < threshold:
+                bit = ~(0x80 >> x) & 0xFF
+                for plane in range(4):
+                    index = (y * 2 if plane < 2 else 16 + y * 2) + (plane & 1)
+                    out[index] &= bit
+    return bytes(out)
+
+
+def party_asm(out):
+    """Tile numbers and the shared palette for Lyra, Theron, and Mira.
+
+    Each companion's stand is the base tile. Windup and strike sit two and
+    four names later. Tiles at or above 256 keep their low byte in the OAM
+    name and set attribute bit 0. Attribute $3A is OBJ palette 5, priority 3.
+    """
+    lines = [
+        "",
+        "; Companion battle sprites. Kael stays on the walker.",
+        "; Lyra: Warrior-Blue. Theron: Archer-Green. Mira: Mage-Cyan.",
+    ]
+    for index, name in enumerate(PARTY_NAMES):
+        base = pack_field_assets.PARTY_BASES[index]
+        attr = 0x3A | (1 if base >= 256 else 0)
+        lines.append(f".define {name}_ATTR ${attr:02X}")
+        lines.append(f".define {name}_STAND {base & 0xFF}")
+        lines.append(f".define {name}_WIND {(base + 2) & 0xFF}")
+        lines.append(f".define {name}_HIT {(base + 4) & 0xFF}")
+    lines.append("PartyChr:")
+    lines.append(f'\t.incbin "{(out / "party.chr").resolve().as_posix()}"')
+    lines.append("PartyChrEnd:")
+    lines.append("PartyPal:")
+    lines.append(f'\t.incbin "{(out / "party.pal").resolve().as_posix()}"')
+    lines.append("PartyPalEnd:")
+    lines.append("PartyDst:")
+    destinations = []
+    offsets = []
+    for index, base in enumerate(pack_field_assets.PARTY_BASES):
+        destinations.append(0x6000 + base * 16)
+        destinations.append(0x6000 + (base + 16) * 16)
+        offsets.append(index * 384)
+        offsets.append(index * 384 + 192)
+    lines.append("\t.dw " + ", ".join(f"${word:04X}" for word in destinations))
+    lines.append("PartyOff:")
+    lines.append("\t.dw " + ", ".join(str(word) for word in offsets))
+    return "\n".join(lines) + "\n"
+
+
 def bake(out):
     out.mkdir(parents=True, exist_ok=True)
     sheets = load_sheets()
@@ -1769,6 +1846,7 @@ def bake(out):
     # West windup and strike, indexed for the walker palette. They occupy the
     # two free frames after the peon's own poses. Battle draws them on palette 7.
     peon_chr = pack_field_assets.stamp_frames(peon_chr, ACTOR, ((4, 6), (7, 6)), actor_colors, 5)
+    (out / "enemy-fade.chr").write_bytes(enemy_fade_chr(peon_chr))
     font_chr, glyph_table = build_font()
     digit_chr = build_digits(glyph_table)
     # The walker owns tiles 0-31 and the glyphs own 32-63. The peon is the next
@@ -1785,7 +1863,10 @@ def bake(out):
     (out / "story.pal").write_bytes(b"".join(pal_blobs))
     (out / "story-actor.chr").write_bytes(actor_chr)
     (out / "window.pal").write_bytes(window_pal)
-    (out / "window.inc").write_text(window_asm)
+    party_chr, party_pal = pack_field_assets.bake_party(PARTY)
+    (out / "party.chr").write_bytes(party_chr)
+    (out / "party.pal").write_bytes(party_pal)
+    (out / "window.inc").write_text(window_asm + party_asm(out))
     pack_window.preview(out / "window-preview.png", window_tiles, gold_rows, blue_rows)
     # OBJ palette 6, then the walker at palette 7. The story BG stops at color
     # 154, so $E0-$EF is empty until this upload.
@@ -1886,6 +1967,9 @@ def bake(out):
     lines.append(f".define FIELD_ANIM_FRAMES {len(water_frames)}")
     lines.append(f".define FIELD_ANIM_BYTES {anim_bytes}")
     lines.append(f".define FIELD_ANIM_VRAM ${vram:04X}")
+    lines.append("EnemyFade:")
+    lines.append(f'\t.incbin "{source("enemy-fade.chr")}"')
+    lines.append("EnemyFadeEnd:")
     lines.append(".ends")
     # The animation is too big for bank 4. Bank 3 is empty in the story ROM.
     lines.append("")

@@ -1,6 +1,6 @@
 # Battle menu
 
-The battle menu is a four-command window in the manner of Final Fantasy IV–VI. It covers the browser prototype’s fight actions: a basic attack, one personal skill, socketed spell gems, a paired Team Art, Kael’s Dragon Convergence, Defend, and Potion, Herb, and Ether. The party acts in party order, then the enemy acts.
+The battle menu is a four-command window in the manner of Final Fantasy IV–VI. It covers the browser prototype’s fight actions: a basic attack, one personal skill, socketed spell gems, a paired Team Art, Kael’s Dragon Convergence, Defend, and Potion, Herb, and Ether. Each combatant has an Active Time Battle gauge. It fills from that combatant's speed. A full party gauge opens the command window. A full enemy gauge queues an attack. There is no round order.
 
 `PLAN_battle.md` is the first fight. Finish its open boxes before the boxes in this file. This file is the menu those boxes grow into.
 
@@ -19,7 +19,7 @@ The battle menu is a four-command window in the manner of Final Fantasy IV–VI.
 
 Keep the two windows.
 
-The left window names the enemy and does not list HP. Both windows are 64 pixels tall. While a command is open, a second window of that same height is drawn with its left edge one tile in from the enemy window and its right edge one tile short of the enemy window's right border. Fight, Magic, Skill, and Item sit in it. The command window goes away for the swing and for the result, and the name shows again.
+The left window names the enemy and does not list HP. Both windows are 64 pixels tall. While a command is open, a second window of that same height is drawn with its left edge one tile in from the enemy window and its right edge one tile short of the enemy window's right border. Fight, Magic, Skill, and Item sit in it. The command window goes away while a target is being chosen, for the swing, and for the result, and the name shows again. The downward triangle sits on the enemy or ally being chosen. A killing blow clears the enemy's name. The sprite then dissolves with the same stipple as a closing sign, each step held a little longer. The reward opens in a window flush with the top edge of the battlefield. Its interior is a deep blue, and its rounder corners face down. The party panel stays.
 
 ```text
 Briarwolf
@@ -32,16 +32,16 @@ Briarwolf
  Item
 ```
 
-The right window is 18 tiles wide. Its first four rows are the party. Current HP and MP are enough. Maximums stay on the field status screen. The note stays on the last interior row.
+The right window is 18 tiles wide. Its first four rows are the party. Each row is the name, current HP, and a horizontal ATB gauge one tile to the right of the HP. MP stays in memory and on the field status screen. It is not drawn here. The gauge is a 40-pixel silver frame with chamfered ends and a hollow center. A partial gauge fills that center with a thin white strip. A full gauge turns the strip yellow and leaves the frame as it was. The character whose command is open has a yellow name. Other ready characters keep white names and yellow gauges. Confirming a command queues it, and the window and the arrow move to the next ready character without clearing anyone's gauge. The gauge clears when that action finishes. The enemy's gauge is not drawn. The note stays on the last interior row.
 
 ```text
-Kael      48  18
-Lyra      43  12
-Theron    35  28
-Mira      38  30
+Kael      48  [gauge]
+Lyra      43  [gauge]
+Theron    35  [gauge]
+Mira      38  [gauge]
 ```
 
-The party faces the enemy. The enemy faces the party. A downward triangle over a head marks whose turn it is. While a target is being chosen, that triangle moves onto the enemy or the chosen ally and bobs. The menu cursor only marks a command, a skill, a gem, or an item. Empty party slots stay blank.
+The party faces the enemy. The enemy faces the party. A downward triangle marks the character who can take a command. While nobody is ready the command window and the triangle are hidden. Left and Right move among ready characters. While a target is being chosen, that triangle moves onto the enemy or the chosen ally and bobs. The menu cursor only marks a command, a skill, a gem, or an item. Empty party slots stay blank.
 
 A submenu replaces the right window until B. Skill names, gem names, and item counts fit in 18 tiles. The command list stays popped over the enemy name, with the parent command marked.
 
@@ -106,7 +106,7 @@ L and R together run from a fight that allows it. The leave is the same as Quit 
 
 A field wipe is a loss. The party returns to the map with no reward, and the enemy is still there. A story battle can script a different continue later. The prototype’s retreat, which heals the party and deletes the fight, is not the rule.
 
-A win replaces the right window with the result: a crown amount, an experience amount, and one drop. A steps through it, then the field restore runs. The peon steps a short walk away and can be fought again. A level threshold gets its own page after the result. Winning does not raise the whole party by a level.
+A win opens a window across the top of the battlefield with the crown amount and the experience amount. The party panel stays. A dismisses it, then the field restore runs. The peon steps a short walk away and can be fought again. A level threshold gets its own page after the result. Winning does not raise the whole party by a level.
 
 A boss at half HP prints one message and applies its authored stat change, then the command window returns. A party-wide hit on a later round is data on that enemy. It resolves before the next command list, on the message line.
 
@@ -127,7 +127,7 @@ A box is done when it is true in the ROM. Do them in order. `PLAN_battle.md` is 
 ### Words on the windows
 
 - [ ] While a command is open, Fight, Magic, Skill, and Item pop over the enemy name. The cursor moves among them and wraps. The name returns, with no HP, when the swing or the result starts.
-- [x] The right window’s first rows show the party names with HP and MP from memory. The enemy’s HP is not listed.
+- [x] The right window’s first rows show the party names, HP, and an ATB gauge. MP is hidden. The enemy’s HP and gauge are not listed.
 - [x] Those letters are BG2 tiles through `MenuGlyph`. The actor sprites are unchanged.
 - [ ] B on the root list stays in the fight.
 
@@ -147,8 +147,7 @@ A box is done when it is true in the ROM. Do them in order. `PLAN_battle.md` is 
 
 ### The party’s turns
 
-- [ ] Up to four living actors act in party order. A fallen actor is skipped.
-- [ ] After the party, the enemy hits one living actor for its amount.
+- [x] Each living combatant fills an independent gauge from speed. Confirming a command queues it and moves the window to the next ready character. Queued actions run one at a time, and the gauge clears when that action finishes. The enemy uses the same queue. Gauges keep filling during commands and swings.
 - [ ] When every actor is at 0 HP, the loss restore runs. The peon is still there.
 
 ### Skills

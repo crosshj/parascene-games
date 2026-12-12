@@ -58,6 +58,8 @@ BattleVBlank:
 	beq VIn
 	jsr MaybePaint
 	.accu 8
+	jsr MeltDma
+	.accu 8
 	jsr BattleOam
 	.accu 8
 	lda #$0f
@@ -186,16 +188,24 @@ SwirlIndex:
 	plp
 	rts
 
-; One enemy on the left, four party members on the right. The same
-; walker stands in for each party member until they have their own sprites.
+; One enemy on the left, four party members on the right.
 ; The enemy uses the east stand, so it faces the party. Party tiles face west.
-; X, Y, tile, attribute. Feet stay above the menu at y=160.
+; Kael keeps the walker. Lyra, Theron, and Mira have their own west poses
+; on OBJ palette 5. X, Y, tile, attribute. Feet stay above the menu at y=160.
 BattleActors:
 	.db 48, 112, 68, $3c
 	.db 152, 88, 12, $3e
-	.db 168, 104, 12, $3e
-	.db 184, 120, 12, $3e
-	.db 200, 136, 12, $3e
+	.db 168, 104, LYRA_STAND, LYRA_ATTR
+	.db 184, 120, THERON_STAND, THERON_ATTR
+	.db 200, 136, MIRA_STAND, MIRA_ATTR
+
+; Strike tile, then windup tile, for Kael, Lyra, Theron, and Mira.
+; Kael's swing still lives in the peon block. The others use their own poses.
+PartySwing:
+	.db 76, 74
+	.db LYRA_HIT, LYRA_WIND
+	.db THERON_HIT, THERON_WIND
+	.db MIRA_HIT, MIRA_WIND
 
 ; Ground 0-4 all use picture 0, the forest, until the others are drawn.
 BattlePicFor:
@@ -229,6 +239,14 @@ BattleActor:
 	sta $005e
 	jsr PoseSwing
 	.accu 8
+	lda $005e
+	bne ActorDraw
+	lda.l btl_mode
+	cmp #MODE_RESULT
+	bne ActorDraw
+	lda #$f0
+	sta $005a
+ActorDraw:
 	lda $005b
 	sta $2104
 	lda $005a
@@ -242,6 +260,65 @@ BattleActor:
 	bcc BattleActor
 	jsr BattleMark
 	.accu 8
+	jmp BattlePad
+; Upload one stipple of the east stand, then the rows beneath it. btl_ash is
+; 1-4 for the four sign dissolves and 5 for the empty copy.
+MeltDma:
+	php
+	sep #$20
+	.accu 8
+	lda.l btl_ash
+	beq MeltDmaOut
+	dec a
+	rep #$20
+	.accu 16
+	and #$00ff
+	asl a
+	asl a
+	asl a
+	asl a
+	asl a
+	asl a
+	asl a
+	clc
+	adc #EnemyFade
+	sta $4302
+	lda #$6440
+	sta $2116
+	lda #64
+	sta $4305
+	sep #$20
+	.accu 8
+	lda #:EnemyFade
+	sta $4304
+	lda #$01
+	sta $4300
+	lda #$18
+	sta $4301
+	lda #$80
+	sta $2115
+	lda #$01
+	sta $420b
+	rep #$20
+	.accu 16
+	lda $4302
+	clc
+	adc #64
+	sta $4302
+	lda #$6540
+	sta $2116
+	lda #64
+	sta $4305
+	sep #$20
+	.accu 8
+	lda #$01
+	sta $420b
+	lda #$00
+	sta.l btl_ash
+MeltDmaOut:
+	plp
+	rts
+
 BattlePad:
 	lda oam_n
 	cmp #128
@@ -294,6 +371,14 @@ BattleMark:
 	.index 8
 	lda.l btl_mode
 	cmp #MODE_RESULT
+	bne MarkIdle
+	jmp MarkHide
+MarkIdle:
+	cmp #MODE_IDLE
+	bne MarkMelt
+	jmp MarkHide
+MarkMelt:
+	cmp #MODE_MELT
 	bne MarkLive
 	jmp MarkHide
 MarkLive:
@@ -567,24 +652,33 @@ FrameAddr:
 PoseSwing:
 	.accu 8
 	.index 16
-	lda.l btl_mode
-	cmp #MODE_HOLD
-	bne PoseOut
-	lda.l btl_next
-	cmp #NEXT_AFTER
-	beq PoseFoe
+	lda.l btl_busy
+	cmp #$ff
+	beq PoseOut
+	cmp #$04
+	bcs PoseFoe
 	lda.l btl_pend
 	cmp #ACT_FIGHT
 	bne PoseOut
-	lda.l btl_actor
+	lda.l btl_busy
 	inc a
 	cmp $005e
 	bne PosePartyHit
 	stz $0058
-	lda #76
+	phx
+	rep #$20
+	.accu 16
+	lda.l btl_busy
+	and #$0003
+	asl a
+	tax
+	sep #$20
+	.accu 8
+	lda.l PartySwing,x
 	sta $0056
-	lda #74
+	lda.l PartySwing+1,x
 	sta $0057
+	plx
 	jsr PoseForward
 	.accu 8
 	bra PoseOut
@@ -607,7 +701,7 @@ PoseFoe:
 	.accu 8
 	bra PoseOut
 PoseFoeHit:
-	lda.l btl_actor
+	lda.l btl_victim
 	inc a
 	cmp $005e
 	bne PoseOut
@@ -661,7 +755,11 @@ PoseFlash:
 	bcc PoseOut
 	cmp #20
 	bcs PoseOut
-	lda #$38
+	; Palette 4 is the white flash. Keep the tile's high bit so a companion
+	; whose name is past 255 still flashes the pose on screen.
+	lda $005d
+	and #$01
+	ora #$38
 	sta $005d
 	rts
 

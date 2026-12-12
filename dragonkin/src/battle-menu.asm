@@ -14,6 +14,8 @@
 .define MODE_ALLY 5
 .define MODE_HOLD 6
 .define MODE_RESULT 7
+.define MODE_IDLE 8
+.define MODE_MELT 9
 .define ACT_FIGHT 1
 .define ACT_SKILL 2
 .define ACT_DEFEND 3
@@ -58,6 +60,9 @@ SkillMp:
 	.db 0, 0, 4, 5
 SkillKind:
 	.db 0, 0, 1, 2
+; Higher speed fills the gauge sooner. The enemy is last and is not shown.
+SpdTab:
+	.db 30, 34, 26, 28, 22
 GemWho:
 	.db 0, 2, 3
 CmdWords:
@@ -164,8 +169,25 @@ BootClr:
 	sta.l btl_enemy
 	lda #1
 	sta.l btl_canrun
+	lda #$ff
+	sta.l btl_busy
 	lda #$00
-	sta.l btl_actor
+	sta.l btl_qhead
+	sta.l btl_qtail
+	sta.l btl_eq
+	sta.l btl_pace
+	sta.l btl_melt
+	sta.l btl_ash
+	lda.l btl_meet
+	cmp #3
+	bcc BootMeet
+	lda #$00
+	sta.l btl_meet
+BootMeet:
+	jsr AtbSeed
+	.accu 8
+	jsr AtbFocus
+	.accu 8
 	jsr ClearNote
 	.accu 8
 	jsr Compose
@@ -232,16 +254,1137 @@ RestoreLoop:
 	bne RestoreLoop
 	rts
 
+; Pace 0 is Active: gauges advance during commands and swings. Pace 1 is Wait:
+; gauges hold while a command menu is open. The two policies share AtbTick.
+AtbTick:
+	.accu 8
+	.index 8
+	lda.l btl_mode
+	cmp #MODE_RESULT
+	beq TickOut
+	cmp #MODE_MELT
+	beq TickOut
+	lda.l btl_pace
+	beq TickRun
+	lda.l btl_mode
+	cmp #MODE_HOLD
+	beq TickRun
+	cmp #MODE_IDLE
+	beq TickRun
+	rts
+TickRun:
+	ldx #$00
+TickParty:
+	phx
+	jsr ActorAlive
+	.accu 8
+	bcc TickSkip
+	jsr AtbGain
+	.accu 8
+TickSkip:
+	plx
+	inx
+	cpx #$04
+	bne TickParty
+	lda.l btl_enemy
+	beq TickOut
+	ldx #$04
+	jsr AtbGain
+	.accu 8
+TickOut:
+	rts
+
+AtbGain:
+	.accu 8
+	.index 8
+	phx
+	txa
+	asl a
+	sta $0096
+	tax
+	rep #$20
+	.accu 16
+	lda.l btl_atb,x
+	cmp #$ffff
+	bne GainAdd
+	sep #$20
+	.accu 8
+	plx
+	rts
+GainAdd:
+	sta $0098
+	sep #$20
+	.accu 8
+	plx
+	phx
+	lda.l SpdTab,x
+	rep #$20
+	.accu 16
+	and #$00ff
+	asl a
+	asl a
+	asl a
+	clc
+	adc $0098
+	bcc GainFit
+	lda #$ffff
+GainFit:
+	ldx $0096
+	sta.l btl_atb,x
+	cmp #$ffff
+	sep #$20
+	.accu 8
+	plx
+	bcc GainOut
+	jmp AtbReady
+GainOut:
+	rts
+
+AtbReady:
+	.accu 8
+	.index 8
+	cpx #$04
+	bcs ReadyFoe
+	lda #1
+	sta.l btl_phase,x
+	lda.l btl_mode
+	cmp #MODE_IDLE
+	bne ReadyOut
+	jmp HandOff
+ReadyFoe:
+	lda.l btl_phase,x
+	bne ReadyOut
+	jsr QueueFoe
+	.accu 8
+ReadyOut:
+	rts
+
+; Move the command window onto the next ready party member.
+HandOff:
+AtbFocus:
+	.accu 8
+	.index 8
+	jsr PartyUp
+	.accu 8
+	bcs FocusWipe
+	jsr FindReady
+	.accu 8
+	bcc FocusIdle
+	sta.l btl_actor
+	lda #$00
+	sta.l btl_cmd
+	lda #MODE_ROOT
+	sta.l btl_mode
+	rts
+FocusIdle:
+	lda #MODE_IDLE
+	sta.l btl_mode
+	rts
+FocusWipe:
+	lda #OUT_LOSS
+	sta.l btl_outcome
+	NoteMsg MsgFalls
+	lda #MODE_RESULT
+	sta.l btl_mode
+	lda #180
+	sta.l btl_hold
+	rts
+
+AtbClear:
+	.accu 8
+	.index 8
+	lda.l btl_busy
+	cmp #$ff
+	beq ClearOut
+	cmp #$05
+	bcs ClearOut
+	cmp #$04
+	bne ClearGauge
+	lda #$00
+	sta.l btl_eq
+ClearGauge:
+	lda.l btl_busy
+	asl a
+	tax
+	rep #$20
+	.accu 16
+	lda #$0000
+	sta.l btl_atb,x
+	sep #$20
+	.accu 8
+	lda #$ff
+	sta.l btl_busy
+ClearOut:
+	rts
+
+AtbPump:
+	.accu 8
+	.index 8
+	lda.l btl_mode
+	cmp #MODE_RESULT
+	beq PumpOut
+	cmp #MODE_MELT
+	beq PumpOut
+	lda.l btl_busy
+	cmp #$ff
+	beq PumpTake
+	lda.l btl_hold
+	beq PumpDone
+	dec a
+	sta.l btl_hold
+	rts
+PumpDone:
+	jsr FinishExec
+	.accu 8
+	lda.l btl_mode
+	cmp #MODE_RESULT
+	beq PumpOut
+	cmp #MODE_MELT
+	beq PumpOut
+PumpTake:
+	lda.l btl_qhead
+	cmp.l btl_qtail
+	beq PumpOut
+	jsr Dequeue
+	.accu 8
+PumpOut:
+	rts
+
+; The swing owns the battlefield. The command window stays where HandOff put it.
+FinishExec:
+	.accu 8
+	.index 8
+	lda.l btl_busy
+	cmp #$04
+	bne FinGauge
+	lda #$00
+	sta.l btl_eq
+FinGauge:
+	lda.l btl_busy
+	asl a
+	tax
+	rep #$20
+	.accu 16
+	lda #$0000
+	sta.l btl_atb,x
+	sep #$20
+	.accu 8
+	lda.l btl_busy
+	tax
+	lda #$00
+	sta.l btl_phase,x
+	lda #$ff
+	sta.l btl_busy
+	lda.l btl_next
+	cmp #NEXT_WIN
+	bne FinLive
+	lda #MODE_MELT
+	sta.l btl_mode
+	lda #17
+	sta.l btl_melt
+	rts
+FinLive:
+	jsr PartyUp
+	.accu 8
+	bcc FinOut
+	jmp FocusWipe
+FinOut:
+	rts
+
+Dequeue:
+	.accu 8
+	.index 8
+	lda.l btl_qtail
+	tax
+	lda.l btl_qwho,x
+	sta.l btl_busy
+	lda.l btl_qact,x
+	sta.l btl_pend
+	lda.l btl_qarg,x
+	sta.l btl_arg
+	lda.l btl_qtgt,x
+	sta.l btl_victim
+	txa
+	inc a
+	and #$07
+	sta.l btl_qtail
+	lda.l btl_busy
+	tax
+	lda #3
+	sta.l btl_phase,x
+	lda #40
+	sta.l btl_hold
+	lda.l btl_busy
+	cmp #$04
+	bne DeqParty
+	jmp ExecEnemy
+DeqParty:
+	lda.l btl_pend
+	cmp #ACT_FIGHT
+	bne DeqNotFight
+	jmp ExecFight
+DeqNotFight:
+	cmp #ACT_DEFEND
+	bne DeqNotDef
+	jmp ExecDefend
+DeqNotDef:
+	cmp #ACT_SKILL
+	bne DeqNotSkill
+	jmp ExecSkill
+DeqNotSkill:
+	cmp #ACT_ITEM
+	bne DeqNotItem
+	jmp ExecItem
+DeqNotItem:
+	cmp #ACT_GEM
+	bne DeqNotGem
+	jmp ExecGem
+DeqNotGem:
+	cmp #ACT_DAWN
+	bne DeqNotDawn
+	jmp ExecDawn
+DeqNotDawn:
+	cmp #ACT_TIDE
+	bne DeqNotTide
+	jmp ExecTide
+DeqNotTide:
+	cmp #ACT_DRAGON
+	bne ExecPlain
+	jmp ExecWyrm
+ExecPlain:
+	lda #NEXT_ADV
+	sta.l btl_next
+	rts
+
+UseBusy:
+	.accu 8
+	lda.l btl_actor
+	sta $67
+	lda.l btl_busy
+	sta.l btl_actor
+	rts
+
+RestoreActor:
+	.accu 8
+	lda $67
+	sta.l btl_actor
+	rts
+
+ExecFight:
+	.accu 8
+	.index 8
+	jsr UseBusy
+	.accu 8
+	jsr FightDmg
+	.accu 8
+	jsr HurtEnemy
+	.accu 8
+	php
+	jsr ClearNote
+	.accu 8
+	plp
+	jsr RestoreActor
+	.accu 8
+	bcc ExecFightOk
+	jmp ExecMarkWin
+ExecFightOk:
+	lda #NEXT_ADV
+	sta.l btl_next
+	rts
+
+ExecDefend:
+	.accu 8
+	.index 8
+	lda.l btl_busy
+	tax
+	lda #$01
+ExecDefShift:
+	cpx #$00
+	beq ExecDefStore
+	asl a
+	dex
+	bra ExecDefShift
+ExecDefStore:
+	ora.l btl_guard
+	sta.l btl_guard
+	NoteMsg MsgDefNote
+	lda #NEXT_ADV
+	sta.l btl_next
+	rts
+
+ExecSkill:
+	.accu 8
+	.index 8
+	jsr UseBusy
+	.accu 8
+	lda.l btl_actor
+	tax
+	lda.l SkillMp,x
+	jsr SpendMp
+	.accu 8
+	lda.l SkillKind,x
+	cmp #2
+	beq ExecHeal
+	cmp #$00
+	bne ExecArcane
+	jsr FightDmg
+	.accu 8
+	clc
+	adc #6
+	bra ExecSkillHit
+ExecArcane:
+	lda #18
+ExecSkillHit:
+	jsr HurtEnemy
+	.accu 8
+	php
+	jsr NoteSkill
+	.accu 8
+	plp
+	jsr RestoreActor
+	.accu 8
+	bcc ExecSkillOk
+	jmp ExecMarkWin
+ExecSkillOk:
+	lda #NEXT_ADV
+	sta.l btl_next
+	rts
+
+ExecHeal:
+	jsr NoteSkill
+	.accu 8
+	jsr RestoreActor
+	.accu 8
+	lda.l btl_victim
+	tax
+	lda #24
+	jsr HealOne
+	.accu 8
+	lda #NEXT_ADV
+	sta.l btl_next
+	rts
+
+ExecItem:
+	.accu 8
+	.index 8
+	lda.l btl_arg
+	tax
+	lda.l btl_pot,x
+	beq ExecItemEnd
+	dec a
+	sta.l btl_pot,x
+	lda.l btl_arg
+	cmp #2
+	beq ExecEther
+	lda #25
+	cpx #$00
+	beq ExecPour
+	lda #12
+ExecPour:
+	pha
+	lda.l btl_victim
+	tax
+	pla
+	jsr HealOne
+	.accu 8
+	jsr NoteItem
+	.accu 8
+	bra ExecItemEnd
+ExecEther:
+	lda.l btl_victim
+	tax
+	lda.l btl_mp,x
+	clc
+	adc #12
+	cmp.l MaxMp,x
+	bcc ExecEtherSt
+	lda.l MaxMp,x
+ExecEtherSt:
+	sta.l btl_mp,x
+	jsr NoteItem
+	.accu 8
+ExecItemEnd:
+	lda #NEXT_ADV
+	sta.l btl_next
+	rts
+
+ExecGem:
+	.accu 8
+	jsr UseBusy
+	.accu 8
+	lda #4
+	jsr SpendMp
+	.accu 8
+	lda #15
+	jsr HurtEnemy
+	.accu 8
+	php
+	jsr NoteGem
+	.accu 8
+	plp
+	jsr RestoreActor
+	.accu 8
+	bcc ExecGemOk
+	jmp ExecMarkWin
+ExecGemOk:
+	lda #NEXT_ADV
+	sta.l btl_next
+	rts
+
+ExecDawn:
+	.accu 8
+	lda #$00
+	sta $009E
+	lda #$01
+	sta $009F
+	jsr SpendPair
+	.accu 8
+	bcc ExecDawnGo
+	lda #NEXT_ADV
+	sta.l btl_next
+	rts
+ExecDawnGo:
+	lda.l btl_team
+	ora #$01
+	sta.l btl_team
+	lda #36
+	jsr HurtEnemy
+	.accu 8
+	php
+	NoteMsg MsgDawn
+	plp
+	bcc ExecDawnLive
+	jmp ExecMarkWin
+ExecDawnLive:
+	lda #NEXT_ADV
+	sta.l btl_next
+	rts
+
+ExecTide:
+	.accu 8
+	.index 8
+	lda #$02
+	sta $009E
+	lda #$03
+	sta $009F
+	jsr SpendPair
+	.accu 8
+	bcc ExecTideGo
+	lda #NEXT_ADV
+	sta.l btl_next
+	rts
+ExecTideGo:
+	lda.l btl_team
+	ora #$02
+	sta.l btl_team
+	lda #30
+	jsr HurtEnemy
+	.accu 8
+	ldx #$00
+ExecTideHeal:
+	phx
+	jsr ActorAlive
+	.accu 8
+	plx
+	bcc ExecTideNext
+	lda #10
+	jsr HealOne
+	.accu 8
+ExecTideNext:
+	inx
+	cpx #$04
+	bne ExecTideHeal
+	NoteMsg MsgTide
+	lda.l btl_enemy
+	ora.l btl_enemy+1
+	bne ExecTideLive
+	jmp ExecMarkWin
+ExecTideLive:
+	lda #NEXT_ADV
+	sta.l btl_next
+	rts
+
+ExecWyrm:
+	.accu 8
+	lda #1
+	sta.l btl_dused
+	lda #26
+	jsr HurtEnemy
+	.accu 8
+	php
+	NoteMsg MsgWyrm
+	plp
+	bcc ExecWyrmLive
+	jmp ExecMarkWin
+ExecWyrmLive:
+	lda #NEXT_ADV
+	sta.l btl_next
+	rts
+
+ExecMarkWin:
+	lda #NEXT_WIN
+	sta.l btl_next
+	rts
+
+ExecEnemy:
+	.accu 8
+	.index 8
+	lda.l btl_actor
+	sta $67
+	lda.l btl_victim
+	sta.l btl_actor
+	jsr ApplyHit
+	.accu 8
+	lda $67
+	sta.l btl_actor
+	lda #$00
+	sta.l btl_guard
+	sta.l btl_brace
+	jsr ClearNote
+	.accu 8
+	lda #NEXT_AFTER
+	sta.l btl_next
+	rts
+
+; A confirmed command waits in the queue. The gauge stays full until the
+; action finishes, and the window moves to another ready character.
+CommitTurn:
+	.accu 8
+	.index 8
+	lda.l btl_pend
+	cmp #ACT_ITEM
+	beq CommitRow
+	cmp #ACT_SKILL
+	bne CommitFoe
+	lda.l btl_actor
+	tax
+	lda.l SkillKind,x
+	cmp #2
+	beq CommitRow
+CommitFoe:
+	lda #$00
+	bra CommitHave
+CommitRow:
+	lda.l btl_row
+CommitHave:
+	sta $66
+	lda.l btl_qhead
+	tax
+	lda.l btl_actor
+	sta.l btl_qwho,x
+	lda.l btl_pend
+	sta.l btl_qact,x
+	lda.l btl_arg
+	sta.l btl_qarg,x
+	lda $66
+	sta.l btl_qtgt,x
+	txa
+	inc a
+	and #$07
+	sta.l btl_qhead
+	lda.l btl_actor
+	tax
+	lda #2
+	sta.l btl_phase,x
+	jsr HandOff
+	.accu 8
+	jmp Compose
+
+OpenPhases:
+	.accu 8
+	.index 8
+	ldx #$00
+OpenOne:
+	phx
+	txa
+	asl a
+	tax
+	rep #$20
+	.accu 16
+	lda.l btl_atb,x
+	cmp #$ffff
+	sep #$20
+	.accu 8
+	plx
+	bcc OpenZero
+	cpx #$04
+	bcs OpenFoe
+	lda #1
+	sta.l btl_phase,x
+	bra OpenNext
+OpenFoe:
+	phx
+	jsr QueueFoe
+	.accu 8
+	plx
+	bra OpenNext
+OpenZero:
+	lda #$00
+	sta.l btl_phase,x
+OpenNext:
+	inx
+	cpx #$05
+	bne OpenOne
+	rts
+
+PhaseReady:
+	.accu 8
+	.index 8
+	lda.l btl_phase,x
+	cmp #1
+	beq PhaseYes
+	clc
+	rts
+PhaseYes:
+	sec
+	rts
+
+MpReady:
+	.accu 8
+	.index 8
+	sta $0098
+	lda.l btl_actor
+	tax
+	lda.l btl_mp,x
+	cmp $0098
+	rts
+
+PairOk:
+	.accu 8
+	.index 8
+	ldx $009E
+	lda.l btl_mp,x
+	cmp #4
+	bcc PairNo
+	ldx $009F
+	lda.l btl_mp,x
+	cmp #4
+	bcc PairNo
+	clc
+	rts
+PairNo:
+	sec
+	rts
+
+AtbSeed:
+	.accu 8
+	.index 8
+	lda frame
+	eor peon_wx
+	eor #$a5
+	bne SeedOk
+	lda #$3c
+SeedOk:
+	sta.l btl_rng
+	ldx #$00
+SeedOne:
+	phx
+	lda.l btl_meet
+	cmp #1
+	beq SeedPre
+	cmp #2
+	beq SeedAmb
+	jsr RngByte
+	.accu 8
+	and #$1f
+	sta $0098
+	plx
+	phx
+	lda.l SpdTab,x
+	sec
+	sbc #22
+	bcs SeedSpd
+	lda #$00
+SeedSpd:
+	clc
+	adc $0098
+	clc
+	adc #40
+	cmp #86
+	bcc SeedPct
+	lda #85
+	bra SeedPct
+SeedPre:
+	plx
+	phx
+	cpx #$04
+	bcs SeedLow
+	bra SeedFull
+SeedAmb:
+	plx
+	phx
+	cpx #$04
+	bcc SeedLow
+	bra SeedFull
+SeedLow:
+	jsr RngByte
+	.accu 8
+	and #$07
+	bra SeedPct
+SeedFull:
+	rep #$20
+	.accu 16
+	lda #$ffff
+	sta $009A
+	sep #$20
+	.accu 8
+	bra SeedStore
+SeedPct:
+	sta $0098
+	jsr PctGauge
+	.accu 8
+SeedStore:
+	plx
+	phx
+	txa
+	asl a
+	tax
+	rep #$20
+	.accu 16
+	lda $009A
+	sta.l btl_atb,x
+	sep #$20
+	.accu 8
+	plx
+	inx
+	cpx #$05
+	bne SeedOne
+	jmp OpenPhases
+
+RngByte:
+	.accu 8
+	lda.l btl_rng
+	asl a
+	bcc RngKeep
+	eor #$1d
+RngKeep:
+	sta.l btl_rng
+	rts
+
+PctGauge:
+	.accu 8
+	.index 8
+	rep #$20
+	.accu 16
+	lda $0098
+	and #$00ff
+	sta $009A
+	asl a
+	asl a
+	asl a
+	asl a
+	asl a
+	asl a
+	asl a
+	sta $009C
+	lda $009A
+	asl a
+	asl a
+	asl a
+	asl a
+	asl a
+	asl a
+	asl a
+	asl a
+	asl a
+	clc
+	adc $009C
+	sta $009C
+	lda $009A
+	asl a
+	asl a
+	asl a
+	asl a
+	sec
+	sbc $009A
+	clc
+	adc $009C
+	sta $009A
+	sep #$20
+	.accu 8
+	rts
+
+FindReady:
+	.accu 8
+	.index 8
+	ldx #$00
+FindLoop:
+	phx
+	jsr ActorAlive
+	.accu 8
+	bcc FindNext
+	jsr PhaseReady
+	.accu 8
+	bcs FindYes
+FindNext:
+	plx
+	inx
+	cpx #$04
+	bne FindLoop
+	clc
+	rts
+FindYes:
+	plx
+	txa
+	sec
+	rts
+
+GaugeFull:
+	.accu 8
+	.index 8
+	phx
+	txa
+	asl a
+	tax
+	rep #$20
+	.accu 16
+	lda.l btl_atb,x
+	cmp #$ffff
+	sep #$20
+	.accu 8
+	plx
+	rts
+
+PartyUp:
+	.accu 8
+	.index 8
+	ldx #$00
+PartyUpLoop:
+	phx
+	jsr ActorAlive
+	.accu 8
+	bcs PartyLives
+	plx
+	inx
+	cpx #$04
+	bne PartyUpLoop
+	sec
+	rts
+PartyLives:
+	plx
+	clc
+	rts
+
+CycleReady:
+	.accu 8
+	.index 8
+	sta $0096
+	lda.l btl_actor
+	sta $0097
+	ldy #$04
+CycleLoop:
+	lda.l btl_actor
+	clc
+	adc $0096
+	and #$03
+	sta.l btl_actor
+	tax
+	jsr ActorAlive
+	.accu 8
+	bcc CycleNext
+	jsr PhaseReady
+	.accu 8
+	bcc CycleNext
+	lda.l btl_actor
+	cmp $0097
+	beq CycleSame
+	lda #$00
+	sta.l btl_cmd
+	sec
+	rts
+CycleSame:
+	clc
+	rts
+CycleNext:
+	dey
+	bne CycleLoop
+	lda $0097
+	sta.l btl_actor
+	clc
+	rts
+
+QueueFoe:
+	.accu 8
+	.index 8
+	ldx #$00
+QueueSeek:
+	phx
+	jsr ActorAlive
+	.accu 8
+	plx
+	bcs QueueGot
+	inx
+	cpx #$04
+	bne QueueSeek
+	rts
+QueueGot:
+	stx $0096
+	lda.l btl_qhead
+	tax
+	lda #$04
+	sta.l btl_qwho,x
+	lda #ACT_FIGHT
+	sta.l btl_qact,x
+	lda #$00
+	sta.l btl_qarg,x
+	lda $0096
+	sta.l btl_qtgt,x
+	txa
+	inc a
+	and #$07
+	sta.l btl_qhead
+	lda #$01
+	sta.l btl_eq
+	ldx #$04
+	lda #2
+	sta.l btl_phase,x
+	rts
+
+; Five tiles, 40 pixels, one column clear of the HP. Codes 1-23 are the white
+; strip. Codes 24-26 are the same frame with a yellow strip.
+DrawGauge:
+	.accu 8
+	.index 8
+	phx
+	txa
+	asl a
+	tax
+	rep #$20
+	.accu 16
+	lda.l btl_atb,x
+	sta $0098
+	sep #$20
+	.accu 8
+	lda $0098
+	and $0099
+	cmp #$ff
+	beq GaugeGold
+	rep #$20
+	.accu 16
+	lda $0098
+	xba
+	and #$00ff
+	sta $009A
+	asl a
+	asl a
+	sta $009C
+	asl a
+	asl a
+	asl a
+	clc
+	adc $009C
+	xba
+	and #$00ff
+	sta $009A
+	sep #$20
+	.accu 8
+	rep #$10
+	.index 16
+	ldx #$0000
+	sep #$10
+	.index 8
+	ldx #$00
+GaugeCell:
+	lda $009A
+	sec
+	sbc.l GaugeWide,x
+	bcc GaugePart
+	sta $009A
+	lda.l GaugeWide,x
+	clc
+	adc.l GaugeBase,x
+	jsr GaugePut
+	.accu 8
+	bra GaugeStep
+GaugePart:
+	lda $009A
+	clc
+	adc.l GaugeBase,x
+	jsr GaugePut
+	.accu 8
+	stz $009A
+GaugeStep:
+	inx
+	cpx #5
+	bne GaugeCell
+	plx
+	rts
+GaugeGold:
+	rep #$10
+	.index 16
+	ldx #$0000
+	sep #$10
+	.index 8
+	ldx #$00
+GaugeGoldLoop:
+	lda.l GaugeGoldCode,x
+	jsr GaugePut
+	.accu 8
+	inx
+	cpx #5
+	bne GaugeGoldLoop
+	plx
+	rts
+
+GaugePut:
+	.accu 8
+	.index 8
+	pha
+	txa
+	clc
+	adc #12
+	tay
+	pla
+	sta [line_c],y
+	rts
+
+GaugeWide:
+	.db 6, 8, 8, 8, 6
+GaugeBase:
+	.db 1, 8, 8, 8, 17
+GaugeGoldCode:
+	.db 24, 25, 25, 25, 26
+
+; Bit 7 selects the yellow letter. Only the character taking a command wears it.
+TintName:
+	.accu 8
+	.index 8
+	lda.l btl_actor
+	sta $66
+	cpx $66
+	bne TintOut
+	lda.l btl_mode
+	cmp #MODE_HOLD
+	bcs TintOut
+	ldy #$01
+TintLoop:
+	lda [line_c],y
+	ora #$80
+	sta [line_c],y
+	iny
+	cpy #$07
+	bne TintLoop
+TintOut:
+	rts
+
 BattleInput:
 	php
 	sep #$30
 	.accu 8
 	.index 8
+	jsr AtbTick
+	.accu 8
+	jsr AtbPump
+	.accu 8
 	lda.l btl_mode
 	cmp #MODE_HOLD
 	beq InHold
 	cmp #MODE_RESULT
 	beq InResult
+	cmp #MODE_MELT
+	beq InMelt
+	cmp #MODE_IDLE
+	beq InOut
 	jsr CanRun
 	.accu 8
 	bcc InMenu
@@ -301,17 +1444,55 @@ InResult:
 	jsr PressedB
 	.accu 8
 	bcs InLeave
-	lda.l btl_hold
-	beq InLeave
-	dec a
-	sta.l btl_hold
+	jsr ResultWait
+	.accu 8
+	bcc InLeave
 	bra InOut
 InLeave:
 	jsr LeaveFight
 	.accu 8
+	bra InOut
+InMelt:
+	jsr MeltStep
+	.accu 8
 InOut:
+	jsr Compose
+	.accu 8
 	plp
 	rtl
+
+; Carry set keeps the result up. A win waits out the fanfare. Anything else
+; uses the short hold. Carry clear leaves the fight.
+ResultWait:
+	.accu 8
+	lda.l btl_outcome
+	cmp #OUT_WIN
+	bne ResultHold
+	rep #$20
+	.accu 16
+	lda.l btl_fan
+	beq FanDone
+	dec a
+	sta.l btl_fan
+	sep #$20
+	.accu 8
+	sec
+	rts
+FanDone:
+	sep #$20
+	.accu 8
+	clc
+	rts
+ResultHold:
+	lda.l btl_hold
+	beq ResultEnd
+	dec a
+	sta.l btl_hold
+	sec
+	rts
+ResultEnd:
+	clc
+	rts
 
 ; Joypad matches the field walk. High byte: B, Y, Select, Start, Up, Down, Left, Right.
 ; Low byte: A, X, L, R. L+R is both shoulders newly pressed, and only when the fight allows it.
@@ -357,6 +1538,24 @@ PressBYes:
 DoRoot:
 	.accu 8
 	.index 8
+	lda edge+1
+	and #$02
+	beq RootRight
+	lda #$ff
+	jsr CycleReady
+	.accu 8
+	bcc RootUp
+	jmp Compose
+RootRight:
+	lda edge+1
+	and #$01
+	beq RootUp
+	lda #$01
+	jsr CycleReady
+	.accu 8
+	bcc RootUp
+	jmp Compose
+RootUp:
 	lda edge+1
 	and #$08
 	beq RootDown
@@ -653,22 +1852,9 @@ ListDone:
 
 ListDefend:
 	.accu 8
-	.index 8
-	lda.l btl_actor
-	tax
-	lda #$01
-DefShift:
-	cpx #$00
-	beq DefStore
-	asl a
-	dex
-	bra DefShift
-DefStore:
-	ora.l btl_guard
-	sta.l btl_guard
-	NoteMsg MsgDefNote
-	lda #NEXT_ADV
-	jmp BeginHold
+	lda #ACT_DEFEND
+	sta.l btl_pend
+	jmp CommitTurn
 
 ListSkill:
 	.accu 8
@@ -858,19 +2044,9 @@ ResNotWyrm:
 
 ResFight:
 	.accu 8
-	jsr FightDmg
-	.accu 8
-	jsr HurtEnemy
-	.accu 8
-	php
-	jsr ClearNote
-	.accu 8
-	plp
-	bcc +
-	jmp ResWin
-+
-	lda #NEXT_ADV
-	jmp BeginHold
+	lda #ACT_FIGHT
+	sta.l btl_pend
+	jmp CommitTurn
 
 ResSkill:
 	.accu 8
@@ -878,57 +2054,26 @@ ResSkill:
 	lda.l btl_actor
 	tax
 	lda.l SkillMp,x
-	jsr SpendMp
+	jsr MpReady
 	.accu 8
-	bcc ResSkillGo
+	bcs ResSkillGo
 	NoteMsg MsgNope
 	jmp Compose
 ResSkillGo:
-	lda.l btl_actor
-	tax
-	lda.l SkillKind,x
-	bne ResArcane
-	jsr FightDmg
-	.accu 8
-	clc
-	adc #6
-	bra ResSkillHit
-ResArcane:
-	lda #18
-ResSkillHit:
-	jsr HurtEnemy
-	.accu 8
-	php
-	jsr NoteSkill
-	.accu 8
-	plp
-	bcc +
-	jmp ResWin
-+
-	lda #NEXT_ADV
-	jmp BeginHold
+	lda #ACT_SKILL
+	sta.l btl_pend
+	jmp CommitTurn
 
 ResGem:
 	.accu 8
 	lda #4
-	jsr SpendMp
+	jsr MpReady
 	.accu 8
-	bcc ResGemGo
+	bcs ResGemGo
 	NoteMsg MsgNope
 	jmp Compose
 ResGemGo:
-	lda #15
-	jsr HurtEnemy
-	.accu 8
-	php
-	jsr NoteGem
-	.accu 8
-	plp
-	bcc +
-	jmp ResWin
-+
-	lda #NEXT_ADV
-	jmp BeginHold
+	jmp CommitTurn
 
 ResDawn:
 	.accu 8
@@ -936,89 +2081,37 @@ ResDawn:
 	sta $009E
 	lda #$01
 	sta $009F
-	jsr SpendPair
+	jsr PairOk
 	.accu 8
 	bcc ResDawnGo
 	NoteMsg MsgNope
 	jmp Compose
 ResDawnGo:
-	lda.l btl_team
-	ora #$01
-	sta.l btl_team
-	lda #36
-	jsr HurtEnemy
-	.accu 8
-	php
-	NoteMsg MsgDawn
-	plp
-	bcc +
-	jmp ResWin
-+
-	lda #NEXT_ADV
-	jmp BeginHold
+	lda #ACT_DAWN
+	sta.l btl_pend
+	jmp CommitTurn
 
 ResTide:
 	.accu 8
-	.index 8
 	lda #$02
 	sta $009E
 	lda #$03
 	sta $009F
-	jsr SpendPair
+	jsr PairOk
 	.accu 8
 	bcc ResTideGo
 	NoteMsg MsgNope
 	jmp Compose
 ResTideGo:
-	lda.l btl_team
-	ora #$02
-	sta.l btl_team
-	lda #30
-	jsr HurtEnemy
-	.accu 8
-	ldx #$00
-TideHeal:
-	phx
-	jsr ActorAlive
-	.accu 8
-	plx
-	bcc TideNext
-	lda #10
-	jsr HealOne
-	.accu 8
-TideNext:
-	inx
-	cpx #$04
-	bne TideHeal
-	NoteMsg MsgTide
-	lda.l btl_enemy
-	ora.l btl_enemy+1
-	bne +
-	jmp ResWin
-+
-	lda #NEXT_ADV
-	jmp BeginHold
+	lda #ACT_TIDE
+	sta.l btl_pend
+	jmp CommitTurn
 
 ResWyrm:
 	.accu 8
-	lda #1
-	sta.l btl_dused
-	lda #26
-	jsr HurtEnemy
-	.accu 8
-	php
-	NoteMsg MsgWyrm
-	plp
-	bcc +
-	jmp ResWin
-+
-	lda #NEXT_ADV
-	jmp BeginHold
-
-ResWin:
-	.accu 8
-	lda #NEXT_WIN
-	jmp BeginHold
+	lda #ACT_DRAGON
+	sta.l btl_pend
+	jmp CommitTurn
 
 ResolveAlly:
 	.accu 8
@@ -1036,9 +2129,9 @@ AllyLive:
 	lda.l btl_actor
 	tax
 	lda.l SkillMp,x
-	jsr SpendMp
+	jsr MpReady
 	.accu 8
-	bcc AllyHeal
+	bcs AllyHeal
 	NoteMsg MsgNope
 	jmp Compose
 AllyHeal:
@@ -1047,24 +2140,10 @@ AllyHeal:
 	jsr HpFull
 	.accu 8
 	bcc AllyHealGo
-	lda.l btl_actor
-	tax
-	lda.l SkillMp,x
-	clc
-	adc.l btl_mp,x
-	sta.l btl_mp,x
 	NoteMsg MsgFull
 	jmp Compose
 AllyHealGo:
-	lda.l btl_row
-	tax
-	lda #24
-	jsr HealOne
-	.accu 8
-	jsr NoteSkill
-	.accu 8
-	lda #NEXT_ADV
-	jmp BeginHold
+	jmp CommitTurn
 
 AllyItem:
 	.accu 8
@@ -1087,26 +2166,7 @@ AllyHave:
 	NoteMsg MsgFull
 	jmp Compose
 AllyDrink:
-	lda.l btl_arg
-	tax
-	lda.l btl_pot,x
-	dec a
-	sta.l btl_pot,x
-	lda #25
-	cpx #$00
-	beq AllyPour
-	lda #12
-AllyPour:
-	pha
-	lda.l btl_row
-	tax
-	pla
-	jsr HealOne
-	.accu 8
-	jsr NoteItem
-	.accu 8
-	lda #NEXT_ADV
-	jmp BeginHold
+	jmp CommitTurn
 AllyEther:
 	lda.l btl_row
 	tax
@@ -1116,27 +2176,50 @@ AllyEther:
 	NoteMsg MsgFull
 	jmp Compose
 EtherRoom:
-	lda.l btl_ether
-	dec a
-	sta.l btl_ether
-	lda.l btl_row
-	tax
-	lda.l btl_mp,x
-	clc
-	adc #12
-	cmp.l MaxMp,x
-	bcc EtherStore
-	lda.l MaxMp,x
-EtherStore:
-	sta.l btl_mp,x
-	jsr NoteItem
+	jmp CommitTurn
+
+; Same stipple as a closing sign, held longer so the sprite can be seen
+; thinning. Each of the four copies lasts four frames, then the reward.
+MeltStep:
 	.accu 8
-	lda #NEXT_ADV
-	jmp BeginHold
+	lda.l btl_melt
+	dec a
+	sta.l btl_melt
+	bne MeltShade
+	lda #5
+	sta.l btl_ash
+	jmp FinishWin
+MeltShade:
+	lda.l btl_melt
+	cmp #13
+	bcc MeltMid
+	lda #1
+	bra MeltStore
+MeltMid:
+	cmp #9
+	bcc MeltThin
+	lda #2
+	bra MeltStore
+MeltThin:
+	cmp #5
+	bcc MeltSparse
+	lda #3
+	bra MeltStore
+MeltSparse:
+	lda #4
+MeltStore:
+	sta.l btl_ash
+	rts
 
 BeginHold:
 	.accu 8
 	sta.l btl_next
+	lda.l btl_busy
+	cmp #$ff
+	bne HoldMode
+	lda.l btl_actor
+	sta.l btl_busy
+HoldMode:
 	lda #MODE_HOLD
 	sta.l btl_mode
 	lda #40
@@ -1156,12 +2239,12 @@ BeginRun:
 
 FinishMsg:
 	.accu 8
+	jsr AtbClear
+	.accu 8
 	lda.l btl_next
 	cmp #NEXT_WIN
 	beq FinishWin
-	cmp #NEXT_AFTER
-	beq FinishAfter
-	jsr Advance
+	jsr AtbFocus
 	.accu 8
 	rts
 FinishWin:
@@ -1169,8 +2252,17 @@ FinishWin:
 	sta.l btl_outcome
 	lda #MODE_RESULT
 	sta.l btl_mode
-	lda #180
-	sta.l btl_hold
+	rep #$20
+	.accu 16
+	; The fanfare is five seconds. The result screen runs about every other
+	; refresh, so 160 of these waits is that long.
+	lda #160
+	sta.l btl_fan
+	sep #$20
+	.accu 8
+	lda #SONG_FANFARE
+	jsl PlaySongFar
+	.accu 8
 	jmp Compose
 FinishAfter:
 	lda #$00
@@ -1248,6 +2340,8 @@ EnemyPhase:
 	sta.l btl_hold
 	jmp Compose
 EnemyHit:
+	lda #4
+	sta.l btl_busy
 	jsr ApplyHit
 	.accu 8
 	lda #$00
@@ -1710,6 +2804,14 @@ Compose:
 	beq ComposeFoe
 	cmp #MODE_RESULT
 	beq ComposeFoe
+	cmp #MODE_IDLE
+	beq ComposeFoe
+	cmp #MODE_MELT
+	beq ComposeFoe
+	cmp #MODE_ENEMY
+	beq ComposeFoe
+	cmp #MODE_ALLY
+	beq ComposeFoe
 	jsr DrawCmds
 	.accu 8
 	bra ComposeSide
@@ -1725,10 +2827,18 @@ ComposeSide:
 	cmp #MODE_MAGIC
 	beq ComposeList
 	cmp #MODE_RESULT
-	beq ComposeEnd
+	bne ComposeParty
+	jsr ClearNote
+	.accu 8
+ComposeParty:
 	jsr DrawParty
 	.accu 8
 	jsr DrawNoteLine
+	.accu 8
+	lda.l btl_mode
+	cmp #MODE_RESULT
+	bne ComposeDirty
+	jsr DrawBanner
 	.accu 8
 	bra ComposeDirty
 ComposeList:
@@ -1737,9 +2847,6 @@ ComposeList:
 	jsr DrawNoteLine
 	.accu 8
 	bra ComposeDirty
-ComposeEnd:
-	jsr DrawResult
-	.accu 8
 ComposeDirty:
 	jsr ExpandTiles
 	.accu 8
@@ -1818,6 +2925,9 @@ CmdText:
 DrawFoe:
 	.accu 8
 	.index 8
+	lda.l btl_enemy
+	ora.l btl_enemy+1
+	beq FoeDead
 	lda #$00
 	ldx #$00
 	jsr OpenLine
@@ -1837,6 +2947,8 @@ DrawFoe:
 	lda #9
 	sta $0097
 	jmp Blit
+FoeDead:
+	rts
 
 DrawParty:
 	.accu 8
@@ -1874,6 +2986,8 @@ PartyName:
 	jsr Blit
 	.accu 8
 	plx
+	jsr TintName
+	.accu 8
 	phx
 	txa
 	asl a
@@ -1884,13 +2998,8 @@ PartyName:
 	jsr Print3
 	.accu 8
 	plx
-	phx
-	lda #12
-	sta $0096
-	lda.l btl_mp,x
-	jsr Print3
+	jsr DrawGauge
 	.accu 8
-	plx
 	inx
 	cpx #$04
 	beq PartyDone
@@ -2157,13 +3266,35 @@ NoteLine:
 	bne NoteLine
 	rts
 
-DrawResult:
+; One line across the top of the battlefield. The party panel stays.
+DrawBanner:
 	.accu 8
+	.index 8
+	rep #$10
+	.index 16
+	ldx #$0000
+	sep #$10
+	.index 8
+	ldx #$00
+	lda #$20
+BannerPad:
+	sta.l btl_scratch,x
+	inx
+	cpx #30
+	bne BannerPad
+	rep #$20
+	.accu 16
+	lda #btl_scratch & $FFFF
+	sta line_c
+	sep #$20
+	.accu 8
+	lda #$7F
+	sta line_c+2
 	lda.l btl_outcome
 	cmp #OUT_WIN
-	beq DrawWin
+	beq BannerWin
 	cmp #OUT_RUN
-	beq DrawRun
+	beq BannerRun
 	rep #$20
 	.accu 16
 	lda #MsgFalls
@@ -2173,17 +3304,11 @@ DrawResult:
 	lda #:MsgFalls
 	sta src_c+2
 	lda #$00
-	ldx #$01
-	jsr OpenLine
-	.accu 8
-	jsr LoadStr
-	.accu 8
-	lda #$00
 	sta $0096
-	lda #16
-	sta $0097
-	jmp Blit
-DrawRun:
+	jsr BannerPut
+	.accu 8
+	jmp BannerPack
+BannerRun:
 	rep #$20
 	.accu 16
 	lda #MsgAway
@@ -2193,42 +3318,11 @@ DrawRun:
 	lda #:MsgAway
 	sta src_c+2
 	lda #$00
-	ldx #$01
-	jsr OpenLine
-	.accu 8
-	jsr LoadStr
-	.accu 8
-	lda #$00
 	sta $0096
-	lda #9
-	sta $0097
-	jmp Blit
-DrawWin:
+	jsr BannerPut
 	.accu 8
-	rep #$20
-	.accu 16
-	lda #MsgWin
-	sta src_c
-	sep #$20
-	.accu 8
-	lda #:MsgWin
-	sta src_c+2
-	lda #$00
-	ldx #$01
-	jsr OpenLine
-	.accu 8
-	jsr LoadStr
-	.accu 8
-	lda #$00
-	sta $0096
-	lda #16
-	sta $0097
-	jsr Blit
-	.accu 8
-	lda #1
-	ldx #$01
-	jsr OpenLine
-	.accu 8
+	jmp BannerPack
+BannerWin:
 	lda #$00
 	sta $0096
 	lda #45
@@ -2242,19 +3336,11 @@ DrawWin:
 	.accu 8
 	lda #:MsgCrowns
 	sta src_c+2
-	jsr LoadStr
-	.accu 8
 	lda #3
 	sta $0096
-	lda #7
-	sta $0097
-	jsr Blit
+	jsr BannerPut
 	.accu 8
-	lda #2
-	ldx #$01
-	jsr OpenLine
-	.accu 8
-	lda #$00
+	lda #12
 	sta $0096
 	lda #32
 	jsr Print3
@@ -2267,13 +3353,212 @@ DrawWin:
 	.accu 8
 	lda #:MsgXp
 	sta src_c+2
-	jsr LoadStr
-	.accu 8
-	lda #3
+	lda #15
 	sta $0096
-	lda #3
-	sta $0097
-	jmp Blit
+	jsr BannerPut
+	.accu 8
+BannerPack:
+	php
+	sep #$30
+	.accu 8
+	.index 8
+	ldy #$00
+PackRow:
+	phy
+	cpy #$01
+	beq PackMid
+	lda #$ac
+	bra PackAttr
+PackMid:
+	lda #$2c
+PackAttr:
+	sta $009F
+	ldx #$00
+PackCol:
+	phx
+	phy
+	jsr BannerTile
+	.accu 8
+	ply
+	plx
+	sta $008E
+	jsr BannerStore
+	.accu 8
+	inx
+	cpx #32
+	bne PackCol
+	ply
+	iny
+	cpy #3
+	bne PackRow
+	plp
+	rts
+
+; Copy src_c into the banner line at column $0096.
+BannerPut:
+	.accu 8
+	.index 8
+	ldy #$00
+BannerPutLoop:
+	lda [src_c],y
+	beq BannerPutDone
+	sta $66
+	tya
+	clc
+	adc $0096
+	tax
+	lda $66
+	sta.l btl_scratch,x
+	iny
+	bra BannerPutLoop
+BannerPutDone:
+	rts
+
+; Y is the row, X is the column. The middle row's interior is the line.
+BannerTile:
+	.accu 8
+	.index 8
+	cpy #$00
+	beq TileTop
+	cpy #$02
+	beq TileBot
+	cpx #$00
+	beq TileLeft
+	cpx #31
+	beq TileRight
+	dex
+	lda.l btl_scratch,x
+	tax
+	lda.l MenuGlyph,x
+	bne TileHave
+	lda #MENU_FILL
+TileHave:
+	rts
+; The top row is the squarer bottom edge, flipped so that edge faces up.
+; The bottom row is the rounder top edge, flipped so the curve faces down.
+TileTop:
+	cpx #$00
+	beq TileSquL
+	cpx #31
+	beq TileSquR
+	lda #MENU_B
+	rts
+TileSquL:
+	lda #MENU_BL
+	rts
+TileSquR:
+	lda #MENU_BR
+	rts
+TileBot:
+	cpx #$00
+	beq TileRoundL
+	cpx #31
+	beq TileRoundR
+	lda #MENU_T
+	rts
+TileRoundL:
+	lda #MENU_TL
+	rts
+TileRoundR:
+	lda #MENU_TR
+	rts
+TileLeft:
+	lda #MENU_L
+	rts
+TileRight:
+	lda #MENU_R
+	rts
+
+BannerStore:
+	.accu 8
+	.index 8
+	lda $009F
+	sta $008F
+	rep #$20
+	.accu 16
+	tya
+	and #$00ff
+	asl a
+	asl a
+	asl a
+	asl a
+	asl a
+	asl a
+	sta $0084
+	txa
+	and #$00ff
+	asl a
+	clc
+	adc $0084
+	clc
+	adc #btl_banner & $FFFF
+	sta $0087
+	sep #$20
+	.accu 8
+	lda #$7F
+	sta $0089
+	lda $008E
+	sta [$0087]
+	rep #$20
+	.accu 16
+	inc $0087
+	sep #$20
+	.accu 8
+	lda $008F
+	sta [$0087]
+	rts
+
+BannerDma:
+	php
+	sep #$30
+	.accu 8
+	.index 8
+	ldy #$00
+DmaBanRow:
+	phy
+	rep #$20
+	.accu 16
+	tya
+	and #$00ff
+	asl a
+	asl a
+	asl a
+	asl a
+	asl a
+	asl a
+	clc
+	adc #btl_banner & $FFFF
+	sta $4302
+	tya
+	and #$00ff
+	asl a
+	asl a
+	asl a
+	asl a
+	asl a
+	clc
+	adc #$5800
+	sta $2116
+	lda #64
+	sta $4305
+	sep #$20
+	.accu 8
+	lda #$7F
+	sta $4304
+	lda #$01
+	sta $4300
+	lda #$18
+	sta $4301
+	lda #$80
+	sta $2115
+	lda #$01
+	sta $420b
+	ply
+	iny
+	cpy #3
+	bne DmaBanRow
+	plp
+	rts
 
 ; A is the row. X is 0 for the command window and 1 for the party window.
 OpenLine:
@@ -2469,6 +3754,12 @@ DmaRow:
 	bne DmaRow
 	jsr PopFrame
 	.accu 8
+	lda.l btl_mode
+	cmp #MODE_RESULT
+	bne PaintClear
+	jsr BannerDma
+	.accu 8
+PaintClear:
 	lda #$00
 	sta.l btl_dirty
 	plp
@@ -2486,6 +3777,14 @@ PopFrame:
 	cmp #MODE_HOLD
 	beq PopShut
 	cmp #MODE_RESULT
+	beq PopShut
+	cmp #MODE_IDLE
+	beq PopShut
+	cmp #MODE_MELT
+	beq PopShut
+	cmp #MODE_ENEMY
+	beq PopShut
+	cmp #MODE_ALLY
 	beq PopShut
 	lda #20
 	sta $60
@@ -2785,11 +4084,37 @@ ExpStrip:
 ExpCell:
 	ldy $008C
 	lda [$0087],y
+	sta $66
 	and #$7F
+	cmp #1
+	bcc ExpLook
+	cmp #27
+	bcs ExpLook
+	dec a
+	clc
+	adc #GAUGE_LO
+	sta $008E
+	lda $009F
+	sta $008F
+	lda $008E
+	bra ExpTile
+ExpLook:
 	tax
-	lda.l MenuGlyph,x
-	bne ExpTile
+	lda $66
+	bpl ExpWhite
+	lda.l YellowGlyph,x
+	bne ExpAttr
 	lda #MENU_FILL
+	bra ExpAttr
+ExpWhite:
+	lda.l MenuGlyph,x
+	bne ExpAttr
+	lda #MENU_FILL
+ExpAttr:
+	sta $008E
+	lda $009F
+	sta $008F
+	lda $008E
 ExpTile:
 	pha
 	lda $008C
@@ -2798,7 +4123,7 @@ ExpTile:
 	pla
 	sta [$0084],y
 	iny
-	lda $009F
+	lda $008F
 	sta [$0084],y
 	inc $008C
 	lda $008C

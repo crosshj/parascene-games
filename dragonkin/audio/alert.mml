@@ -1,15 +1,21 @@
-#Title Battle alert
-#Tempo 144
-#ZenLen 192
-#MainVolume 100
+#Title Battle Alert
+#Tempo 156
+#ZenLen 176
+#MainVolume 80
 #EchoVolume 0
 
-@bell bell adsr 12 4 2 6
-@flute flute adsr 8 2 4 4
+; The driver will not tick faster than 156 BPM when a whole note is 192 ticks.
+; A 176-tick whole note at that clock is about 170 BPM, the nearest it can play to 168.
 
-; A short rising stab. It does not loop.
-A @bell v15 p0
-A o5 c16 e g >c e c <g e c8 r1
+@bell rasp adsr 12 4 2 4
+@flute grit adsr 12 3 4 3
+@drum thump adsr 15 5 0 4
 
-B @flute v13 p0
-B o4 r16 c e g >c4 r1
+A @bell v13 p64
+A o1 a16 >c16 e16 a16 g8 e8 r2
+
+B @flute v12 p64
+B o1 e16 r16 e16 r16 >f8 e8 r2
+
+C @drum v13 p64
+C o0 c8 r8 c16 c16 c8 r2

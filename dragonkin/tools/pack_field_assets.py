@@ -390,6 +390,90 @@ def stamp_frames(chr_data, source, cells, colors, start_frame):
     return bytes(data)
 
 
+# West stand, windup, and strike. The same columns the walker's battle swing uses.
+PARTY_CELLS = ((1, 6), (4, 6), (7, 6))
+# First 16-aligned OBJ slot after the gauge tiles. Each companion owns one
+# row-pair: three poses across, bottoms sixteen tiles later.
+PARTY_BASES = (224, 256, 288)
+
+
+def _planar_tile(indices):
+    planar = bytearray(32)
+    for y in range(8):
+        for x in range(8):
+            color = indices[y * 8 + x]
+            mask = 0x80 >> x
+            for plane in range(4):
+                if color & (1 << plane):
+                    planar[(y * 2 if plane < 2 else 16 + y * 2) + (plane & 1)] |= mask
+    return planar
+
+
+def bake_party(sheets, cells=PARTY_CELLS, bases=PARTY_BASES):
+    """Stand and swing for the three companions, on one shared OBJ palette.
+
+    Battle has one free sprite palette (OBJ palette 5). Lyra, Theron, and Mira
+    share it. Each pose is a 16x16 sprite, so the top pair of tiles and the
+    bottom pair live sixteen tile names apart. The blob is six strips of six
+    tiles: top then bottom, for each companion in order.
+    """
+    import pack_battle
+
+    if len(sheets) != len(bases):
+        raise ValueError("each companion needs a tile base")
+    crops = []
+    counts = {}
+    for source in sheets:
+        width, _height, pixels = pack_sprites.read_png(source)
+        sheet = []
+        for col, row in cells:
+            x0 = col * 32 + 8
+            y0 = row * 32 + 8
+            if x0 + 16 > width or y0 + 16 > len(pixels) // width:
+                raise ValueError(f"pose {(col, row)} is outside {source.name}")
+            crop = [pixels[(y0 + y) * width + x0 + x] for y in range(16) for x in range(16)]
+            sheet.append(crop)
+            for pixel in crop:
+                if pixel[3] < 128:
+                    continue
+                color = tuple(channel >> 3 for channel in pixel[:3])
+                counts[color] = counts.get(color, 0) + 1
+        crops.append(sheet)
+    colors = list(counts)
+    reps = pack_battle.median_cut(colors, [counts[color] for color in colors], 15)
+    if len(reps) > 15:
+        raise ValueError(f"companion palette needs {len(reps)} colors")
+
+    def nearest(rgb):
+        posted = tuple(channel >> 3 for channel in rgb)
+        best_index = 0
+        best_distance = 1 << 30
+        for index, rep in enumerate(reps):
+            distance = sum((posted[axis] - rep[axis]) ** 2 for axis in range(3))
+            if distance < best_distance:
+                best_distance = distance
+                best_index = index
+        return best_index + 1
+
+    strips = []
+    for sheet in crops:
+        top = bytearray()
+        bottom = bytearray()
+        for crop in sheet:
+            indices = [0 if pixel[3] < 128 else nearest(tuple(pixel[:3])) for pixel in crop]
+            for tile_y, tile_x, dest in ((0, 0, top), (0, 8, top), (8, 0, bottom), (8, 8, bottom)):
+                tile = [indices[(tile_y + y) * 16 + tile_x + x] for y in range(8) for x in range(8)]
+                dest.extend(_planar_tile(tile))
+        if len(top) != 192 or len(bottom) != 192:
+            raise ValueError("a companion strip is not three 16x16 poses")
+        strips.append(bytes(top))
+        strips.append(bytes(bottom))
+    palette = [(0, 0, 0)] + [(channel << 3 for channel in rep) for rep in reps]
+    palette.extend([(0, 0, 0)] * (16 - len(palette)))
+    pal_data = b"".join(struct.pack("<H", snes_color(color)) for color in palette[:16])
+    return b"".join(strips), pal_data
+
+
 def snes_word_index(tile_x, tile_y):
     return (
         (tile_y // 32) * 2048
