@@ -132,6 +132,47 @@
 ; The ground under the enemy when the fight starts. 0 forest, 1 path,
 ; 2 sand, 3 stone, 4 water. It lives past the six hold bytes.
 .define battle_bg $012a
+; 1 when the fight was won. Loss and run leave it clear so the peon stays.
+.define battle_end $012b
+; Party stats live in the high WRAM bank so a field reload does not clear them.
+; EnterStory clears btl_init, and the next fight fills HP, MP, and items.
+.define btl_hp $7F0200
+.define btl_mp $7F0208
+.define btl_pot $7F020C
+.define btl_herb $7F020D
+.define btl_ether $7F020E
+.define btl_gold $7F0210
+.define btl_xp $7F0212
+.define btl_init $7F0214
+.define btl_gone $7F0215
+.define btl_dragon $7F0216
+.define btl_mode $7F0220
+.define btl_cmd $7F0221
+.define btl_row $7F0222
+.define btl_actor $7F0223
+.define btl_hold $7F0224
+.define btl_next $7F0225
+.define btl_from $7F0226
+.define btl_pend $7F0227
+.define btl_n $7F0228
+.define btl_enemy $7F022A
+.define btl_guard $7F022C
+.define btl_brace $7F022D
+.define btl_team $7F022E
+.define btl_dused $7F022F
+.define btl_dirty $7F0230
+.define btl_outcome $7F0231
+.define btl_canrun $7F0232
+.define btl_keep $7F0233
+.define btl_arg $7F0234
+.define btl_snap $7F0240
+.define btl_kinds $7F0260
+.define btl_args $7F0268
+.define btl_note $7F0270
+.define btl_left $7F0290
+.define btl_right $7F02D0
+.define btl_scratch $7F0360
+.define btl_tiles $7F0380
 ; Scratch for the Mode 7 capture. It runs with NMI off, before the next joypad read.
 .define cap_n $0140
 .define cap_finex $0142
@@ -1395,6 +1436,8 @@ DrawPeon:
 	stz idle_time
 PeonTimed:
 	stz peon_xh
+	lda.l btl_gone
+	bne PeonHide
 	lda map_id
 	bne PeonHide
 	rep #$20
@@ -1461,6 +1504,8 @@ PeonHide:
 ; latch stays set until the two sprites separate again.
 BattleTouch:
 	.accu 8
+	lda.l btl_gone
+	bne TouchOut
 	lda map_id
 	bne TouchOut
 	rep #$20
@@ -1527,9 +1572,11 @@ BattleStep:
 	beq BattleFadeOut
 	cmp #7
 	beq FieldFadeIn
-	cmp #3
-	beq BattleWaitButton
-	jmp BattleMenu
+	cmp #4
+	bne BattleStepDone
+	jsl BattleInput
+	.accu 8
+	rts
 BattleSwirl:
 	lda battle_time
 	cmp #SWIRL_FRAMES
@@ -1547,7 +1594,7 @@ BattleFadeIn:
 	lda battle_time
 	cmp #16
 	bcc BattleStepDone
-	lda #3
+	lda #4
 	sta battle
 	stz battle_time
 	rts
@@ -1563,47 +1610,8 @@ FieldFadeIn:
 	stz battle
 BattleStepDone:
 	rts
-BattleWaitButton:
-	lda edge
-	ora edge+1
-	beq BattleStepDone
-	lda #4
-	sta battle
-	stz battle_pick
-	stz battle_time
-	rts
-BattleMenu:
-	lda edge+1
-	and #$0a
-	beq BattleMenuDown
-	stz battle_pick
-BattleMenuDown:
-	lda edge+1
-	and #$05
-	beq BattleMenuConfirm
-	lda #1
-	sta battle_pick
-BattleMenuConfirm:
-	lda edge
-	and #$90
-	bne BattleChoose
-	lda edge+1
-	and #$80
-	beq BattleStepDone
-BattleChoose:
-	lda battle_pick
-	beq BattleQuitGo
-	lda #3
-	sta battle
-	stz battle_time
-	rts
-BattleQuitGo:
-	lda #5
-	sta battle
-	stz battle_time
-	rts
 
-; Quit is the only way back to the field. The peon is placed a short walk away.
+; A win hides the peon. A loss or a run puts the peon a short walk away.
 BattleRestore:
 	sep #$30
 	.accu 8
@@ -1613,8 +1621,14 @@ BattleRestore:
 	stz battle_time
 	lda #1
 	sta battle_latch
+	lda battle_end
+	bne RestoreWon
 	jsr PlacePeonAway
 	.accu 8
+	bra BattleReload
+RestoreWon:
+	lda #1
+	sta.l btl_gone
 BattleReload:
 	sei
 	stz $4200
@@ -1876,6 +1890,10 @@ BuildBattleScreen:
 	jsr UploadBattlePic
 	.accu 8
 	jsl BattleWindows
+	.accu 8
+	jsl BattleBoot
+	.accu 8
+	jsl BattlePaint
 	.accu 8
 	lda #$00
 	sta $2100
@@ -2569,7 +2587,12 @@ EnterStory:
 	stz battle
 	stz battle_time
 	stz battle_latch
+	stz battle_end
 	stz battle_bg
+	lda #$00
+	sta.l btl_init
+	sta.l btl_gone
+	sta.l btl_dragon
 	rep #$20
 	.accu 16
 	lda #PEON_X

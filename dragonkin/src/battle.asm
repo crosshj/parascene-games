@@ -1,16 +1,4 @@
-; Battle transition and the placeholder screen. Included from the story bank.
-
-BattleAttack: .db "ATTACK", 0
-BattleMagic: .db "MAGIC", 0
-BattleItem: .db "ITEM", 0
-BattleDefend: .db "DEFEND", 0
-BattleName: .db "HERO", 0
-BattleHp: .db "HP 20", 0
-BattleMp: .db "MP 08", 0
-BattleAsk: .db "QUIT?", 0
-BattleQuitWord: .db "QUIT", 0
-BattleStay: .db "STAY", 0
-BattleMark: .db "-", 0
+; Battle transition and the command menu. Included from the story bank.
 
 ; One encounter swirl. Each row is M7A, M7B. M7C is -M7B and M7D is M7A.
 ; Scale swings in and out while a few degrees of rotation drift across it.
@@ -68,6 +56,8 @@ BattleVBlank:
 	beq VOut
 	cmp #6
 	beq VIn
+	jsr MaybePaint
+	.accu 8
 	jsr BattleOam
 	.accu 8
 	lda #$0f
@@ -81,6 +71,8 @@ VOut:
 	plp
 	rtl
 VIn:
+	jsr MaybePaint
+	.accu 8
 	jsr BattleOam
 	.accu 8
 	jsr FadeUp
@@ -259,11 +251,11 @@ BattleZero:
 	bne BattleZero
 	rts
 
-; Two empty windows across the whole bottom 64 pixels. The command list
-; is the left 12 columns. The party list is the other 20. They meet, so
-; nothing of the picture shows between them or at the sides. Letters come
-; later. BG2 sits in front of the picture. Each row has its own palette,
-; and the fill inside a row steps down every few pixels.
+; Two windows across the whole bottom 64 pixels. The command list is the
+; left 12 columns. The party list is the other 20. They meet, so nothing of
+; the picture shows between them or at the sides. Letters are BG2 tiles from
+; MenuGlyph, written into the interior. BG2 sits in front of the picture.
+; Each row has its own palette, and the fill inside a row steps down.
 BattleWindows:
 	php
 	sep #$20
@@ -437,16 +429,5 @@ FrameAddr:
 	sta $2115
 	rts
 
-; A is the left edge. X points at the string. text_y is already set.
-PutLine:
-	.accu 8
-	.index 16
-	sta text_x
-	stx text_ptr
-	lda #:BattleAsk
-	sta text_ptr+2
-	jsr DrawText
-	.accu 8
-	rts
-
+.include "battle-menu.asm"
 .include "bitexpand.asm"

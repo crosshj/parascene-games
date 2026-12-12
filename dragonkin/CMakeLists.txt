@@ -164,6 +164,7 @@ add_custom_command(
 	DEPENDS
 		"${CMAKE_CURRENT_SOURCE_DIR}/src/main.asm"
 		"${CMAKE_CURRENT_SOURCE_DIR}/src/battle.asm"
+		"${CMAKE_CURRENT_SOURCE_DIR}/src/battle-menu.asm"
 		"${CMAKE_CURRENT_SOURCE_DIR}/src/window.asm"
 		"${CMAKE_CURRENT_SOURCE_DIR}/src/capture.asm"
 		"${CMAKE_CURRENT_SOURCE_DIR}/src/bitexpand.asm"

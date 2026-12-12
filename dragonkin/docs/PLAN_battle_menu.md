@@ -13,7 +13,7 @@ The battle menu is a four-command window in the manner of Final Fantasy IV–VI.
 - Up or Left selects Quit. Down or Right selects Stay. A confirms. Quit fades out, moves the peon a short walk away, and restores the field. Stay waits for another button.
 - Combatant HP and MP are not in memory. The on-screen numbers in those unused strings are fixed.
 - Four actor sprites can stand on the picture. They do not take turns.
-- Field signs draw their frame and their letters as sprites. Battle text cannot do that. A full menu row would pass the sprites-per-scanline limit, and the actor sprites already occupy OAM. The letter tiles already sit in the CHR block BG2 uses, and `StoryGlyph` maps characters onto those tiles. Battle text is a BG2 tilemap write.
+- Field signs draw their frame and their letters as sprites. Battle text cannot do that. A full menu row would pass the sprites-per-scanline limit, and the actor sprites already occupy OAM. The letter tiles already sit in the CHR block BG2 uses, and `MenuGlyph` maps characters onto those tiles. Battle text is a BG2 tilemap write.
 
 ## Screen
 
@@ -124,13 +124,13 @@ A box is done when it is true in the ROM. Do them in order. `PLAN_battle.md` is 
 ### Words on the windows
 
 - [ ] The left window shows Fight, Magic, Skill, and Item. The cursor moves among them and wraps.
-- [ ] The right window’s top row shows the enemy name. The next rows show the party names with HP and MP from memory.
-- [ ] Those letters are BG2 tiles through `StoryGlyph`. The actor sprites are unchanged.
+- [x] The right window’s top row shows the enemy name. The next rows show the party names with HP and MP from memory.
+- [x] Those letters are BG2 tiles through `MenuGlyph`. The actor sprites are unchanged.
 - [ ] B on the root list stays in the fight.
 
 ### Fight through the new list
 
-- [ ] Fight confirms the enemy, applies the damage from `PLAN_battle.md`, prints one result line, and updates both HP values.
+- [x] Fight confirms the enemy, applies the damage from `PLAN_battle.md`, prints one result line, and updates both HP values.
 - [ ] Magic, Skill, and Item open in the right window. B returns to the four commands and restores the cursor.
 - [ ] L+R on this peon fight leaves with no reward, and the peon is still there.
 
