@@ -124,9 +124,9 @@ FRAME = {
 
 INK = {" ": CLEAR, "D": DARK, "W": WHITE, "G": GRAY, "M": MID, "F": FILL}
 FRAME_ORDER = ("fill", "tl", "tr", "bl", "br", "t", "b", "l", "r")
-# Capitals and digits sit on the baseline and fit in the cell with a shadow.
-# Descenders do not, so the menu face stops at the signs' character set.
-CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,-!?'"
+# Capitals, small letters, and digits. A descender's hook shares the shadow
+# row, so g, j, p, q, and y still read inside the cell.
+CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.,-!?'"
 # 4x4 Bayer. A fade step clears every opaque pixel whose value is below the
 # threshold, so the holes stay put and the field reads through them.
 BAYER = (
@@ -216,11 +216,22 @@ def paint_glyph(font, char):
             if inside(shapes, font_x + 0.5, font_y + 0.5):
                 hits.append((font_x, font_y))
     origin = 0 if any(font_x >= 6 for font_x, _font_y in hits) else 1
+    # The cell is the cap height plus one shadow row. A hook (y=-2) lands on
+    # that bottom row and the joining pixel above it is dropped. A comma has
+    # no hook, so its one descender pixel keeps the bottom row.
+    has_hook = any(font_y <= -2 for _font_x, font_y in hits)
     tile = [FILL] * 64
     ink = set()
     for font_x, font_y in hits:
+        if font_y <= -2:
+            sy = 7
+        elif font_y < 0:
+            if has_hook:
+                continue
+            sy = 7
+        else:
+            sy = 6 - font_y
         sx = origin + font_x
-        sy = 6 - font_y
         if 0 <= sx < 8 and 0 <= sy < 8:
             ink.add((sx, sy))
     for sx, sy in ink:
@@ -320,7 +331,7 @@ def bake_window(first_tile):
 
 def preview(path, tiles, fills, shadow):
     """A sample sign and its four dissolve steps, blown up."""
-    text = ("VEYRHALL YARD", "THE OLD WELL IS WEST")
+    text = ("Veyrhall Yard", "The old well is west")
     width, height = 28, 4
     scale = 4
     stages = [tiles] + [ [dither_tile(tile, threshold) for tile in tiles] for threshold in FADE_STEPS ]

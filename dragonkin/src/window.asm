@@ -11,9 +11,10 @@
 ; A byte of 1 starts the second line. The box is 28 cells wide and 4 tall:
 ; metal, line, line, metal. Each line holds 26 characters.
 ;
-; sign_fade of 0 draws the solid tiles. A countdown of 8 walks the four
-; stippled copies, two frames each. The holes are color 0, so the field
-; shows through. menu_tone picks the blue block or the gold signboard block.
+; sign_fade of 0 draws the solid tiles. The countdown visits 8, 7, 6, 5, 4, 2,
+; so the two light stipples last two frames and the two sparse ones last one.
+; The holes are color 0, so the field shows through. menu_tone picks the blue
+; block or the gold signboard block.
 
 .define MenuLine $7F0000
 .define MenuTile $7F00F0
@@ -245,8 +246,8 @@ MenuChosen:
 	sta.l MenuTile+1
 	rts
 
-; sign_fade counts 8..1 while the box dissolves. Two frames share a copy.
-; Copy 1 is the lightest stipple and copy 4 is the sparsest.
+; sign_fade counts down while the box dissolves. 8 and 7 share the lightest
+; copy, 6 and 5 the next, then 4 and 2 are the two sparsest copies.
 MenuDissolve:
 	php
 	sep #$20

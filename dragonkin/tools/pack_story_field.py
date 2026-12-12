@@ -1068,11 +1068,11 @@ def build_veyrwood():
         "spawn": (14, 23),
         "warps": [(15, 29, 2, 15, 1, 0), (28, 1, 1, 8, 28, 0), (12, 15, 4, 8, 2, 1)],
         "signs": [
-            (16, 24, "SOUTH TO BRIARWILD|THORNPATH"),
-            (15, 22, "VEYRHALL YARD|THE OLD WELL IS WEST"),
-            (22, 15, "EAST TO THE LOOKOUT|THE CLIFF HAS NO ROAD"),
-            (15, 11, "NORTH LANE|OLD WATCHTOWER"),
-            (9, 9, "LANTERN GROVE|THE NARROW PATH ENDS HERE"),
+            (16, 24, "South to Briarwild|Thornpath"),
+            (15, 22, "Veyrhall Yard|The old well is west"),
+            (22, 15, "East to the lookout|The cliff has no road"),
+            (15, 11, "North Lane|Old Watchtower"),
+            (9, 9, "Lantern Grove|The narrow path ends here"),
         ],
     }
 
@@ -1105,9 +1105,9 @@ def build_watchtower():
         "spawn": (8, 24),
         "warps": [(8, 29, 0, 28, 2, 0)],
         "signs": [
-            (4, 26, "LOWER COURTYARD|SOUTH RETURNS TO VEYRWOOD"),
-            (12, 15, "WARDEN STEPS|THE POST IS ABOVE"),
-            (9, 4, "NOTHING PAST HERE|THE WALL IS THE END"),
+            (4, 26, "Lower courtyard|South returns to Veyrwood"),
+            (12, 15, "Warden Steps|The post is above"),
+            (9, 4, "Nothing past here|The wall is the end"),
         ],
     }
 
@@ -1152,11 +1152,11 @@ def build_briarwild():
         "spawn": (14, 8),
         "warps": [(15, 0, 0, 15, 28, 0), (15, 29, 3, 15, 1, 0), (1, 15, 6, 27, 10, 0)],
         "signs": [
-            (16, 3, "THORNPATH|NORTH TO VEYRWOOD"),
-            (18, 13, "HUNTERS REST|THE YARD IS EAST"),
-            (15, 22, "ROOT-CROWNED GATE|SOUTH TO THE ASHEN COAST"),
-            (6, 14, "THE FIRST ROAD|WEST, WHEN YOU ARE READY"),
-            (17, 7, "A PATH THAT STOPS|NOT THE WAY THROUGH"),
+            (16, 3, "Thornpath|North to Veyrwood"),
+            (18, 13, "Hunters Rest|The yard is east"),
+            (15, 22, "Root-crowned gate|South to the Ashen Coast"),
+            (6, 14, "The first road|West, when you are ready"),
+            (17, 7, "A path that stops|Not the way through"),
         ],
     }
 
@@ -1201,9 +1201,9 @@ def build_coast():
         "spawn": (14, 6),
         "warps": [(15, 0, 2, 15, 28, 0), (15, 18, 13, 15, 1, 0)],
         "signs": [
-            (16, 4, "COAST ROAD|NORTH TO BRIARWILD"),
-            (8, 9, "SALT YARD|FISHERS LIVE ON THE POINT"),
-            (11, 13, "PEARL JETTY|SHIPS LEAVE FROM HERE"),
+            (16, 4, "Coast Road|North to Briarwild"),
+            (8, 9, "Salt Yard|Fishers live on the point"),
+            (11, 13, "Pearl Jetty|Ships leave from here"),
         ],
     }
 
@@ -1453,9 +1453,13 @@ def check_signs(item):
                 opened = True
         if not opened:
             raise ValueError(f"{item['name']} sign {(x, y)} has no side to read it from")
+        allowed = set(pack_window.CHARACTERS) | {" "}
         for line in text.split("|"):
             if len(line) > 26:
                 raise ValueError(f"{item['name']} sign line is too long: {line}")
+            odd = sorted({ch for ch in line if ch not in allowed})
+            if odd:
+                raise ValueError(f"{item['name']} sign uses {odd}: {line}")
 
 
 def check_stair_landings(source, warp_x, warp_y, dest, dest_x, dest_y):

@@ -146,8 +146,9 @@
 .define sign_ptr $0074
 .define sign_count $0077
 .define sign_open $0078
-; Zero while a sign is held. Once the walker moves, 8 frames count down
-; through the stippled window tiles so the field shows through.
+; Zero while a sign is held. Once the walker moves, the window counts down
+; through the stippled tiles. The two light copies hold for two frames.
+; The two sparse copies hold for one, so the dissolve speeds up as it goes.
 .define sign_fade $015a
 ; 0 is the blue window block. 1 is the gold signboard block, 128 bytes later.
 .define menu_tone $7F0100
@@ -664,6 +665,13 @@ StepMove:
 	lda #9
 	sta sign_fade
 SignFading:
+	; 8,7,6,5 step one at a time. 4 and 2 skip ahead, so the last two
+	; stipple copies last a single frame.
+	lda sign_fade
+	cmp #5
+	bcs SignFadeOne
+	dec sign_fade
+SignFadeOne:
 	dec sign_fade
 	bne StoryTalkNow
 	stz sign_open
