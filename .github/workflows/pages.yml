@@ -21,23 +21,47 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Fingerprint Runner sources
+        id: runner-sources
+        run: echo "sha=$(python3 scripts/ci/runner_sources.py)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        id: runner-discs
+        with:
+          path: |
+            build/runner.bin
+            build/runner.cue
+            build/runner-nomusic.bin
+            build/runner-nomusic.cue
+            build/runner-web.bin
+            build/runner-web.cue
+          key: runner-discs-${{ steps.runner-sources.outputs.sha }}
+      - name: Reuse Runner discs
+        if: steps.runner-discs.outputs.cache-hit == 'true'
+        run: echo "Runner sources are unchanged. Packaging the cached discs for this commit."
       - name: Install build dependencies
+        if: steps.runner-discs.outputs.cache-hit != 'true'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends build-essential cmake ninja-build ffmpeg
       - uses: actions/cache@v4
+        if: steps.runner-discs.outputs.cache-hit != 'true'
         with:
           path: ${{ runner.temp }}/runner-sdk
           key: runner-sdk-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/ci/runner-toolchain.json', 'scripts/ci/install_runner_sdk.py') }}
       - name: Install pinned SDK and MIPS compiler
+        if: steps.runner-discs.outputs.cache-hit != 'true'
         run: python3 scripts/ci/install_runner_sdk.py --destination "$RUNNER_TEMP/runner-sdk"
+      # This configure line is part of the disc hash in scripts/ci/runner_sources.py.
       - name: Build all discs from source
+        if: steps.runner-discs.outputs.cache-hit != 'true'
         run: |
           cmake -S runner -B runner/build -G Ninja -DRUNNER_XA_MUSIC=OFF
           cmake --build runner/build --parallel 2
-      - name: Check bakes, music controls and release handling
+      - name: Check bakes and music controls
+        if: steps.runner-discs.outputs.cache-hit != 'true'
+        run: cmake --build runner/build --target check_worlds check_music_controls --parallel 2
+      - name: Check release handling
         run: |
-          cmake --build runner/build --target check_worlds check_music_controls --parallel 2
           python3 -m unittest discover -s scripts/ci -p 'test_*.py'
           node --test web/test-downloads.cjs
       - name: Package and validate the full disc
@@ -69,7 +93,7 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends build-essential cmake ninja-build
+          sudo apt-get install -y --no-install-recommends build-essential cmake ninja-build python3-pil python3-fonttools
       - uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/wla-dx

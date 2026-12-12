@@ -8,10 +8,13 @@ The build installs the PSn00bSDK 0.24 Linux release, which includes GCC 12.3.0.
 The archive URL and SHA-256 are pinned in `scripts/ci/runner-toolchain.json`.
 The installer verifies that checksum, restores executable permissions, and
 caches the installed SDK. The Ubuntu 24.04 job installs FFmpeg, CMake, Ninja
-and the host compiler, then performs a fresh normal build. This regenerates
-the sprites, font, sound bank, track and world bakes; no local build directory
-is required. It runs the existing bake and music-control checks before
-packaging the disc.
+and the host compiler, then performs a fresh normal build when Runner's
+sources, the shared credit font, or the pinned SDK change. That build
+regenerates the sprites, font, sound bank, track and world bakes; no local
+build directory is required, and the bake and music-control checks run
+before packaging. A later push that leaves those inputs alone restores the
+discs from that build and packages them again for the new commit, so a
+Dragonkin-only change does not recompile Runner.
 
 ## Published files
 

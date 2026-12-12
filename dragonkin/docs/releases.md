@@ -21,7 +21,8 @@ run, and debug that ROM with the legacy toolchain in
 [development-windows.md](development-windows.md).
 
 `.github/workflows/pages.yml` builds this ROM on pushes to `main`, in parallel
-with Runner. One release carries both downloads, so the latest address stays
+with Runner. Runner's discs are compiled again only when Runner's own sources
+change. One release carries both downloads, so the latest address stays
 stable:
 
 https://github.com/crosshj/parascene-games/releases/latest/download/dragonkin.zip
