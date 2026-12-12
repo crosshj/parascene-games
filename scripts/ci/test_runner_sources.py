@@ -1,10 +1,11 @@
 """Runner rebuilds only when its disc inputs change."""
 import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
 from runner_sources import (
-    DISC_EXTRA, RECIPE, ROOT, affects_discs, diff_changes_inputs, disc_recipe, inputs_changed,
+    DISC_EXTRA, RECIPE, affects_discs, diff_changes_inputs, disc_recipe, inputs_changed,
 )
 
 
@@ -33,18 +34,63 @@ class RunnerSourceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             disc_recipe(text.replace('RUNNER_XA_MUSIC=OFF', 'RUNNER_XA_MUSIC=ON'))
 
-    def test_cache_commit_left_the_discs_unchanged(self):
-        # The commit that introduced disc reuse did not touch Runner sources.
-        self.assertFalse(inputs_changed(
-            ROOT,
-            'a2abd61c49173b59cc9dea031e627b54021ef813',
-            '1714ec1c1e72eb9d478057f2c03080bbfb1de4f4'))
+    def test_history_ignores_dragonkin_and_notes(self):
+        # CI checks out one commit, so this uses its own repository.
+        with tempfile.TemporaryDirectory() as folder:
+            repo = Path(folder)
+            workflow = repo / '.github' / 'workflows'
+            source = repo / 'runner' / 'src'
+            notes = repo / 'runner' / 'docs'
+            workflow.mkdir(parents=True)
+            source.mkdir(parents=True)
+            notes.mkdir(parents=True)
+            (workflow / 'pages.yml').write_text(f'      {RECIPE}\n')
+            (source / 'main.c').write_text('int main(void) { return 0; }\n')
+            (notes / 'releases.md').write_text('notes\n')
+            _git(repo, 'init', '-b', 'main')
+            _git(repo, 'add', '.')
+            _commit(repo, 'base')
+            base = _head(repo)
 
-    def test_a_runner_source_commit_is_a_change(self):
-        sha = subprocess.check_output(
-            ['git', 'log', '-1', '--format=%H', '--', 'runner/src'],
-            cwd=ROOT, text=True).strip()
-        parent = subprocess.check_output(
-            ['git', 'rev-parse', sha + '^'], cwd=ROOT, text=True).strip()
-        self.assertTrue(inputs_changed(ROOT, parent, sha))
-        self.assertTrue((Path(ROOT) / 'runner/src').is_dir())
+            (repo / 'dragonkin').mkdir()
+            (repo / 'dragonkin' / 'main.asm').write_text('nop\n')
+            _git(repo, 'add', '.')
+            _commit(repo, 'dragonkin')
+            dragonkin = _head(repo)
+            self.assertFalse(inputs_changed(repo, base, dragonkin))
+
+            (notes / 'releases.md').write_text('more notes\n')
+            _git(repo, 'add', '.')
+            _commit(repo, 'notes')
+            noted = _head(repo)
+            self.assertFalse(inputs_changed(repo, dragonkin, noted))
+
+            (source / 'main.c').write_text('int main(void) { return 1; }\n')
+            _git(repo, 'add', '.')
+            _commit(repo, 'code')
+            code = _head(repo)
+            self.assertTrue(inputs_changed(repo, noted, code))
+
+            (workflow / 'pages.yml').write_text(
+                '      ' + RECIPE.replace('OFF', 'ON') + '\n')
+            _git(repo, 'add', '.')
+            _commit(repo, 'recipe')
+            self.assertTrue(inputs_changed(repo, code, _head(repo)))
+
+
+def _git(repo, *args):
+    subprocess.check_call(['git', '-C', str(repo), *args], stdout=subprocess.DEVNULL)
+
+
+def _commit(repo, message):
+    subprocess.check_call([
+        'git', '-C', str(repo),
+        '-c', 'user.email=ci@example.com', '-c', 'user.name=ci',
+        '-c', 'commit.gpgsign=false',
+        'commit', '-m', message,
+    ], stdout=subprocess.DEVNULL)
+
+
+def _head(repo):
+    return subprocess.check_output(
+        ['git', '-C', str(repo), 'rev-parse', 'HEAD'], text=True).strip()
