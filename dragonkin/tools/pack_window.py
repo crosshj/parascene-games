@@ -2,9 +2,10 @@
 
 Runner draws credits with Daniel Linssen's m5x7. The same outlines become
 8x8 sprite tiles here: capitals, digits, and the punctuation signs already
-use. Each tile is opaque blue so a window row is one sprite deep. Four
+use. Each tile is filled so a window row is one sprite deep. Four
 sprite palettes share the metal and the white ink, and each one carries a
-different blue, so the same tiles step down the gradient. Four extra
+different fill, so the same tiles step down the gradient. The blue
+block is kept for other dialogs. Signs use the gold block. Four extra
 copies punch a 4x4 dither through every opaque pixel. Color 0 is
 transparent, so the field shows through as a sign fades.
 """
@@ -231,17 +232,33 @@ def paint_glyph(font, char):
     return tile
 
 
-def palette(fill, shade):
+def palette(fill, shade, shadow):
     colors = [0] * 16
     colors[FILL] = snes_color(*fill)
     colors[2] = snes_color(*shade)
     colors[DARK] = snes_color(4, 4, 8)
     colors[MID] = snes_color(13, 13, 18)
     colors[GRAY] = snes_color(22, 22, 26)
-    colors[SHADOW] = snes_color(0, 0, 4)
+    colors[SHADOW] = snes_color(*shadow)
     colors[14] = snes_color(31, 28, 8)
     colors[WHITE] = snes_color(31, 31, 31)
     return b"".join(struct.pack("<H", color) for color in colors)
+
+
+# Blue is the battle-menu block. Gold is the outdoor signboard at tile 817:
+# its flat face is (19, 13, 5), with a lighter cap and a darker lower edge.
+THEMES = (
+    {
+        "fills": ((5, 5, 18), (3, 3, 14), (1, 1, 10), (0, 0, 7)),
+        "shades": ((3, 3, 14), (1, 1, 11), (0, 0, 8), (0, 0, 5)),
+        "shadow": (0, 0, 4),
+    },
+    {
+        "fills": ((22, 15, 6), (19, 13, 5), (14, 9, 3), (9, 6, 2)),
+        "shades": ((19, 13, 5), (14, 9, 3), (9, 6, 2), (5, 3, 1)),
+        "shadow": (5, 3, 1),
+    },
+)
 
 
 def dither_tile(tile, threshold):
@@ -273,10 +290,14 @@ def bake_window(first_tile):
     last = first_tile + len(tiles) - 1
     if last > 511:
         raise ValueError(f"menu tile {last} does not fit in a sprite name")
-    # Four rows, light at the top of the window and deep blue at the bottom.
-    fills = ((5, 5, 18), (3, 3, 14), (1, 1, 10), (0, 0, 7))
-    shades = ((3, 3, 14), (1, 1, 11), (0, 0, 8), (0, 0, 5))
-    pal = b"".join(palette(fill, shade) for fill, shade in zip(fills, shades))
+    # Blue first, then gold. A dialog picks one 128-byte block.
+    pal = b"".join(
+        palette(fill, shade, theme["shadow"])
+        for theme in THEMES
+        for fill, shade in zip(theme["fills"], theme["shades"])
+    )
+    fills = THEMES[1]["fills"]
+    shadow = THEMES[1]["shadow"]
     chr_bytes = b"".join(encode_4bpp(tile) for tile in tiles)
     defines = [
         f".define MENU_FILL {names['fill']}",
@@ -294,10 +315,10 @@ def bake_window(first_tile):
     for start in range(0, 128, 16):
         rows.append("\t.db " + ", ".join(str(value) for value in glyph[start:start + 16]))
     asm = "\n".join(defines + ["MenuGlyph:"] + rows) + "\n"
-    return chr_bytes, pal, asm, solid, fills
+    return chr_bytes, pal, asm, solid, fills, shadow
 
 
-def preview(path, tiles, fills):
+def preview(path, tiles, fills, shadow):
     """A sample sign and its four dissolve steps, blown up."""
     text = ("VEYRHALL YARD", "THE OLD WELL IS WEST")
     width, height = 28, 4
@@ -306,14 +327,14 @@ def preview(path, tiles, fills):
     field = (18, 28, 12)
     rgb = []
     for stage in stages:
-        band = _window_rgb(stage, fills, text, width, height, field)
+        band = _window_rgb(stage, fills, shadow, text, width, height, field)
         if rgb:
             rgb.extend([(field[0] * 255 // 31, field[1] * 255 // 31, field[2] * 255 // 31)] * width * 8 for _ in range(4))
         rgb.extend(band)
     _write_png(path, rgb, width * 8, scale)
 
 
-def _window_rgb(tiles, fills, text, width, height, field):
+def _window_rgb(tiles, fills, shadow, text, width, height, field):
     rgb = []
     for row in range(height):
         fill = fills[row]
@@ -325,7 +346,7 @@ def _window_rgb(tiles, fills, text, width, height, field):
             DARK: (4, 4, 8),
             MID: (13, 13, 18),
             GRAY: (22, 22, 26),
-            SHADOW: (0, 0, 4),
+            SHADOW: shadow,
             WHITE: (31, 31, 31),
         }
         for sy in range(8):

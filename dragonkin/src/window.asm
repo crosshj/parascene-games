@@ -13,7 +13,7 @@
 ;
 ; sign_fade of 0 draws the solid tiles. A countdown of 8 walks the four
 ; stippled copies, two frames each. The holes are color 0, so the field
-; shows through.
+; shows through. menu_tone picks the blue block or the gold signboard block.
 
 .define MenuLine $7F0000
 .define MenuTile $7F00F0
@@ -286,3 +286,32 @@ MenuFadeOff:
 	.dw MENU_SET*2
 	.dw MENU_SET*3
 	.dw MENU_SET*4
+
+; OBJ palettes 2-5. Tone 0 is blue. Tone 1 is the gold block, 128 bytes later.
+MenuColors:
+	php
+	rep #$20
+	.accu 16
+	lda.l menu_tone
+	and #$00ff
+	xba
+	lsr a
+	clc
+	adc #WindowPal
+	sta $4302
+	lda #128
+	sta $4305
+	sep #$20
+	.accu 8
+	lda #:WindowPal
+	sta $4304
+	lda #$00
+	sta $4300
+	lda #$22
+	sta $4301
+	lda #$a0
+	sta $2121
+	lda #$01
+	sta $420b
+	plp
+	rts

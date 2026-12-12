@@ -149,6 +149,10 @@
 ; Zero while a sign is held. Once the walker moves, 8 frames count down
 ; through the stippled window tiles so the field shows through.
 .define sign_fade $015a
+; 0 is the blue window block. 1 is the gold signboard block, 128 bytes later.
+.define menu_tone $7F0100
+.define MENU_TONE_BLUE 0
+.define MENU_TONE_GOLD 1
 .define text_ptr $0079
 .define text_x $007c
 .define text_y $007d
@@ -663,6 +667,8 @@ SignFading:
 	dec sign_fade
 	bne StoryTalkNow
 	stz sign_open
+	lda #MENU_TONE_BLUE
+	sta.l menu_tone
 StoryTalkNow:
 	jsl StoryTalk
 	.accu 8
@@ -2803,6 +2809,8 @@ LoadStoryMap:
 	sta toast_time
 	stz sign_open
 	stz sign_fade
+	lda #MENU_TONE_BLUE
+	sta.l menu_tone
 	stz player_x
 	stz player_y
 	rep #$20
@@ -2854,7 +2862,8 @@ UploadStoryActorPal:
 	sta $4300
 	lda #$22
 	sta $4301
-	; OBJ palettes 2-5. The field picture stops at color 154, so $A0 is free.
+	; OBJ palettes 2-5, the blue block. Signs swap in the gold block.
+	; The field picture stops at color 154, so $A0 is free.
 	lda #$a0
 	sta $2121
 	lda #$01
@@ -3043,6 +3052,9 @@ DrawStoryOverlay:
 	php
 	sep #$20
 	rep #$10
+	.accu 8
+	.index 16
+	jsr MenuColors
 	.accu 8
 	.index 16
 	lda #2
@@ -3258,6 +3270,8 @@ TalkScan:
 	lda #$01
 	sta sign_open
 	stz sign_fade
+	lda #MENU_TONE_GOLD
+	sta.l menu_tone
 	plp
 	.accu 8
 	.index 8

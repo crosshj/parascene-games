@@ -1753,7 +1753,7 @@ def bake(out):
     if len(font_chr) != 32 * 32:
         raise ValueError(f"font is {len(font_chr)} bytes; the peon is placed at tile 64")
     menu_base = (len(actor_chr) + len(font_chr) + len(peon_chr) + len(digit_chr)) // 32
-    window_chr, window_pal, window_asm, window_tiles, window_fills = pack_window.bake_window(menu_base)
+    window_chr, window_pal, window_asm, window_tiles, window_fills, window_shadow = pack_window.bake_window(menu_base)
     actor_chr = actor_chr + font_chr + peon_chr + digit_chr + window_chr
     (out / "story.chr").write_bytes(chr_data)
     (out / "story.pix").write_bytes(pix)
@@ -1762,7 +1762,7 @@ def bake(out):
     (out / "story-actor.chr").write_bytes(actor_chr)
     (out / "window.pal").write_bytes(window_pal)
     (out / "window.inc").write_text(window_asm)
-    pack_window.preview(out / "window-preview.png", window_tiles, window_fills)
+    pack_window.preview(out / "window-preview.png", window_tiles, window_fills, window_shadow)
     # OBJ palette 6, then the walker at palette 7. The story BG stops at color
     # 154, so $E0-$EF is empty until this upload.
     (out / "story-actor.pal").write_bytes(peon_pal + actor_pal)
