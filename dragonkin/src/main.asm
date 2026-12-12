@@ -1611,7 +1611,7 @@ FieldFadeIn:
 BattleStepDone:
 	rts
 
-; A win hides the peon. A loss or a run puts the peon a short walk away.
+; Win, loss, and run put the peon a short walk away so the fight can start again.
 BattleRestore:
 	sep #$30
 	.accu 8
@@ -1621,14 +1621,8 @@ BattleRestore:
 	stz battle_time
 	lda #1
 	sta battle_latch
-	lda battle_end
-	bne RestoreWon
 	jsr PlacePeonAway
 	.accu 8
-	bra BattleReload
-RestoreWon:
-	lda #1
-	sta.l btl_gone
 BattleReload:
 	sei
 	stz $4200
@@ -2018,6 +2012,45 @@ UploadBattlePic:
 	lda #$22
 	sta $4301
 	stz $2121
+	lda #$01
+	sta $420b
+	; Palette 4 is the hit flash. The picture stops at color 191.
+	lda #$c0
+	sta $2121
+	rep #$20
+	.accu 16
+	lda #32
+	sta $4305
+	lda #FlashPal
+	sta $4302
+	sep #$20
+	.accu 8
+	lda #:FlashPal
+	sta $4304
+	lda #$00
+	sta $4300
+	lda #$22
+	sta $4301
+	lda #$01
+	sta $420b
+	lda #$80
+	sta $2115
+	rep #$20
+	.accu 16
+	lda #$7eb0
+	sta $2116
+	lda #32
+	sta $4305
+	lda #MarkTile
+	sta $4302
+	sep #$20
+	.accu 8
+	lda #:MarkTile
+	sta $4304
+	lda #$01
+	sta $4300
+	lda #$18
+	sta $4301
 	lda #$01
 	sta $420b
 	plp

@@ -188,9 +188,10 @@ SwirlIndex:
 
 ; One enemy on the left, four party members on the right. The same
 ; walker stands in for each party member until they have their own sprites.
+; The enemy uses the east stand, so it faces the party. Party tiles face west.
 ; X, Y, tile, attribute. Feet stay above the menu at y=160.
 BattleActors:
-	.db 48, 112, 64, $3c
+	.db 48, 112, 68, $3c
 	.db 152, 88, 12, $3e
 	.db 168, 104, 12, $3e
 	.db 184, 120, 12, $3e
@@ -210,20 +211,37 @@ BattleOam:
 	ldx #$0000
 BattleActor:
 	lda.l BattleActors,x
-	sta $2104
+	sta $005b
 	inx
 	lda.l BattleActors,x
-	sta $2104
+	sta $005a
 	inx
 	lda.l BattleActors,x
-	sta $2104
+	sta $005c
 	inx
 	lda.l BattleActors,x
-	sta $2104
+	sta $005d
 	inx
+	txa
+	lsr a
+	lsr a
+	dec a
+	sta $005e
+	jsr PoseSwing
+	.accu 8
+	lda $005b
+	sta $2104
+	lda $005a
+	sta $2104
+	lda $005c
+	sta $2104
+	lda $005d
+	sta $2104
 	inc oam_n
 	cpx #20
 	bcc BattleActor
+	jsr BattleMark
+	.accu 8
 BattlePad:
 	lda oam_n
 	cmp #128
@@ -249,6 +267,116 @@ BattleZero:
 	stz $2104
 	dey
 	bne BattleZero
+	rts
+
+; Sprite 5. A downward triangle over the actor whose turn it is, or over the
+; head being aimed at. Color 12 of the peon palette is near-white. The tile
+; sits just past the uploaded actor characters, at word $7EB0.
+; Wide row on top, point underneath. Planes 2 and 3 only, so the
+; color is index 12 of the peon palette.
+MarkTile:
+	.db $00, $00, $00, $00, $00, $00, $00, $00
+	.db $00, $00, $00, $00, $00, $00, $00, $00
+	.db $ff, $ff, $7e, $7e, $3c, $3c, $18, $18
+	.db $00, $00, $00, $00, $00, $00, $00, $00
+
+; OBJ palette 4. Color 0 stays clear. Every other index is white, so whichever
+; sprite points here turns into a solid flash without changing its tile.
+FlashPal:
+	.dw $0000
+	.dw $7fff, $7fff, $7fff, $7fff, $7fff, $7fff, $7fff, $7fff
+	.dw $7fff, $7fff, $7fff, $7fff, $7fff, $7fff, $7fff
+
+BattleMark:
+	php
+	sep #$30
+	.accu 8
+	.index 8
+	lda.l btl_mode
+	cmp #MODE_RESULT
+	bne MarkLive
+	jmp MarkHide
+MarkLive:
+	cmp #MODE_ENEMY
+	beq MarkEnemy
+	cmp #MODE_ALLY
+	beq MarkRow
+	cmp #MODE_HOLD
+	beq MarkHold
+	lda.l btl_actor
+	bra MarkParty
+MarkEnemy:
+	lda #$00
+	bra MarkSlot
+MarkRow:
+	lda.l btl_row
+	bra MarkParty
+MarkHold:
+	lda.l btl_next
+	cmp #NEXT_AFTER
+	bne MarkHoldFight
+	jmp MarkHide
+MarkHoldFight:
+	lda.l btl_pend
+	cmp #ACT_FIGHT
+	bne MarkHoldOn
+	jmp MarkHide
+MarkHoldOn:
+	lda.l btl_pend
+	cmp #ACT_ITEM
+	beq MarkRow
+	cmp #ACT_SKILL
+	bne MarkFoe
+	lda.l btl_actor
+	tax
+	lda.l SkillKind,x
+	cmp #2
+	beq MarkRow
+MarkFoe:
+	lda #$00
+	bra MarkSlot
+MarkParty:
+	inc a
+MarkSlot:
+	cmp #5
+	bcs MarkHide
+	asl a
+	asl a
+	tax
+	lda.l BattleActors,x
+	clc
+	adc #4
+	sta $005b
+	inx
+	lda.l BattleActors,x
+	sec
+	sbc #8
+	sta $005a
+	lda battle_time
+	lsr a
+	lsr a
+	lsr a
+	and #$03
+	cmp #$03
+	bne MarkOff
+	lda #$01
+MarkOff:
+	clc
+	adc $005a
+	sta $005a
+	lda $005b
+	sta $2104
+	lda $005a
+	sta $2104
+	; Tile 491. Bit 0 of the attribute is the tile's high bit, and
+	; bits 1-3 are palette 6.
+	lda #$eb
+	sta $2104
+	lda #$3d
+	sta $2104
+	inc oam_n
+MarkHide:
+	plp
 	rts
 
 ; Two windows across the whole bottom 64 pixels. The command list is the
@@ -431,3 +559,143 @@ FrameAddr:
 
 .include "battle-menu.asm"
 .include "bitexpand.asm"
+
+; A fight or the enemy's hit steps the attacker forward, plays the swing,
+; and turns the target white. $56 strike tile, $57 windup tile, $58 direction
+; (0 toward the enemy, 1 toward the party), $59 step, $5f age. $5a-$5e are
+; the sprite being written: y, x, tile, attribute, slot.
+PoseSwing:
+	.accu 8
+	.index 16
+	lda.l btl_mode
+	cmp #MODE_HOLD
+	bne PoseOut
+	lda.l btl_next
+	cmp #NEXT_AFTER
+	beq PoseFoe
+	lda.l btl_pend
+	cmp #ACT_FIGHT
+	bne PoseOut
+	lda.l btl_actor
+	inc a
+	cmp $005e
+	bne PosePartyHit
+	stz $0058
+	lda #76
+	sta $0056
+	lda #74
+	sta $0057
+	jsr PoseForward
+	.accu 8
+	bra PoseOut
+PosePartyHit:
+	lda $005e
+	bne PoseOut
+	jsr PoseFlash
+	.accu 8
+	bra PoseOut
+PoseFoe:
+	lda $005e
+	bne PoseFoeHit
+	lda #1
+	sta $0058
+	lda #72
+	sta $0056
+	lda #70
+	sta $0057
+	jsr PoseForward
+	.accu 8
+	bra PoseOut
+PoseFoeHit:
+	lda.l btl_actor
+	inc a
+	cmp $005e
+	bne PoseOut
+	jsr PoseFlash
+	.accu 8
+PoseOut:
+	rts
+
+PoseForward:
+	.accu 8
+	.index 16
+	jsr PoseAge
+	.accu 8
+	jsr PoseStep
+	.accu 8
+	lda $0058
+	bne PoseAdd
+	lda $005b
+	sec
+	sbc $0059
+	sta $005b
+	bra PosePick
+PoseAdd:
+	lda $005b
+	clc
+	adc $0059
+	sta $005b
+PosePick:
+	lda $005f
+	cmp #12
+	bcc PoseWind
+	cmp #24
+	bcc PoseHit
+	rts
+PoseWind:
+	lda $0057
+	sta $005c
+	rts
+PoseHit:
+	lda $0056
+	sta $005c
+	rts
+
+PoseFlash:
+	.accu 8
+	.index 16
+	jsr PoseAge
+	.accu 8
+	lda $005f
+	cmp #12
+	bcc PoseOut
+	cmp #20
+	bcs PoseOut
+	lda #$38
+	sta $005d
+	rts
+
+PoseAge:
+	.accu 8
+	.index 16
+	lda #40
+	sec
+	sbc.l btl_hold
+	sta $005f
+	rts
+
+PoseStep:
+	.accu 8
+	.index 16
+	lda $005f
+	cmp #12
+	bcc PoseYoung
+	cmp #24
+	bcc PosePeak
+	cmp #36
+	bcs PoseHome
+	lda #36
+	sec
+	sbc $005f
+	sta $0059
+	rts
+PoseYoung:
+	sta $0059
+	rts
+PosePeak:
+	lda #12
+	sta $0059
+	rts
+PoseHome:
+	stz $0059
+	rts

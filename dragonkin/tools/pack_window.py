@@ -247,6 +247,25 @@ def paint_glyph(font, char):
     return tile
 
 
+def paint_mark():
+    """A right-pointing triangle. The face has no triangle, so this tile is drawn here."""
+    ink = {
+        (2, 1),
+        (2, 2), (3, 2),
+        (2, 3), (3, 3), (4, 3),
+        (2, 4), (3, 4),
+        (2, 5),
+    }
+    tile = [scan + 1 for scan in range(8) for _ in range(8)]
+    for sx, sy in ink:
+        tile[sy * 8 + sx] = WHITE
+    for sx, sy in ink:
+        tx, ty = sx + 1, sy + 1
+        if tx < 8 and ty < 8 and (tx, ty) not in ink:
+            tile[ty * 8 + tx] = SHADOW
+    return tile
+
+
 def palette(steps, shadow):
     """One row: eight scanline colors, then the shared metal and ink."""
     if len(steps) != 8:
@@ -346,6 +365,8 @@ def bake_window(first_tile):
     for char in CHARACTERS:
         glyph[ord(char)] = first_tile + len(tiles)
         tiles.append(paint_glyph(font, char))
+    glyph[ord(">")] = first_tile + len(tiles)
+    tiles.append(paint_mark())
     for index, name in enumerate(FRAME_ORDER):
         if name == "fill":
             glyph[ord(" ")] = first_tile + index

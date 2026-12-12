@@ -19,7 +19,11 @@ The battle menu is a four-command window in the manner of Final Fantasy IV–VI.
 
 Keep the two windows.
 
-The left window is the root command list. Its interior is 10 tiles wide and 6 tiles tall, so each entry is one short word with a cursor:
+The left window names the enemy and does not list HP. Both windows are 64 pixels tall. While a command is open, a second window of that same height is drawn with its left edge one tile in from the enemy window and its right edge one tile short of the enemy window's right border. Fight, Magic, Skill, and Item sit in it. The command window goes away for the swing and for the result, and the name shows again.
+
+```text
+Briarwolf
+```
 
 ```text
 >Fight
@@ -28,19 +32,18 @@ The left window is the root command list. Its interior is 10 tiles wide and 6 ti
  Item
 ```
 
-The right window is 18 tiles wide. While the root list is up, the top row is the message line and the next four rows are the party. Current HP and MP are enough. Maximums stay on the field status screen.
+The right window is 18 tiles wide. Its first four rows are the party. Current HP and MP are enough. Maximums stay on the field status screen. The note stays on the last interior row.
 
 ```text
-Briarwolf      58
- Kael     48  18
- Lyra     43  12
->Theron   35  28
- Mira     38  30
+Kael      48  18
+Lyra      43  12
+Theron    35  28
+Mira      38  30
 ```
 
-The active actor’s row carries the marker. Empty party slots stay blank.
+The party faces the enemy. The enemy faces the party. A downward triangle over a head marks whose turn it is. While a target is being chosen, that triangle moves onto the enemy or the chosen ally and bobs. The menu cursor only marks a command, a skill, a gem, or an item. Empty party slots stay blank.
 
-A submenu replaces the right window until B. Skill names, gem names, and item counts fit in 18 tiles. The left window keeps the parent command marked.
+A submenu replaces the right window until B. Skill names, gem names, and item counts fit in 18 tiles. The command list stays popped over the enemy name, with the parent command marked.
 
 ```text
 >Healing Art     5
@@ -48,9 +51,9 @@ A submenu replaces the right window until B. Skill names, gem names, and item co
  Defend
 ```
 
-Targeting an ally puts the party rows back and moves the cursor onto them. Targeting the enemy puts the cursor on the message line, which already names that enemy. A later group lists its members in the right window the same way.
+Targeting an ally puts the party rows back and moves the triangle onto the chosen head. Targeting the enemy moves the triangle onto the enemy. A later group lists its members in the right window the same way.
 
-A result uses the message line for one sentence, then the next actor’s commands appear. “Lyra attacks for 14.” HP on the party rows updates with that line.
+A basic attack, and the enemy’s hit, step the attacker forward along the way they face and play that facing’s swing. The target flashes white when the swing lands. The triangle stays off during the swing. Other results still use the message line for one sentence, then the next actor’s commands appear. HP updates with the swing.
 
 A is confirm. B backs up one level and restores that level’s cursor. From the root list, B does nothing. Start does nothing during a command. A disabled row stays visible. Confirming it leaves the menu where it is and prints one reason on the message line.
 
@@ -103,7 +106,7 @@ L and R together run from a fight that allows it. The leave is the same as Quit 
 
 A field wipe is a loss. The party returns to the map with no reward, and the enemy is still there. A story battle can script a different continue later. The prototype’s retreat, which heals the party and deletes the fight, is not the rule.
 
-A win replaces the right window with the result: a crown amount, an experience amount, and one drop. A steps through it, then the field restore runs. A level threshold gets its own page after the result. Winning does not raise the whole party by a level.
+A win replaces the right window with the result: a crown amount, an experience amount, and one drop. A steps through it, then the field restore runs. The peon steps a short walk away and can be fought again. A level threshold gets its own page after the result. Winning does not raise the whole party by a level.
 
 A boss at half HP prints one message and applies its authored stat change, then the command window returns. A party-wide hit on a later round is data on that enemy. It resolves before the next command list, on the message line.
 
@@ -123,8 +126,8 @@ A box is done when it is true in the ROM. Do them in order. `PLAN_battle.md` is 
 
 ### Words on the windows
 
-- [ ] The left window shows Fight, Magic, Skill, and Item. The cursor moves among them and wraps.
-- [x] The right window’s top row shows the enemy name. The next rows show the party names with HP and MP from memory.
+- [ ] While a command is open, Fight, Magic, Skill, and Item pop over the enemy name. The cursor moves among them and wraps. The name returns, with no HP, when the swing or the result starts.
+- [x] The right window’s first rows show the party names with HP and MP from memory. The enemy’s HP is not listed.
 - [x] Those letters are BG2 tiles through `MenuGlyph`. The actor sprites are unchanged.
 - [ ] B on the root list stays in the fight.
 
@@ -180,6 +183,6 @@ A box is done when it is true in the ROM. Do them in order. `PLAN_battle.md` is 
 
 - [ ] A boss at half HP prints its phase line and uses its new attack and defense.
 - [ ] An enemy marked for a party hit can strike every living actor on its round, on one message line.
-- [ ] A win shows crowns, experience, and one drop, then returns to the field. The peon is gone for this visit.
+- [ ] A win shows crowns, experience, and one drop, then returns to the field. The peon stands a short walk away.
 - [ ] A crossed level threshold gets its own page. Other wins do not.
 - [ ] L+R on a boss or on the scripted briarwolf does not leave the fight.

@@ -863,7 +863,7 @@ ResFight:
 	jsr HurtEnemy
 	.accu 8
 	php
-	jsr NoteActor
+	jsr ClearNote
 	.accu 8
 	plp
 	bcc +
@@ -1253,7 +1253,8 @@ EnemyHit:
 	lda #$00
 	sta.l btl_guard
 	sta.l btl_brace
-	NoteMsg MsgHits
+	jsr ClearNote
+	.accu 8
 	lda #NEXT_AFTER
 	jmp BeginHold
 
@@ -1686,15 +1687,12 @@ LeaveFight:
 	sta.l btl_xp
 	sep #$20
 	.accu 8
-	lda #1
-	sta battle_end
 	bra LeaveGo
 LeaveLoss:
 	jsr RestoreSnap
 	.accu 8
-	lda #$00
-	sta battle_end
 LeaveGo:
+	stz battle_end
 	lda #5
 	sta battle
 	stz battle_time
@@ -1707,8 +1705,18 @@ Compose:
 	sta.l btl_dirty
 	jsr BlankBars
 	.accu 8
+	lda.l btl_mode
+	cmp #MODE_HOLD
+	beq ComposeFoe
+	cmp #MODE_RESULT
+	beq ComposeFoe
 	jsr DrawCmds
 	.accu 8
+	bra ComposeSide
+ComposeFoe:
+	jsr DrawFoe
+	.accu 8
+ComposeSide:
 	lda.l btl_mode
 	cmp #MODE_SKILL
 	beq ComposeList
@@ -1768,17 +1776,14 @@ CmdLoop:
 	jsr OpenLine
 	.accu 8
 	plx
-	lda #$20
-	ldy #$00
-	sta [line_c],y
 	lda.l btl_mode
 	cmp #MODE_RESULT
 	beq CmdText
 	txa
 	cmp.l btl_cmd
 	bne CmdText
-	lda #$2d
-	ldy #$00
+	lda #$3e
+	ldy #$01
 	sta [line_c],y
 CmdText:
 	phx
@@ -1795,9 +1800,9 @@ CmdText:
 	sta src_c+2
 	jsr LoadStr
 	.accu 8
-	lda #1
+	lda #2
 	sta $0096
-	lda #8
+	lda #7
 	sta $0097
 	jsr Blit
 	.accu 8
@@ -1807,23 +1812,16 @@ CmdText:
 	bne CmdLoop
 	rts
 
-DrawParty:
+; The left window's own text is the enemy name, with no HP. The command
+; window is the same height and sits one tile to the right, so the enemy
+; window's left border stays visible.
+DrawFoe:
 	.accu 8
 	.index 8
 	lda #$00
-	ldx #$01
+	ldx #$00
 	jsr OpenLine
 	.accu 8
-	lda #$20
-	ldy #$00
-	sta [line_c],y
-	lda.l btl_mode
-	cmp #MODE_ENEMY
-	bne WolfName
-	lda #$2d
-	ldy #$00
-	sta [line_c],y
-WolfName:
 	rep #$20
 	.accu 16
 	lda #NameWolf
@@ -1836,47 +1834,22 @@ WolfName:
 	.accu 8
 	lda #1
 	sta $0096
-	lda #10
+	lda #9
 	sta $0097
-	jsr Blit
+	jmp Blit
+
+DrawParty:
 	.accu 8
-	lda #14
-	sta $0096
-	lda.l btl_enemy
-	jsr Print3
-	.accu 8
+	.index 8
 	ldx #$00
 PartyLoop:
 	phx
 	txa
-	inc a
 	ldx #$01
 	jsr OpenLine
 	.accu 8
 	plx
 	lda #$20
-	ldy #$00
-	sta [line_c],y
-	lda.l btl_mode
-	cmp #MODE_ALLY
-	bne PartyActor
-	txa
-	cmp.l btl_row
-	bne PartyName
-	lda #$2d
-	ldy #$00
-	sta [line_c],y
-	bra PartyName
-PartyActor:
-	lda.l btl_mode
-	cmp #MODE_ENEMY
-	beq PartyName
-	cmp #MODE_RESULT
-	beq PartyName
-	txa
-	cmp.l btl_actor
-	bne PartyName
-	lda #$2d
 	ldy #$00
 	sta [line_c],y
 PartyName:
@@ -1946,7 +1919,7 @@ ListDraw:
 	txa
 	cmp.l btl_row
 	bne ListBody
-	lda #$2d
+	lda #$3e
 	ldy #$00
 	sta [line_c],y
 ListBody:
@@ -2494,10 +2467,146 @@ DmaRow:
 	iny
 	cpy #$06
 	bne DmaRow
+	jsr PopFrame
+	.accu 8
 	lda #$00
 	sta.l btl_dirty
 	plp
 	rtl
+
+; Command window: same 64px height as the menu. Its left edge is one tile
+; in from the enemy window, and its right edge stops one tile short of the
+; enemy window's right border. Closing it puts the top and bottom back.
+PopFrame:
+	php
+	sep #$30
+	.accu 8
+	.index 8
+	lda.l btl_mode
+	cmp #MODE_HOLD
+	beq PopShut
+	cmp #MODE_RESULT
+	beq PopShut
+	lda #20
+	sta $60
+	lda #1
+	jsr PopCol
+	.accu 8
+	lda #MENU_TL
+	jsr PopTile
+	.accu 8
+	ldy #8
+PopTop:
+	lda #MENU_T
+	jsr PopTile
+	.accu 8
+	dey
+	bne PopTop
+	lda #MENU_TR
+	jsr PopTile
+	.accu 8
+	lda #21
+	sta $60
+PopSide:
+	lda #1
+	jsr PopCol
+	.accu 8
+	lda #MENU_L
+	jsr PopTile
+	.accu 8
+	lda #10
+	jsr PopCol
+	.accu 8
+	lda #MENU_R
+	jsr PopTile
+	.accu 8
+	inc $60
+	lda $60
+	cmp #27
+	bcc PopSide
+	lda #1
+	jsr PopCol
+	.accu 8
+	lda #MENU_BL
+	jsr PopTile
+	.accu 8
+	ldy #8
+PopBot:
+	lda #MENU_B
+	jsr PopTile
+	.accu 8
+	dey
+	bne PopBot
+	lda #MENU_BR
+	jsr PopTile
+	.accu 8
+	bra PopExit
+PopShut:
+	lda #20
+	sta $60
+	lda #1
+	jsr PopCol
+	.accu 8
+	ldy #10
+PopFixTop:
+	lda #MENU_T
+	jsr PopTile
+	.accu 8
+	dey
+	bne PopFixTop
+	lda #27
+	sta $60
+	lda #1
+	jsr PopCol
+	.accu 8
+	ldy #10
+PopFixBot:
+	lda #MENU_B
+	jsr PopTile
+	.accu 8
+	dey
+	bne PopFixBot
+PopExit:
+	plp
+	rts
+
+PopCol:
+	.accu 8
+	.index 8
+	sta $61
+	rep #$20
+	.accu 16
+	lda $60
+	and #$00ff
+	asl a
+	asl a
+	asl a
+	asl a
+	asl a
+	sta $62
+	lda $61
+	and #$00ff
+	clc
+	adc $62
+	clc
+	adc #$5800
+	sta $2116
+	sep #$20
+	.accu 8
+	rts
+
+PopTile:
+	.accu 8
+	.index 8
+	sta $2118
+	lda $60
+	sec
+	sbc #20
+	asl a
+	asl a
+	ora #$20
+	sta $2119
+	rts
 
 DmaLeft:
 	.accu 8
@@ -2603,7 +2712,7 @@ ExpRow:
 	asl a
 	asl a
 	ora #$20
-	sta $008B
+	sta $009F
 	rep #$20
 	.accu 16
 	jsr TileRow
@@ -2689,7 +2798,7 @@ ExpTile:
 	pla
 	sta [$0084],y
 	iny
-	lda $008B
+	lda $009F
 	sta [$0084],y
 	inc $008C
 	lda $008C

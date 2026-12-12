@@ -7,7 +7,7 @@ Touching the peon plays a 36-step Mode 7 swirl, two frames on each step, starts 
 - [x] One hero and one enemy. Both HP values live in memory and change on screen.
 - [x] Attack deals a fixed amount. The enemy then hits for a fixed amount.
 - [ ] Hero HP at 0 is a loss. Return to the field. The peon is still there.
-- [ ] Enemy HP at 0 is a win. One result line names a gold amount and an XP amount, then the field. The peon is gone for this visit.
+- [ ] Enemy HP at 0 is a win. One result line names a gold amount and an XP amount, then the field. The peon stands a short walk away.
 - [ ] Quit still leaves with no reward. The peon is still there.
 
 ## Screen

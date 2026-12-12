@@ -344,7 +344,50 @@ def bake_actor(source, cells=WALK_CELLS):
             chr_data[tile_id * 32:tile_id * 32 + 32] = planar
     palette = [(0, 0, 0)] + colors + [(0, 0, 0)] * (15 - len(colors))
     pal_data = b"".join(struct.pack("<H", snes_color(color)) for color in palette)
-    return bytes(chr_data), pal_data, bytes(preview), len(colors)
+    return bytes(chr_data), pal_data, bytes(preview), len(colors), colors
+
+
+def stamp_frames(chr_data, source, cells, colors, start_frame):
+    """Write more poses into an 8-frame block using a palette that is already built.
+
+    The indices match that palette, so a walker swing can live in the peon
+    block and still be drawn with the walker colors.
+    """
+    width, height, pixels = pack_sprites.read_png(source)
+    data = bytearray(chr_data)
+    cell = 32
+    lookup = {color: i + 1 for i, color in enumerate(colors)}
+
+    def nearest(rgb):
+        known = lookup.get(rgb)
+        if known is not None:
+            return known
+        best = min(colors, key=lambda color: sum((a - b) * (a - b) for a, b in zip(color, rgb)))
+        return lookup[best]
+
+    for offset, (col, row) in enumerate(cells):
+        frame = start_frame + offset
+        if frame > 7:
+            raise ValueError("an actor block holds 8 frames")
+        x0 = col * cell + (cell - 16) // 2
+        y0 = row * cell + (cell - 16) // 2
+        if x0 + 16 > width or y0 + 16 > height:
+            raise ValueError(f"pose {(col, row)} is outside the actor sheet")
+        crop = [pixels[(y0 + y) * width + x0 + x] for y in range(16) for x in range(16)]
+        indices = [0 if pixel[3] < 128 else nearest(tuple(pixel[:3])) for pixel in crop]
+        name = frame * 2
+        for tile_y, tile_x, tile_id in ((0, 0, name), (0, 8, name + 1), (8, 0, name + 16), (8, 8, name + 17)):
+            tile = [indices[(tile_y + y) * 16 + tile_x + x] for y in range(8) for x in range(8)]
+            planar = bytearray(32)
+            for y in range(8):
+                for x in range(8):
+                    color = tile[y * 8 + x]
+                    mask = 0x80 >> x
+                    for plane in range(4):
+                        if color & (1 << plane):
+                            planar[(y * 2 if plane < 2 else 16 + y * 2) + (plane & 1)] |= mask
+            data[tile_id * 32:tile_id * 32 + 32] = planar
+    return bytes(data)
 
 
 def snes_word_index(tile_x, tile_y):
@@ -515,7 +558,7 @@ def main():
     (args.out / "field.pal").write_bytes(pal_data)
     (args.out / "field.col").write_bytes(collision)
     (args.out / "field-anim.chr").write_bytes(anim_blob)
-    actor_chr, actor_pal, actor_preview, actor_colors = bake_actor(SOURCE_ACTOR)
+    actor_chr, actor_pal, actor_preview, actor_colors, _actor_list = bake_actor(SOURCE_ACTOR)
     (args.out / "field-actor.chr").write_bytes(actor_chr)
     (args.out / "field-actor.pal").write_bytes(actor_pal)
     pack_logo.write_png(args.out / "field-actor-preview.png", 16, 16, actor_preview)

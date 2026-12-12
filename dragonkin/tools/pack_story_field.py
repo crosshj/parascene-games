@@ -20,9 +20,9 @@ OVER = Path(__file__).resolve().parents[1] / "assets" / "punyworld-overworld-til
 DUN = Path(__file__).resolve().parents[1] / "assets" / "PUNY_DUNGEON_v1" / "punyworld-dungeon-tileset.png"
 ACTOR = Path(__file__).resolve().parents[1] / "assets" / "Puny-Characters" / "Human-Worker-Cyan.png"
 PEON = Path(__file__).resolve().parents[1] / "assets" / "Puny-Characters" / "Orc-Peon-Red.png"
-# South row of the peon sheet. Column 1 is the stand. Column 22 is that stand
-# with the eyes shut, so the two cells are the idle blink.
-PEON_CELLS = ((1, 0), (22, 0))
+# South stand and its blink are the field idle. The east stand faces the
+# party in battle. Columns 4 and 7 of that row are the swing's windup and hit.
+PEON_CELLS = ((1, 0), (22, 0), (1, 2), (4, 2), (7, 2))
 
 # Existing cells. Houses are one cottage. The door is the dungeon entrance.
 # The bridge tile is the pier and the river crossing.
@@ -1764,8 +1764,11 @@ def bake(out):
         blob = b"".join(struct.pack("<H", pack_field_assets.snes_color(color)) for color in shifted)
         pal_blobs.append(blob + bytes(512 - len(blob)))
 
-    actor_chr, actor_pal, _preview, _actor_colors = pack_field_assets.bake_actor(ACTOR)
-    peon_chr, peon_pal, _peon_preview, _peon_colors = pack_field_assets.bake_actor(PEON, PEON_CELLS)
+    actor_chr, actor_pal, _preview, _actor_colors, actor_colors = pack_field_assets.bake_actor(ACTOR)
+    peon_chr, peon_pal, _peon_preview, _peon_colors, _peon_colors_list = pack_field_assets.bake_actor(PEON, PEON_CELLS)
+    # West windup and strike, indexed for the walker palette. They occupy the
+    # two free frames after the peon's own poses. Battle draws them on palette 7.
+    peon_chr = pack_field_assets.stamp_frames(peon_chr, ACTOR, ((4, 6), (7, 6)), actor_colors, 5)
     font_chr, glyph_table = build_font()
     digit_chr = build_digits(glyph_table)
     # The walker owns tiles 0-31 and the glyphs own 32-63. The peon is the next
