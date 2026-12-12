@@ -188,24 +188,27 @@ SwirlIndex:
 	plp
 	rts
 
-; One enemy on the left, four party members on the right.
-; The enemy uses the east stand, so it faces the party. Party tiles face west.
-; Kael keeps the walker. Lyra, Theron, and Mira have their own west poses
-; on OBJ palette 5. X, Y, tile, attribute. Feet stay above the menu at y=160.
+; One enemy on the left, four party members on the right. All party sprites
+; face west and use OBJ palette 5. X, Y, tile, attribute. Feet stay above the
+; menu at y=160.
 BattleActors:
 	.db 48, 112, 68, $3c
-	.db 152, 88, 12, $3e
+	.db 152, 88, KAEL_STAND, KAEL_ATTR
 	.db 168, 104, LYRA_STAND, LYRA_ATTR
 	.db 184, 120, THERON_STAND, THERON_ATTR
 	.db 200, 136, MIRA_STAND, MIRA_ATTR
 
 ; Strike tile, then windup tile, for Kael, Lyra, Theron, and Mira.
-; Kael's swing still lives in the peon block. The others use their own poses.
 PartySwing:
-	.db 76, 74
+	.db KAEL_HIT, KAEL_WIND
 	.db LYRA_HIT, LYRA_WIND
 	.db THERON_HIT, THERON_WIND
 	.db MIRA_HIT, MIRA_WIND
+
+PartyWin:
+	.db KAEL_WIN, LYRA_WIN, THERON_WIN, MIRA_WIN
+PartyDead:
+	.db KAEL_DEAD, LYRA_DEAD, THERON_DEAD, MIRA_DEAD
 
 ; Ground 0-4 all use picture 0, the forest, until the others are drawn.
 BattlePicFor:
@@ -239,6 +242,8 @@ BattleActor:
 	sta $005e
 	jsr PoseSwing
 	.accu 8
+	jsr PartyResultPose
+	.accu 8
 	lda $005e
 	bne ActorDraw
 	lda.l btl_mode
@@ -261,6 +266,48 @@ ActorDraw:
 	jsr BattleMark
 	.accu 8
 	jmp BattlePad
+
+; Dead party members lie down. Living party members hold the raised-sword pose
+; for the win fanfare. Slot zero is the enemy; slots 1-4 map to party rows 0-3.
+PartyResultPose:
+	.accu 8
+	.index 16
+	lda $005e
+	beq PartyResultOut
+	phx
+	dec a
+	sep #$10
+	.index 8
+	tax
+	jsr ActorAlive
+	rep #$10
+	.index 16
+	plx
+	bcc PartyPoseDead
+	lda.l btl_mode
+	cmp #MODE_RESULT
+	bne PartyResultOut
+	lda.l btl_outcome
+	cmp #OUT_WIN
+	bne PartyResultOut
+	phx
+	lda $005e
+	dec a
+	tax
+	lda.l PartyWin,x
+	sta $005c
+	plx
+	bra PartyResultOut
+PartyPoseDead:
+	phx
+	lda $005e
+	dec a
+	tax
+	lda.l PartyDead,x
+	sta $005c
+	plx
+PartyResultOut:
+	rts
 ; Upload one stipple of the east stand, then the rows beneath it. btl_ash is
 ; 1-4 for the four sign dissolves and 5 for the empty copy.
 MeltDma:

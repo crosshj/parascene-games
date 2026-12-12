@@ -2059,16 +2059,15 @@ UploadBattlePic:
 	sta $4304
 	lda #$01
 	sta $420b
-	; Lyra, Theron, and Mira. Six strips: the top of three west poses, then
-	; the bottom, for each companion. These tiles sit in the sign-fade copies
-	; battle does not draw. Kael's walker tiles are left alone.
+	; Four party members. Eight strips: five pose tops and bottoms for each
+	; actor. The victory and prone frames are part of the same character block.
 	rep #$10
 	.index 16
 	ldx #$0000
 PartyStrip:
 	rep #$20
 	.accu 16
-	lda #192
+	lda #320
 	sta $4305
 	lda.l PartyDst,x
 	sta $2116
@@ -2084,7 +2083,7 @@ PartyStrip:
 	sta $420b
 	inx
 	inx
-	cpx #12
+	cpx #16
 	bne PartyStrip
 	sep #$10
 	.index 8
@@ -3476,6 +3475,7 @@ FrontOut:
 .include "battle.asm"
 
 .ends
+.include "party-assets.inc"
 .endif
 
 .include "tad-audio.asm"

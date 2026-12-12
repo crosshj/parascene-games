@@ -20,14 +20,14 @@ OVER = Path(__file__).resolve().parents[1] / "assets" / "punyworld-overworld-til
 DUN = Path(__file__).resolve().parents[1] / "assets" / "PUNY_DUNGEON_v1" / "punyworld-dungeon-tileset.png"
 ACTOR = Path(__file__).resolve().parents[1] / "assets" / "Puny-Characters" / "Human-Worker-Cyan.png"
 PEON = Path(__file__).resolve().parents[1] / "assets" / "Puny-Characters" / "Orc-Peon-Red.png"
-# Kael keeps the walker. The others follow the prototype:
-# Lyra the swordswoman, Theron the sylvan archer, Mira the water healer.
+# Battle uses the same four party sprites on one shared OBJ palette.
 PARTY = (
+    ACTOR,
     Path(__file__).resolve().parents[1] / "assets" / "Puny-Characters" / "Warrior-Blue.png",
     Path(__file__).resolve().parents[1] / "assets" / "Puny-Characters" / "Archer-Green.png",
     Path(__file__).resolve().parents[1] / "assets" / "Puny-Characters" / "Mage-Cyan.png",
 )
-PARTY_NAMES = ("LYRA", "THERON", "MIRA")
+PARTY_NAMES = ("KAEL", "LYRA", "THERON", "MIRA")
 # South stand and its blink are the field idle. The east stand faces the
 # party in battle. Columns 4 and 7 of that row are the swing's windup and hit.
 PEON_CELLS = ((1, 0), (22, 0), (1, 2), (4, 2), (7, 2))
@@ -1635,16 +1635,17 @@ def _punch_tile(tile, threshold):
 
 
 def party_asm(out):
-    """Tile numbers and the shared palette for Lyra, Theron, and Mira.
+    """Tile numbers and the shared battle palette for the party.
 
-    Each companion's stand is the base tile. Windup and strike sit two and
-    four names later. Tiles at or above 256 keep their low byte in the OAM
-    name and set attribute bit 0. Attribute $3A is OBJ palette 5, priority 3.
+    Each member's stand is the base tile. Windup, strike, victory, and death
+    poses sit two, four, six, and eight names later. Tiles at or above 256
+    keep their low byte in the OAM name and set attribute bit 0. Attribute
+    $3A is OBJ palette 5, priority 3.
     """
     lines = [
         "",
-        "; Companion battle sprites. Kael stays on the walker.",
-        "; Lyra: Warrior-Blue. Theron: Archer-Green. Mira: Mage-Cyan.",
+        "; Battle sprites. Victory holds the raised-sword pose; zero HP uses",
+        "; the prone pose from each character sheet.",
     ]
     for index, name in enumerate(PARTY_NAMES):
         base = pack_field_assets.PARTY_BASES[index]
@@ -1653,9 +1654,8 @@ def party_asm(out):
         lines.append(f".define {name}_STAND {base & 0xFF}")
         lines.append(f".define {name}_WIND {(base + 2) & 0xFF}")
         lines.append(f".define {name}_HIT {(base + 4) & 0xFF}")
-    lines.append("PartyChr:")
-    lines.append(f'\t.incbin "{(out / "party.chr").resolve().as_posix()}"')
-    lines.append("PartyChrEnd:")
+        lines.append(f".define {name}_WIN {(base + 6) & 0xFF}")
+        lines.append(f".define {name}_DEAD {(base + 8) & 0xFF}")
     lines.append("PartyPal:")
     lines.append(f'\t.incbin "{(out / "party.pal").resolve().as_posix()}"')
     lines.append("PartyPalEnd:")
@@ -1665,12 +1665,22 @@ def party_asm(out):
     for index, base in enumerate(pack_field_assets.PARTY_BASES):
         destinations.append(0x6000 + base * 16)
         destinations.append(0x6000 + (base + 16) * 16)
-        offsets.append(index * 384)
-        offsets.append(index * 384 + 192)
+        offsets.append(index * 640)
+        offsets.append(index * 640 + 320)
     lines.append("\t.dw " + ", ".join(f"${word:04X}" for word in destinations))
     lines.append("PartyOff:")
     lines.append("\t.dw " + ", ".join(str(word) for word in offsets))
     return "\n".join(lines) + "\n"
+
+
+def party_data_asm(out):
+    """Place the larger battle sprite blob in a roomy ROM bank."""
+    return (
+        '.section "PartyAssets" SUPERFREE\n'
+        'PartyChr:\n'
+        f'\t.incbin "{(out / "party.chr").resolve().as_posix()}"\n'
+        '.ends\n'
+    )
 
 
 def bake(out):
@@ -1867,6 +1877,7 @@ def bake(out):
     (out / "party.chr").write_bytes(party_chr)
     (out / "party.pal").write_bytes(party_pal)
     (out / "window.inc").write_text(window_asm + party_asm(out))
+    (out / "party-assets.inc").write_text(party_data_asm(out))
     pack_window.preview(out / "window-preview.png", window_tiles, gold_rows, blue_rows)
     # OBJ palette 6, then the walker at palette 7. The story BG stops at color
     # 154, so $E0-$EF is empty until this upload.
