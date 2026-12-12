@@ -194,6 +194,20 @@ SwirlIndex:
 	plp
 	rts
 
+; One enemy on the left, four party members on the right. The same
+; walker stands in for each party member until they have their own sprites.
+; X, Y, tile, attribute. Feet stay above the menu at y=160.
+BattleActors:
+	.db 48, 112, 64, $3c
+	.db 152, 88, 12, $3e
+	.db 168, 104, 12, $3e
+	.db 184, 120, 12, $3e
+	.db 200, 136, 12, $3e
+
+; Ground 0-4 all use picture 0, the forest, until the others are drawn.
+BattlePicFor:
+	.db 0, 0, 0, 0, 0
+
 BattleOam:
 	.accu 8
 	rep #$10
@@ -201,84 +215,23 @@ BattleOam:
 	stz $2102
 	stz $2103
 	stz oam_n
-	lda battle
-	cmp #4
-	beq BattleMenuText
-	lda #162
-	sta text_y
-	lda #16
-	ldx #BattleAttack
-	jsr PutLine
-	.accu 8
-	lda #172
-	sta text_y
-	lda #16
-	ldx #BattleMagic
-	jsr PutLine
-	.accu 8
-	lda #182
-	sta text_y
-	lda #16
-	ldx #BattleItem
-	jsr PutLine
-	.accu 8
-	lda #192
-	sta text_y
-	lda #16
-	ldx #BattleDefend
-	jsr PutLine
-	.accu 8
-	bra BattleStatus
-BattleMenuText:
-	lda #8
-	sta text_y
-	lda #16
-	ldx #BattleAsk
-	jsr PutLine
-	.accu 8
-	lda #162
-	sta text_y
-	lda #28
-	ldx #BattleQuitWord
-	jsr PutLine
-	.accu 8
-	lda #176
-	sta text_y
-	lda #28
-	ldx #BattleStay
-	jsr PutLine
-	.accu 8
-	lda battle_pick
-	bne BattleStayRow
-	lda #162
-	bra BattleMarkRow
-BattleStayRow:
-	lda #176
-BattleMarkRow:
-	sta text_y
-	lda #16
-	ldx #BattleMark
-	jsr PutLine
-	.accu 8
-BattleStatus:
-	lda #162
-	sta text_y
-	lda #136
-	ldx #BattleName
-	jsr PutLine
-	.accu 8
-	lda #174
-	sta text_y
-	lda #136
-	ldx #BattleHp
-	jsr PutLine
-	.accu 8
-	lda #186
-	sta text_y
-	lda #136
-	ldx #BattleMp
-	jsr PutLine
-	.accu 8
+	ldx #$0000
+BattleActor:
+	lda.l BattleActors,x
+	sta $2104
+	inx
+	lda.l BattleActors,x
+	sta $2104
+	inx
+	lda.l BattleActors,x
+	sta $2104
+	inx
+	lda.l BattleActors,x
+	sta $2104
+	inx
+	inc oam_n
+	cpx #20
+	bcc BattleActor
 BattlePad:
 	lda oam_n
 	cmp #128
@@ -294,11 +247,194 @@ BattleHigh:
 	stz $2102
 	lda #$01
 	sta $2103
-	ldy #$0010
+	; Sprites 0-4 are the 16x16 actors. The rest stay small and off screen.
+	lda #$aa
+	sta $2104
+	lda #$02
+	sta $2104
+	ldy #$000e
 BattleZero:
 	stz $2104
 	dey
 	bne BattleZero
+	rts
+
+; Two empty windows across the whole bottom 64 pixels. The command list
+; is the left 12 columns. The party list is the other 20. They meet, so
+; nothing of the picture shows between them or at the sides. Letters come
+; later. BG2 sits in front of the picture. Each row has its own palette,
+; and the fill inside a row steps down every few pixels.
+BattleWindows:
+	php
+	sep #$20
+	rep #$10
+	.accu 8
+	.index 16
+	lda #$80
+	sta $2115
+	ldx #$7ff0
+	stx $2116
+	ldy #$0010
+	lda #$00
+BattleBlank:
+	sta $2118
+	sta $2119
+	dey
+	bne BattleBlank
+	ldx #$5800
+	stx $2116
+	ldy #$0400
+BattleBg2Clear:
+	lda #$ff
+	sta $2118
+	lda #$01
+	sta $2119
+	dey
+	bne BattleBg2Clear
+	sep #$10
+	.index 8
+	ldx #$00
+	ldy #20
+	lda #12
+	sta $5a
+	lda #8
+	sta $5b
+	jsr BattleFrame
+	.accu 8
+	.index 8
+	ldx #12
+	ldy #20
+	lda #20
+	sta $5a
+	lda #8
+	sta $5b
+	jsr BattleFrame
+	.accu 8
+	plp
+	rtl
+
+BattleFrame:
+	php
+	sep #$30
+	.accu 8
+	.index 8
+	stx $5c
+	sty $5d
+	sty $5e
+	lda $5b
+	sta $5f
+	lda $5c
+	clc
+	adc $5a
+	dec a
+	sta $61
+FrameRow:
+	jsr FrameAddr
+	.accu 8
+	.index 8
+	lda $5a
+	sta $60
+	ldy $5c
+FrameCell:
+	jsr FrameTile
+	.accu 8
+	sta $2118
+	jsr FrameAttr
+	.accu 8
+	iny
+	dec $60
+	bne FrameCell
+	inc $5e
+	dec $5f
+	bne FrameRow
+	plp
+	rts
+
+FrameTile:
+	.accu 8
+	.index 8
+	lda $5e
+	cmp $5d
+	beq FrameTop
+	lda $5d
+	clc
+	adc $5b
+	dec a
+	cmp $5e
+	beq FrameBottom
+	cpy $5c
+	beq FrameLeft
+	cpy $61
+	beq FrameRight
+	lda #MENU_FILL
+	rts
+FrameTop:
+	cpy $5c
+	beq FrameTL
+	cpy $61
+	beq FrameTR
+	lda #MENU_T
+	rts
+FrameTL:
+	lda #MENU_TL
+	rts
+FrameTR:
+	lda #MENU_TR
+	rts
+FrameBottom:
+	cpy $5c
+	beq FrameBL
+	cpy $61
+	beq FrameBR
+	lda #MENU_B
+	rts
+FrameBL:
+	lda #MENU_BL
+	rts
+FrameBR:
+	lda #MENU_BR
+	rts
+FrameLeft:
+	lda #MENU_L
+	rts
+FrameRight:
+	lda #MENU_R
+	rts
+
+FrameAttr:
+	.accu 8
+	; Palette is the row within the window, 0 through 7. Bit 5 is priority.
+	lda $5e
+	sec
+	sbc $5d
+	asl a
+	asl a
+	ora #$20
+	sta $2119
+	rts
+
+FrameAddr:
+	rep #$20
+	.accu 16
+	lda $5e
+	and #$00ff
+	asl a
+	asl a
+	asl a
+	asl a
+	asl a
+	sta $64
+	lda $5c
+	and #$00ff
+	clc
+	adc $64
+	clc
+	adc #$5800
+	sta $2116
+	sep #$20
+	.accu 8
+	lda #$80
+	sta $2115
 	rts
 
 ; A is the left edge. X points at the string. text_y is already set.

@@ -129,6 +129,9 @@
 .define battle_pick $0122
 .define battle_latch $0123
 .define battle_hold $0124
+; The ground under the enemy when the fight starts. 0 forest, 1 path,
+; 2 sand, 3 stone, 4 water. It lives past the six hold bytes.
+.define battle_bg $012a
 ; Scratch for the Mode 7 capture. It runs with NMI off, before the next joypad read.
 .define cap_n $0140
 .define cap_finex $0142
@@ -1267,7 +1270,7 @@ StoryIndexed:
 	lda [col_ptr],y
 	rep #$20
 	.accu 16
-	and #$00ff
+	and #$0001
 	bne PointYes
 .else
 	cmp #FIELD_MAP_H
@@ -1293,7 +1296,7 @@ PointIndexed:
 	lda.l FieldCollision,x
 	rep #$20
 	.accu 16
-	and #$00ff
+	and #$0001
 	bne PointYes
 .endif
 	clc
@@ -1497,6 +1500,8 @@ TouchAbsY:
 	lda #1
 	sta battle_latch
 	stz battle_time
+	jsr PickBattleBg
+	.accu 8
 	jsr BuildMode7
 	.accu 8
 	lda #SONG_ALERT
@@ -1770,6 +1775,69 @@ BuildMode7:
 	plp
 	rts
 
+; The high nibble of the cell under the enemy. Off the map stays forest.
+PickBattleBg:
+	php
+	rep #$30
+	.accu 16
+	.index 16
+	lda peon_wx
+	clc
+	adc #FEET_X
+	lsr a
+	lsr a
+	lsr a
+	lsr a
+	sta tile_x
+	lda peon_wy
+	clc
+	adc #FEET_Y
+	lsr a
+	lsr a
+	lsr a
+	lsr a
+	cmp map_h
+	bcs BattleBgForest
+	sta tile_y
+	lda tile_x
+	cmp map_w
+	bcs BattleBgForest
+	lda #$0000
+	ldy tile_y
+	beq BattleBgIndexed
+BattleBgMul:
+	clc
+	adc map_w
+	dey
+	bne BattleBgMul
+BattleBgIndexed:
+	clc
+	adc tile_x
+	tay
+	sep #$20
+	.accu 8
+	lda [col_ptr],y
+	lsr a
+	lsr a
+	lsr a
+	lsr a
+	sta battle_bg
+	plp
+	rts
+BattleBgForest:
+	sep #$20
+	.accu 8
+	stz battle_bg
+	plp
+	rts
+
+; Battle VRAM, in words:
+; $0000-$501F  the picture, 8bpp. Tile 0 is empty. Tiles 1-640 are the scene.
+; $5400-$57FF  BG1 tilemap. The bottom eight rows stay empty for the menu.
+; $5800-$5BFF  BG2 tilemap, the two menu windows.
+; $6000-$7EBF  field sprites, moved up so the picture can have the low VRAM.
+; $7FF0        one blank sprite tile, so empty menu cells stay transparent.
+; Picture colors sit at CGRAM 128. Menu palettes 0-7 are colors 0-127.
 BuildBattleScreen:
 	php
 	sei
@@ -1781,15 +1849,19 @@ BuildBattleScreen:
 	stz $2106
 	lda #$03
 	sta $2105
-	stz $2107
-	lda #$01
+	lda #$54
+	sta $2107
+	lda #$58
+	sta $2108
+	lda #$60
 	sta $210b
-	lda #$11
+	lda #$13
 	sta $212c
 	stz $212d
 	stz $2130
 	stz $2131
-	lda #$02
+	; Sprite base 3 is word $6000. Size stays 8x8 and 16x16.
+	lda #$03
 	sta $2101
 	stz $210d
 	stz $210d
@@ -1797,29 +1869,13 @@ BuildBattleScreen:
 	stz $210e
 	jsr ClearOam
 	.accu 8
+	; Actor colors go down first. That upload also writes a window block at
+	; $A0, and the picture palette now lives across those same colors.
 	jsr UploadStoryActorPal
 	.accu 8
-	jsr BattleColors
+	jsr UploadBattlePic
 	.accu 8
-	rep #$10
-	.index 16
-	ldx #$1000
-	lda #$01
-	jsr SolidTile
-	.accu 8
-	ldx #$1020
-	lda #$02
-	jsr SolidTile
-	.accu 8
-	ldx #$1040
-	lda #$03
-	jsr SolidTile
-	.accu 8
-	ldx #$1060
-	lda #$04
-	jsr SolidTile
-	.accu 8
-	jsr BattleMap
+	jsl BattleWindows
 	.accu 8
 	lda #$00
 	sta $2100
@@ -1829,79 +1885,123 @@ BuildBattleScreen:
 	plp
 	rts
 
-; Color 1 field, 2 border, 3 window, 4 the empty stand. Sprite white is $FD.
-BattleColors:
-	.accu 8
-	stz $2121
-	lda #$00
-	sta $2122
-	sta $2122
-	lda #$44
-	sta $2122
-	lda #$19
-	sta $2122
-	lda #$5a
-	sta $2122
-	lda #$63
-	sta $2122
-	lda #$21
-	sta $2122
-	lda #$10
-	sta $2122
-	lda #$a2
-	sta $2122
-	lda #$0c
-	sta $2122
-	lda #$fd
-	sta $2121
-	lda #$ff
-	sta $2122
-	lda #$7f
-	sta $2122
-	rts
-
-; A is the color index, 1 through 3. X is the VRAM word address.
-SolidTile:
+; battle_bg names the ground. Every ground still uses the forest picture.
+UploadBattlePic:
 	php
-	rep #$10
+	sep #$30
+	.accu 8
+	.index 8
+	; BattlePicFor is the ground-to-picture map. Forest is the only picture,
+	; so the value is recorded and the forest upload follows either way.
+	lda battle_bg
+	and #$07
+	tax
+	lda.l BattlePicFor,x
+	sta $5a
+	rep #$20
+	.accu 16
+	lda #BattleChrAEnd-BattleChrA
+	sta $4305
+	lda #BattleChrA
+	sta $4302
+	stz $2116
 	sep #$20
 	.accu 8
-	.index 16
-	stx $2116
-	sta $08
+	lda #:BattleChrA
+	sta $4304
+	lda #$01
+	sta $4300
+	lda #$18
+	sta $4301
 	lda #$80
 	sta $2115
-	lda $08
-	ldy #$0004
-SolidPair:
-	ldx #$0008
-SolidRow:
-	pha
-	and #$01
-	beq SolidLo
-	lda #$ff
-	bra SolidLoPut
-SolidLo:
+	lda #$01
+	sta $420b
+	rep #$20
+	.accu 16
+	lda #BattleChrBEnd-BattleChrB
+	sta $4305
+	lda #BattleChrB
+	sta $4302
+	lda #$4000
+	sta $2116
+	sep #$20
+	.accu 8
+	lda #:BattleChrB
+	sta $4304
+	lda #$01
+	sta $420b
+	rep #$20
+	.accu 16
+	lda #BattleMapEnd-BattleMap
+	sta $4305
+	lda #BattleMap
+	sta $4302
+	lda #$5400
+	sta $2116
+	sep #$20
+	.accu 8
+	lda #:BattleMap
+	sta $4304
+	lda #$01
+	sta $420b
+	rep #$20
+	.accu 16
+	lda #128
+	sta $4305
+	lda #BattlePal
+	sta $4302
+	sep #$20
+	.accu 8
+	lda #:BattlePal
+	sta $4304
 	lda #$00
-SolidLoPut:
-	sta $2118
-	pla
-	pha
-	and #$02
-	beq SolidHi
-	lda #$ff
-	bra SolidHiPut
-SolidHi:
+	sta $4300
+	lda #$22
+	sta $4301
+	lda #128
+	sta $2121
+	lda #$01
+	sta $420b
+	rep #$20
+	.accu 16
+	lda #StoryActorChrEnd-StoryActorChr
+	sta $4305
+	lda #StoryActorChr
+	sta $4302
+	lda #$6000
+	sta $2116
+	sep #$20
+	.accu 8
+	lda #:StoryActorChr
+	sta $4304
+	lda #$01
+	sta $4300
+	lda #$18
+	sta $4301
+	lda #$80
+	sta $2115
+	lda #$01
+	sta $420b
+	; Eight blue palettes, one per menu row, at colors 0-127. The picture
+	; owns colors 128-191, so it can keep its 63 colors.
+	rep #$20
+	.accu 16
+	lda #256
+	sta $4305
+	lda #WindowPal
+	sta $4302
+	sep #$20
+	.accu 8
+	lda #:WindowPal
+	sta $4304
 	lda #$00
-SolidHiPut:
-	sta $2119
-	pla
-	dex
-	bne SolidRow
-	lsr a
-	lsr a
-	dey
-	bne SolidPair
+	sta $4300
+	lda #$22
+	sta $4301
+	stz $2121
+	lda #$01
+	sta $420b
 	plp
 	rts
 
@@ -1931,149 +2031,6 @@ ClearOamHigh:
 	dey
 	bne ClearOamHigh
 	plp
-	rts
-
-BattleMap:
-	.accu 8
-	rep #$30
-	.accu 16
-	.index 16
-	lda #$0080
-	sta $2115
-	stz $2116
-	ldy #$0400
-BattleClear:
-	stz $2118
-	dey
-	bne BattleClear
-	sep #$20
-	.accu 8
-	ldx #$00
-	ldy #$00
-	lda #32
-	sta $00
-	lda #3
-	sta $01
-	lda #2
-	sta $08
-	jsr DrawBox
-	.accu 8
-	ldx #$00
-	ldy #19
-	lda #15
-	sta $00
-	lda #9
-	sta $01
-	lda #2
-	sta $08
-	jsr DrawBox
-	.accu 8
-	ldx #14
-	ldy #19
-	lda #18
-	sta $00
-	lda #9
-	sta $01
-	lda #2
-	sta $08
-	jsr DrawBox
-	.accu 8
-	ldx #2
-	ldy #8
-	lda #8
-	sta $00
-	lda #8
-	sta $01
-	lda #3
-	sta $08
-	jsr DrawBox
-	.accu 8
-	ldx #22
-	ldy #8
-	lda #8
-	sta $00
-	lda #8
-	sta $01
-	lda #3
-	sta $08
-	jsr DrawBox
-	.accu 8
-	rts
-
-; X,Y origin and $00 width, $01 height, in tiles. Border is tile 1, inside is tile 2.
-DrawBox:
-	php
-	sep #$30
-	.accu 8
-	.index 8
-	stx $02
-	sty $03
-	sty $04
-	lda $01
-	sta $05
-BoxRow:
-	jsr BoxAddr
-	.accu 8
-	lda $00
-	sta $06
-	ldy $02
-BoxCell:
-	cpy $02
-	beq BoxEdge
-	lda $02
-	clc
-	adc $00
-	sec
-	sbc #1
-	sta $07
-	cpy $07
-	beq BoxEdge
-	lda $04
-	cmp $03
-	beq BoxEdge
-	lda $03
-	clc
-	adc $01
-	sec
-	sbc #1
-	cmp $04
-	beq BoxEdge
-	lda $08
-	bra BoxWrite
-BoxEdge:
-	lda #1
-BoxWrite:
-	sta $2118
-	stz $2119
-	iny
-	dec $06
-	bne BoxCell
-	inc $04
-	dec $05
-	bne BoxRow
-	plp
-	rts
-
-BoxAddr:
-	rep #$20
-	.accu 16
-	lda $04
-	and #$00ff
-	asl a
-	asl a
-	asl a
-	asl a
-	asl a
-	sta $0e
-	lda $02
-	and #$00ff
-	clc
-	adc $0e
-	sta $2116
-	sep #$20
-	.accu 8
-	lda #$80
-	sta $2115
 	rts
 .endif
 
@@ -2612,6 +2569,7 @@ EnterStory:
 	stz battle
 	stz battle_time
 	stz battle_latch
+	stz battle_bg
 	rep #$20
 	.accu 16
 	lda #PEON_X
@@ -2680,6 +2638,11 @@ UploadStoryGfx:
 	lda #$01
 	sta $420b
 	jsr UploadStoryActorPal
+	; Battle points BG1 at word $0000 and turns BG2 on. The field picture
+	; lives at word $1000, and BG2 stays off.
+	lda #$01
+	sta $210b
+	stz $2108
 	lda #$02
 	sta $2101
 	lda #$03
@@ -2870,7 +2833,7 @@ UploadStoryActorPal:
 	sta $4300
 	lda #$22
 	sta $4301
-	; OBJ palettes 2-5, the blue block. Signs swap in the gold block.
+	; OBJ palettes 2-5, the first half of the blue block. Signs swap in gold.
 	; The field picture stops at color 154, so $A0 is free.
 	lda #$a0
 	sta $2121
@@ -3366,4 +3329,5 @@ FrontOut:
 
 .ifdef STORY_ATLAS
 .include "story-field.inc"
+.include "battle.inc"
 .endif

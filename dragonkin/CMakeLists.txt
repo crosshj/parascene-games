@@ -34,6 +34,7 @@ set(TITLE_INC "${PACK_DIR}/title.inc")
 set(SONG_INC "${PACK_DIR}/songid.inc")
 set(AUDIO_ASM "${PACK_DIR}/audio.asm")
 set(FIELD_INC "${PACK_DIR}/field-assets.inc")
+set(BATTLE_INC "${PACK_DIR}/battle.inc")
 set(ROM "${PACK_DIR}/dragonkin.sfc")
 set(DEV_ROM "${PACK_DIR}/dragonkin-dev.sfc")
 get_filename_component(DISC_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../build" ABSOLUTE)
@@ -184,6 +185,11 @@ add_custom_command(
 		"${PACK_DIR}/field-actor.pal"
 		"${PACK_DIR}/field-anim.chr"
 		"${PACK_DIR}/story-field.inc"
+		"${BATTLE_INC}"
+		"${PACK_DIR}/battle-a.chr"
+		"${PACK_DIR}/battle-b.chr"
+		"${PACK_DIR}/battle.map"
+		"${PACK_DIR}/battle.pal"
 		"${PACK_DIR}/story.chr"
 		"${PACK_DIR}/story.pal"
 		"${PACK_DIR}/story-actor.chr"
@@ -221,6 +227,23 @@ add_custom_command(
 		"${CMAKE_CURRENT_SOURCE_DIR}/assets/PUNY_DUNGEON_v1/punyworld-dungeon-tileset.png"
 		"${CMAKE_CURRENT_SOURCE_DIR}/assets/Puny-Characters/Human-Worker-Cyan.png"
 		"${CMAKE_CURRENT_SOURCE_DIR}/assets/Puny-Characters/Orc-Peon-Red.png"
+	VERBATIM
+)
+
+add_custom_command(
+	OUTPUT
+		"${BATTLE_INC}"
+		"${PACK_DIR}/battle-a.chr"
+		"${PACK_DIR}/battle-b.chr"
+		"${PACK_DIR}/battle.map"
+		"${PACK_DIR}/battle.pal"
+		"${PACK_DIR}/battle-preview.png"
+	COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_battle.py"
+		"${PACK_DIR}"
+	DEPENDS
+		"${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_battle.py"
+		"${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_field_assets.py"
+		"${CMAKE_CURRENT_SOURCE_DIR}/screens/battle/forest.png"
 	VERBATIM
 )
 add_custom_target(dragonkin ALL DEPENDS "${ROM}")

@@ -2,12 +2,13 @@
 
 Runner draws credits with Daniel Linssen's m5x7. The same outlines become
 8x8 sprite tiles here: capitals, digits, and the punctuation signs already
-use. Each tile is filled so a window row is one sprite deep. Four
-sprite palettes share the metal and the white ink, and each one carries a
-different fill, so the same tiles step down the gradient. The blue
-block is kept for other dialogs. Signs use the gold block. Four extra
-copies punch a 4x4 dither through every opaque pixel. Color 0 is
-transparent, so the field shows through as a sign fades.
+use. Each tile is filled so a window row is one sprite deep. The metal and
+the white ink are the same in every palette. Indices 1-8 are the eight
+scanlines of that row, so one tile set steps down as the palette changes.
+Blue is eight palettes, one per row of the battle menu. Gold is four
+palettes, one per row of a sign. Four extra copies punch a 4x4 dither
+through every opaque pixel. Color 0 is transparent, so the field shows
+through as a sign fades.
 """
 from pathlib import Path
 import struct
@@ -19,10 +20,10 @@ ROOT = Path(__file__).resolve().parents[2]
 FONT = ROOT / "web" / "brand" / "m5x7.ttf"
 
 CLEAR = 0
-FILL = 1
-DARK = 8
-MID = 9
-GRAY = 10
+# Indices 1-8 are the eight scanlines of a row. The palette supplies the color.
+DARK = 9
+MID = 10
+GRAY = 11
 SHADOW = 13
 WHITE = 15
 
@@ -122,7 +123,7 @@ FRAME = {
     ),
 }
 
-INK = {" ": CLEAR, "D": DARK, "W": WHITE, "G": GRAY, "M": MID, "F": FILL}
+INK = {" ": CLEAR, "D": DARK, "W": WHITE, "G": GRAY, "M": MID}
 FRAME_ORDER = ("fill", "tl", "tr", "bl", "br", "t", "b", "l", "r")
 # Capitals, small letters, and digits. A descender's hook shares the shadow
 # row, so g, j, p, q, and y still read inside the cell.
@@ -157,10 +158,13 @@ def encode_4bpp(tile):
 
 def paint_frame(rows):
     tile = []
-    for row in rows:
+    for y, row in enumerate(rows):
         if len(row) != 8:
             raise ValueError(repr(row))
-        tile.extend(INK[pixel] for pixel in row)
+        for pixel in row:
+            # Fill pixels take the scanline's own index, so the palette can
+            # change color every line without a second tile.
+            tile.append(y + 1 if pixel == "F" else INK[pixel])
     return tile
 
 
@@ -220,7 +224,7 @@ def paint_glyph(font, char):
     # that bottom row and the joining pixel above it is dropped. A comma has
     # no hook, so its one descender pixel keeps the bottom row.
     has_hook = any(font_y <= -2 for _font_x, font_y in hits)
-    tile = [FILL] * 64
+    tile = [scan + 1 for scan in range(8) for _ in range(8)]
     ink = set()
     for font_x, font_y in hits:
         if font_y <= -2:
@@ -243,10 +247,13 @@ def paint_glyph(font, char):
     return tile
 
 
-def palette(fill, shade, shadow):
+def palette(steps, shadow):
+    """One row: eight scanline colors, then the shared metal and ink."""
+    if len(steps) != 8:
+        raise ValueError(f"a menu row needs 8 scanline colors, got {len(steps)}")
     colors = [0] * 16
-    colors[FILL] = snes_color(*fill)
-    colors[2] = snes_color(*shade)
+    for index, step in enumerate(steps):
+        colors[1 + index] = snes_color(*step)
     colors[DARK] = snes_color(4, 4, 8)
     colors[MID] = snes_color(13, 13, 18)
     colors[GRAY] = snes_color(22, 22, 26)
@@ -256,20 +263,68 @@ def palette(fill, shade, shadow):
     return b"".join(struct.pack("<H", color) for color in colors)
 
 
-# Blue is the battle-menu block. Gold is the outdoor signboard at tile 817:
-# its flat face is (19, 13, 5), with a lighter cap and a darker lower edge.
-THEMES = (
-    {
-        "fills": ((5, 5, 18), (3, 3, 14), (1, 1, 10), (0, 0, 7)),
-        "shades": ((3, 3, 14), (1, 1, 11), (0, 0, 8), (0, 0, 5)),
-        "shadow": (0, 0, 4),
-    },
-    {
-        "fills": ((22, 15, 6), (19, 13, 5), (14, 9, 3), (9, 6, 2)),
-        "shades": ((19, 13, 5), (14, 9, 3), (9, 6, 2), (5, 3, 1)),
-        "shadow": (5, 3, 1),
-    },
+def band_widths(span, count):
+    """Most bands share the base width. The extra pixels sit on the last bands."""
+    base, extra = divmod(span, count)
+    return [base] * (count - extra) + [base + 1] * extra
+
+
+def row_steps(row_count, fill_start, fill_end, bands):
+    """Paint `bands` across the interior scanlines, one 8-color palette per row."""
+    height = row_count * 8
+    colors = [None] * height
+    cursor = fill_start
+    for band, width in zip(bands, band_widths(fill_end - fill_start + 1, len(bands))):
+        for _ in range(width):
+            colors[cursor] = band
+            cursor += 1
+    if cursor != fill_end + 1:
+        raise ValueError(f"gradient stopped at {cursor}, interior ends at {fill_end}")
+    for index, color in enumerate(colors):
+        if color is None:
+            colors[index] = bands[0] if index < fill_start else bands[-1]
+    return [tuple(colors[row * 8 + scan] for scan in range(8)) for row in range(row_count)]
+
+
+def resample(stops, count):
+    """`count` colors spaced along the polyline through `stops`."""
+    lengths = []
+    total = 0.0
+    for start, end in zip(stops, stops[1:]):
+        length = sum((end[channel] - start[channel]) ** 2 for channel in range(3)) ** 0.5
+        lengths.append(length)
+        total += length
+    samples = []
+    for index in range(count):
+        distance = total * index / (count - 1)
+        walked = 0.0
+        for length, start, end in zip(lengths, stops, stops[1:]):
+            if walked + length + 1e-9 >= distance or end == stops[-1]:
+                blend = 0 if length == 0 else min(1, (distance - walked) / length)
+                samples.append(tuple(
+                    int(round(start[channel] + (end[channel] - start[channel]) * blend))
+                    for channel in range(3)
+                ))
+                break
+            walked += length
+    return tuple(samples)
+
+
+# The battle interior is 58 pixels (the metal lip takes three at each end of
+# the 64). The reference steps once every three pixels, nineteen bands, from
+# a light blue down to near-black. Red and green ride eleven behind the blue
+# until they hit zero. A sign is 32 pixels, so the same three-pixel bands
+# make nine steps along the brown the signboard already used.
+BLUE_SHADOW = (0, 0, 4)
+GOLD_SHADOW = (5, 3, 1)
+BLUE_BANDS = tuple((max(0, blue - 11), max(0, blue - 11), blue) for blue in range(22, 3, -1))
+GOLD_BANDS = resample(
+    ((22, 15, 6), (19, 13, 5), (14, 9, 3), (9, 6, 2), (5, 3, 1)),
+    9,
 )
+# Fill starts on scanline 3 of the top row and stops before the bottom lip.
+BLUE_ROWS = row_steps(8, 3, 60, BLUE_BANDS)
+GOLD_ROWS = row_steps(4, 3, 28, GOLD_BANDS)
 
 
 def dither_tile(tile, threshold):
@@ -301,14 +356,9 @@ def bake_window(first_tile):
     last = first_tile + len(tiles) - 1
     if last > 511:
         raise ValueError(f"menu tile {last} does not fit in a sprite name")
-    # Blue first, then gold. A dialog picks one 128-byte block.
-    pal = b"".join(
-        palette(fill, shade, theme["shadow"])
-        for theme in THEMES
-        for fill, shade in zip(theme["fills"], theme["shades"])
-    )
-    fills = THEMES[1]["fills"]
-    shadow = THEMES[1]["shadow"]
+    # Blue is eight palettes (the battle menu). Gold is four (a sign).
+    pal = b"".join(palette(steps, BLUE_SHADOW) for steps in BLUE_ROWS)
+    pal += b"".join(palette(steps, GOLD_SHADOW) for steps in GOLD_ROWS)
     chr_bytes = b"".join(encode_4bpp(tile) for tile in tiles)
     defines = [
         f".define MENU_FILL {names['fill']}",
@@ -326,51 +376,54 @@ def bake_window(first_tile):
     for start in range(0, 128, 16):
         rows.append("\t.db " + ", ".join(str(value) for value in glyph[start:start + 16]))
     asm = "\n".join(defines + ["MenuGlyph:"] + rows) + "\n"
-    return chr_bytes, pal, asm, solid, fills, shadow
+    return chr_bytes, pal, asm, solid, GOLD_ROWS, BLUE_ROWS
 
 
-def preview(path, tiles, fills, shadow):
-    """A sample sign and its four dissolve steps, blown up."""
+def preview(path, tiles, gold_rows, blue_rows):
+    """A sample sign, its four dissolve steps, and an empty battle menu."""
     text = ("Veyrhall Yard", "The old well is west")
     width, height = 28, 4
     scale = 4
-    stages = [tiles] + [ [dither_tile(tile, threshold) for tile in tiles] for threshold in FADE_STEPS ]
+    stages = [tiles] + [[dither_tile(tile, threshold) for tile in tiles] for threshold in FADE_STEPS]
     field = (18, 28, 12)
+    gap = (field[0] * 255 // 31, field[1] * 255 // 31, field[2] * 255 // 31)
     rgb = []
     for stage in stages:
-        band = _window_rgb(stage, fills, shadow, text, width, height, field)
+        band = _window_rgb(stage, gold_rows, GOLD_SHADOW, text, width, height, field)
         if rgb:
-            rgb.extend([(field[0] * 255 // 31, field[1] * 255 // 31, field[2] * 255 // 31)] * width * 8 for _ in range(4))
+            rgb.extend([gap] * width * 8 for _ in range(4))
         rgb.extend(band)
+    rgb.extend([gap] * width * 8 for _ in range(8))
+    rgb.extend(_window_rgb(tiles, blue_rows, BLUE_SHADOW, None, width, 8, field))
     _write_png(path, rgb, width * 8, scale)
 
 
-def _window_rgb(tiles, fills, shadow, text, width, height, field):
+def _window_rgb(tiles, row_colors, shadow, text, width, height, field):
     rgb = []
     for row in range(height):
-        fill = fills[row]
-        shade = tuple(max(0, channel - 2) for channel in fill)
         lookup = {
             CLEAR: field,
-            FILL: fill,
-            2: shade,
             DARK: (4, 4, 8),
             MID: (13, 13, 18),
             GRAY: (22, 22, 26),
             SHADOW: shadow,
             WHITE: (31, 31, 31),
         }
+        for index, step in enumerate(row_colors[row]):
+            lookup[1 + index] = step
         for sy in range(8):
             line = []
             for col in range(width):
                 if row == 0:
                     tile = tiles[1 if col == 0 else 2 if col == width - 1 else 5]
-                elif row == 3:
+                elif row == height - 1:
                     tile = tiles[3 if col == 0 else 4 if col == width - 1 else 6]
                 elif col == 0:
                     tile = tiles[7]
                 elif col == width - 1:
                     tile = tiles[8]
+                elif not text:
+                    tile = tiles[FRAME_ORDER.index("fill")]
                 else:
                     line_text = text[row - 1]
                     char = line_text[col - 1] if col - 1 < len(line_text) else " "
@@ -378,8 +431,8 @@ def _window_rgb(tiles, fills, shadow, text, width, height, field):
                     if tile is None:
                         tile = tiles[9 + CHARACTERS.index(char)]
                 for sx in range(8):
-                    r, g, b = lookup[tile[sy * 8 + sx]]
-                    line.append((r * 255 // 31, g * 255 // 31, b * 255 // 31))
+                    red, green, blue = lookup[tile[sy * 8 + sx]]
+                    line.append((red * 255 // 31, green * 255 // 31, blue * 255 // 31))
             rgb.append(line)
     return rgb
 

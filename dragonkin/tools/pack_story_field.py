@@ -1581,6 +1581,21 @@ def build_digits(table):
     return b"".join(blobs)
 
 
+def ground_of(key, solid):
+    """The battle background for this cell. Unknown ground stays forest."""
+    if key.startswith("p"):
+        return 1
+    if key == "S" or key.startswith("s"):
+        return 2
+    if key.startswith("c"):
+        return 4 if solid else 2
+    if key == "W" or key.startswith("w"):
+        return 4
+    if key.startswith("v") or key.startswith("d") or key in {"F", "B", "C", "M"}:
+        return 3
+    return 0
+
+
 def bake(out):
     out.mkdir(parents=True, exist_ok=True)
     sheets = load_sheets()
@@ -1730,7 +1745,9 @@ def bake(out):
         for map_y, line in enumerate(grid):
             for map_x, key in enumerate(line):
                 _source, _tile_id, solid = CELLS[key]
-                collision.append(1 if solid else 0)
+                # Bit 0 is the wall. The high nibble is the ground, so a fight
+                # can pick a background from the cell the enemy is standing on.
+                collision.append((ground_of(key, solid) << 4) | (1 if solid else 0))
                 chars = cell_chars[key]
                 for dy, dx in ((0, 0), (0, 1), (1, 0), (1, 1)):
                     word = snes_word_index(map_x * 2 + dx, map_y * 2 + dy)
@@ -1757,7 +1774,7 @@ def bake(out):
     if len(font_chr) != 32 * 32:
         raise ValueError(f"font is {len(font_chr)} bytes; the peon is placed at tile 64")
     menu_base = (len(actor_chr) + len(font_chr) + len(peon_chr) + len(digit_chr)) // 32
-    window_chr, window_pal, window_asm, window_tiles, window_fills, window_shadow = pack_window.bake_window(menu_base)
+    window_chr, window_pal, window_asm, window_tiles, gold_rows, blue_rows = pack_window.bake_window(menu_base)
     actor_chr = actor_chr + font_chr + peon_chr + digit_chr + window_chr
     (out / "story.chr").write_bytes(chr_data)
     (out / "story.pix").write_bytes(pix)
@@ -1766,7 +1783,7 @@ def bake(out):
     (out / "story-actor.chr").write_bytes(actor_chr)
     (out / "window.pal").write_bytes(window_pal)
     (out / "window.inc").write_text(window_asm)
-    pack_window.preview(out / "window-preview.png", window_tiles, window_fills, window_shadow)
+    pack_window.preview(out / "window-preview.png", window_tiles, gold_rows, blue_rows)
     # OBJ palette 6, then the walker at palette 7. The story BG stops at color
     # 154, so $E0-$EF is empty until this upload.
     (out / "story-actor.pal").write_bytes(peon_pal + actor_pal)

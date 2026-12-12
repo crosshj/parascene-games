@@ -33,5 +33,5 @@ If the loop gets in the way of playing the fight, drop the alert or drop the bat
 
 - [ ] Check Mode 7 origin, center, and M7A–M7D against the real battle screen.
 - [ ] Replace the placeholder battle tiles.
-- [ ] Add Magic, Item, Defend, targeting, and a level-up.
+- [ ] Grow this fight into the battle menu in PLAN_battle_menu.md.
 - [ ] Rewrite the battle track.

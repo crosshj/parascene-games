@@ -2,10 +2,10 @@
 ;
 ; The frame and the letters are sprites, because the field is one scrolling
 ; 8bpp background and a window on it would scroll away. Each cell is one 8x8
-; sprite. Letter tiles are already filled with blue, so the text and the
-; panel are the same sprites and a scanline stays under the sprite limit.
-; Palettes 2 through 5 are the same metal and the same white ink, with the
-; blue stepping down one row at a time.
+; sprite. Letter tiles carry the same scanline fill as the frame, so the
+; text and the panel are the same sprites and a scanline stays under the limit.
+; Palettes 2 through 5 are the same metal and the same white ink. Each one
+; holds eight fill colors, so a row steps down a few pixels at a time.
 ;
 ; text_x and text_y are the top left, in pixels. text_ptr is the string.
 ; A byte of 1 starts the second line. The box is 28 cells wide and 4 tall:
@@ -288,7 +288,8 @@ MenuFadeOff:
 	.dw MENU_SET*3
 	.dw MENU_SET*4
 
-; OBJ palettes 2-5. Tone 0 is blue. Tone 1 is the gold block, 128 bytes later.
+; OBJ palettes 2-5. Tone 0 is the top of the blue battle block. Tone 1 is
+; the gold sign block, 256 bytes later.
 MenuColors:
 	php
 	rep #$20
@@ -296,7 +297,6 @@ MenuColors:
 	lda.l menu_tone
 	and #$00ff
 	xba
-	lsr a
 	clc
 	adc #WindowPal
 	sta $4302

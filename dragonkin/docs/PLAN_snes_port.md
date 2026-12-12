@@ -62,7 +62,7 @@
 - Keep item/equipment/character data separate from menu rendering so later crafting and additional gear rules plug into the same flows.
 
 ## Combat and Progression
-- Implement party-versus-enemy turn-based combat with four active slots, clear actor/enemy status, target selection, damage feedback, and victory/defeat transitions.
+- Implement party-versus-enemy turn-based combat with four active slots, clear actor/enemy status, target selection, damage feedback, and victory/defeat transitions. The menu design and the order of work are in PLAN_battle_menu.md. PLAN_battle.md is the first fight, and it stays in front of that menu.
 - Start with Attack, Guard, Item, and one character-specific Technique command; add MP costs and elemental spell actions after the base turn loop is stable.
 - Preserve character identity with a small, distinct command set rather than porting every browser technique verbatim.
 - Use deterministic encounter and reward data; retain authored boss phases and one or two readable party-wide attacks.
