@@ -12,9 +12,9 @@ and the host compiler, then performs a fresh normal build when Runner's
 sources, the shared credit font, or the pinned SDK change. That build
 regenerates the sprites, font, sound bank, track and world bakes; no local
 build directory is required, and the bake and music-control checks run
-before packaging. A later push that leaves those inputs alone restores the
-discs from that build and packages them again for the new commit, so a
-Dragonkin-only change does not recompile Runner.
+before packaging. A push that leaves those inputs alone downloads the discs from the previous
+build and packages them again for the new commit. The compiler and the bake
+checks stay skipped, so a Dragonkin-only change does not recompile Runner.
 
 ## Published files
 

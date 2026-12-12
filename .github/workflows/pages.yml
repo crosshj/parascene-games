@@ -16,49 +16,54 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
-      - name: Fingerprint Runner sources
-        id: runner-sources
-        run: echo "sha=$(python3 scripts/ci/runner_sources.py)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v4
-        id: runner-discs
-        with:
-          path: |
-            build/runner.bin
-            build/runner.cue
-            build/runner-nomusic.bin
-            build/runner-nomusic.cue
-            build/runner-web.bin
-            build/runner-web.cue
-          key: runner-discs-${{ steps.runner-sources.outputs.sha }}
-      - name: Reuse Runner discs
-        if: steps.runner-discs.outputs.cache-hit == 'true'
-        run: echo "Runner sources are unchanged. Packaging the cached discs for this commit."
+      - name: Detect Runner source changes
+        id: runner-changes
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "${{ github.event_name }}" != "push" ] || [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          elif git fetch --quiet --depth=1 origin "$BEFORE"; then
+            python3 scripts/ci/runner_sources.py --diff "$BEFORE" "$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Restore discs from the previous build
+        id: restore
+        if: steps.runner-changes.outputs.changed != 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/ci/restore_runner_discs.py
       - name: Install build dependencies
-        if: steps.runner-discs.outputs.cache-hit != 'true'
+        if: steps.runner-changes.outputs.changed == 'true' || steps.restore.outcome == 'failure'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends build-essential cmake ninja-build ffmpeg
-      - uses: actions/cache@v4
-        if: steps.runner-discs.outputs.cache-hit != 'true'
+      - uses: actions/cache@v6
+        if: steps.runner-changes.outputs.changed == 'true' || steps.restore.outcome == 'failure'
         with:
           path: ${{ runner.temp }}/runner-sdk
           key: runner-sdk-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/ci/runner-toolchain.json', 'scripts/ci/install_runner_sdk.py') }}
       - name: Install pinned SDK and MIPS compiler
-        if: steps.runner-discs.outputs.cache-hit != 'true'
+        if: steps.runner-changes.outputs.changed == 'true' || steps.restore.outcome == 'failure'
         run: python3 scripts/ci/install_runner_sdk.py --destination "$RUNNER_TEMP/runner-sdk"
-      # This configure line is part of the disc hash in scripts/ci/runner_sources.py.
+      # This configure line is the disc recipe in scripts/ci/runner_sources.py.
       - name: Build all discs from source
-        if: steps.runner-discs.outputs.cache-hit != 'true'
+        if: steps.runner-changes.outputs.changed == 'true' || steps.restore.outcome == 'failure'
         run: |
           cmake -S runner -B runner/build -G Ninja -DRUNNER_XA_MUSIC=OFF
           cmake --build runner/build --parallel 2
       - name: Check bakes and music controls
-        if: steps.runner-discs.outputs.cache-hit != 'true'
+        if: steps.runner-changes.outputs.changed == 'true' || steps.restore.outcome == 'failure'
         run: cmake --build runner/build --target check_worlds check_music_controls --parallel 2
       - name: Check release handling
         run: |
@@ -69,14 +74,14 @@ jobs:
           SOURCE_COMMIT: ${{ github.sha }}
           BUILD_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: python3 scripts/ci/package_runner.py --commit "$SOURCE_COMMIT" --run-url "$BUILD_URL"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: runner-release
           path: runner/dist/
           if-no-files-found: error
           compression-level: 0
           retention-days: 3
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: runner-web
           path: |
@@ -89,18 +94,18 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install build dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends build-essential cmake ninja-build python3-pil python3-fonttools
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: ${{ runner.temp }}/wla-dx
           key: wla-dx-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/ci/dragonkin-toolchain.json', 'scripts/ci/install_dragonkin_sdk.py') }}
       - name: Install pinned 65816 assembler
         run: python3 scripts/ci/install_dragonkin_sdk.py --destination "$RUNNER_TEMP/wla-dx"
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: |
             ${{ runner.temp }}/tad
@@ -126,14 +131,14 @@ jobs:
           SOURCE_COMMIT: ${{ github.sha }}
           BUILD_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: python3 scripts/ci/package_dragonkin.py --commit "$SOURCE_COMMIT" --run-url "$BUILD_URL"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dragonkin-release
           path: dragonkin/dist/
           if-no-files-found: error
           compression-level: 0
           retention-days: 3
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dragonkin-web
           path: |
@@ -149,12 +154,12 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           name: runner-release
           path: runner/dist
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: dragonkin-release
           path: dragonkin/dist
@@ -181,12 +186,12 @@ jobs:
       pages: write
       id-token: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           name: runner-web
           path: .
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: dragonkin-web
           path: incoming
@@ -207,8 +212,8 @@ jobs:
           cp runner/audio/*.mp3 _site/runner/audio/
           cp runner/audio/menu/*.mp3 _site/runner/audio/menu/
           node web/game-pages.js _site
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
