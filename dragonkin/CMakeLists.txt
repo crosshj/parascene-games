@@ -8,13 +8,48 @@ find_program(WLA_65816 wla-65816
 	HINTS "$ENV{HOME}/wla-dx/bin" "$ENV{WLA_DX}/bin")
 find_program(WLALINK wlalink
 	HINTS "$ENV{HOME}/wla-dx/bin" "$ENV{WLA_DX}/bin")
+if(NOT WLA_65816 OR NOT WLALINK)
+	message(FATAL_ERROR "The battle ROMs require wla-65816 and wlalink. See docs/development-macos.md.")
+endif()
+
+set(HARNESS_ROM "${CMAKE_CURRENT_BINARY_DIR}/battle-harness.sfc")
+file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/battle-harness.link" CONTENT "[objects]\nbattle-harness.o\n")
+add_custom_command(
+	OUTPUT "${HARNESS_ROM}"
+	COMMAND "${WLA_65816}" -I "${CMAKE_CURRENT_SOURCE_DIR}/src" -o battle-harness.o
+		"${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/battle/harness.asm"
+	COMMAND "${WLALINK}" battle-harness.link "${HARNESS_ROM}"
+	DEPENDS tests/fixtures/battle/harness.asm src/battle-core.asm src/battle-core-ram.inc
+	VERBATIM)
+add_custom_target(battle-harness DEPENDS "${HARNESS_ROM}")
+
+# The Node assertions read the results of running each fixture ROM in snes9x.
+function(add_battle_test_target target)
+	add_custom_target(${target}
+		COMMAND "${CMAKE_COMMAND}" -E env
+			"DRAGONKIN_HARNESS_ROM=${HARNESS_ROM}" "PYTHON=${Python3_EXECUTABLE}"
+			node --test ${ARGN} "${CMAKE_CURRENT_SOURCE_DIR}/tests/battle/battle-core.test.mjs"
+		DEPENDS battle-harness
+		USES_TERMINAL
+		VERBATIM)
+endfunction()
+add_battle_test_target(check-battle-core)
+add_battle_test_target(check-core-fight --test-name-pattern=^Fight)
+add_battle_test_target(check-core-item --test-name-pattern=^Potion)
+add_battle_test_target(check-core-win --test-name-pattern=^Victory)
+
+option(DRAGONKIN_CORE_ONLY "Configure only the battle harness and its tests" OFF)
+if(DRAGONKIN_CORE_ONLY)
+	return()
+endif()
+
 find_program(WLA_SPC700 wla-spc700
 	HINTS "$ENV{HOME}/wla-dx/bin" "$ENV{WLA_DX}/bin")
 find_program(TAD_COMPILER tad-compiler
 	HINTS "$ENV{HOME}/tad/bin" "$ENV{TAD}/bin")
-if(NOT WLA_65816 OR NOT WLA_SPC700 OR NOT WLALINK)
+if(NOT WLA_SPC700)
 	message(FATAL_ERROR
-		"wla-65816, wla-spc700, and wlalink were not found.\n"
+		"wla-spc700 was not found.\n"
 		"  python3 scripts/ci/install_dragonkin_sdk.py --destination \"$ENV{HOME}/wla-dx\"")
 endif()
 if(NOT TAD_COMPILER)
@@ -167,6 +202,8 @@ add_custom_command(
 		"${CMAKE_CURRENT_SOURCE_DIR}/src/main.asm"
 		"${CMAKE_CURRENT_SOURCE_DIR}/src/battle.asm"
 		"${CMAKE_CURRENT_SOURCE_DIR}/src/battle-menu.asm"
+		"${CMAKE_CURRENT_SOURCE_DIR}/src/battle-core.asm"
+		"${CMAKE_CURRENT_SOURCE_DIR}/src/battle-core-ram.inc"
 		"${CMAKE_CURRENT_SOURCE_DIR}/src/window.asm"
 		"${CMAKE_CURRENT_SOURCE_DIR}/src/capture.asm"
 		"${CMAKE_CURRENT_SOURCE_DIR}/src/bitexpand.asm"

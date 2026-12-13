@@ -1,0 +1,9 @@
+{
+  "name": "dragonkin",
+  "private": true,
+  "scripts": {
+    "test": "node --test --test-concurrency=1 tests/battle/*.test.mjs",
+    "test:unit": "node --test tests/battle/battle-core.test.mjs",
+    "test:encounter": "node --test tests/battle/encounter.test.mjs"
+  }
+}

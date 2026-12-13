@@ -1,0 +1,14 @@
+.define btl_hp $7F0200
+.define btl_mp $7F0208
+.define btl_pot $7F020C
+.define btl_herb $7F020D
+.define btl_ether $7F020E
+.define btl_gold $7F0210
+.define btl_xp $7F0212
+.define btl_actor $7F0223
+.define btl_enemy $7F022A
+.define btl_arg $7F0234
+.define btl_rng $7F04FC
+.define btl_victim $7F0506
+.define btl_dmg $7F050B
+.define btl_dcrit $7F050E

@@ -137,26 +137,18 @@
 .define battle_end $012b
 ; Party stats live in the high WRAM bank so a field reload does not clear them.
 ; EnterStory clears btl_init, and the next fight fills HP, MP, and items.
-.define btl_hp $7F0200
-.define btl_mp $7F0208
-.define btl_pot $7F020C
-.define btl_herb $7F020D
-.define btl_ether $7F020E
-.define btl_gold $7F0210
-.define btl_xp $7F0212
+.include "battle-core-ram.inc"
 .define btl_init $7F0214
 .define btl_gone $7F0215
 .define btl_dragon $7F0216
 .define btl_mode $7F0220
 .define btl_cmd $7F0221
 .define btl_row $7F0222
-.define btl_actor $7F0223
 .define btl_hold $7F0224
 .define btl_next $7F0225
 .define btl_from $7F0226
 .define btl_pend $7F0227
 .define btl_n $7F0228
-.define btl_enemy $7F022A
 .define btl_guard $7F022C
 .define btl_brace $7F022D
 .define btl_team $7F022E
@@ -165,7 +157,6 @@
 .define btl_outcome $7F0231
 .define btl_canrun $7F0232
 .define btl_keep $7F0233
-.define btl_arg $7F0234
 .define btl_snap $7F0240
 ; Active Time Battle. Gauges are 16-bit, full at $FFFF. The queue holds enemy
 ; actions until the current swing is done. Pace 0 keeps time during commands
@@ -178,14 +169,12 @@
 .define btl_qtgt $7F04F2
 .define btl_qhead $7F04FA
 .define btl_qtail $7F04FB
-.define btl_rng $7F04FC
 .define btl_pace $7F04FD
 .define btl_meet $7F04FE
 .define btl_busy $7F04FF
 .define btl_eq $7F0500
 ; 0 charging, 1 ready for a command, 2 committed in the queue, 3 executing.
 .define btl_phase $7F0501
-.define btl_victim $7F0506
 ; Death stipple. Counts down like a closing sign. btl_ash names the copy to upload.
 .define btl_melt $7F0507
 .define btl_ash $7F0508
@@ -194,9 +183,7 @@
 .define FANFARE_TICKS 160
 .define VICTORY_MIN_TICKS 60 ; two seconds at 30 result updates per second
 ; Floating damage popup: value, target slot, critical flag, and remaining frames.
-.define btl_dmg $7F050B
 .define btl_dtarget $7F050D
-.define btl_dcrit $7F050E
 .define btl_dtime $7F050F
 .define btl_dhund $7F0510
 .define btl_dtens $7F0511
