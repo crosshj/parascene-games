@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dragonkin Sound Test</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="style.css">
+<script defer src="player.js"></script>
+</head>
+<body>
+<header><a href="/"><img alt="Parascene Games" src="/brand/logo.png"></a><a href="/dragonkin/">&#8592; Back to Dragonkin</a></header>
+<main>
+<div class="kicker">The Last Dragonkin &nbsp; / &nbsp; Local audio</div>
+<h1>Sound test</h1>
+<div class="layout">
+<section class="deck">
+<div class="line"><small id="state" role="status">Loading</small><span id="meta"></span></div>
+<h2 id="title">Battle sequence</h2>
+<p id="detail"></p>
+<div id="scope"><canvas width="768" height="168"></canvas><i id="marker" hidden></i>
+<input id="seek" aria-label="Seek" type="range" min="0" max="1" step="any" value="0"></div>
+<div class="line times"><span id="elapsed">0:00</span><span id="loopInfo"></span><span id="duration">0:00</span></div>
+<div class="transport">
+<button id="prev" aria-label="Previous" title="Previous">&#9664;&#9664;</button>
+<button id="play">Play</button>
+<button id="stop">Stop</button>
+<button id="next" aria-label="Next" title="Next">&#9654;&#9654;</button>
+<button id="loop" aria-pressed="true">Loop</button>
+</div>
+<div class="settings">
+<label>Volume<input aria-label="Volume" id="volume" type="range" min="0" max="100" value="55"></label>
+<label id="voiceLabel">Channel<select id="voice"></select></label>
+</div>
+<div class="line links"><a id="spc" download>Save SPC</a><button id="reload">Reload source</button></div>
+<p id="error" role="alert"></p>
+</section>
+<section class="library"><nav aria-label="Library"></nav><div id="list"></div></section>
+</div>
+<footer>SNES &nbsp; / &nbsp; Terrific Audio Driver &nbsp; &middot; &nbsp; Game Music Emu &nbsp; &middot; &nbsp; 32 kHz stereo</footer>
+</main>
+</body></html>

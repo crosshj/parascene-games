@@ -6,7 +6,7 @@ The battle menu is a four-command window in the manner of Final Fantasy IV–VI.
 
 ## Where the ROM is
 
-- Touching the peon plays the Mode 7 swirl, fades in, and starts the battle song.
+- Touching the peon plays the Mode 7 whirlpool, fades in, and starts the battle song.
 - The picture is the forest, 256×160, on BG1. Other grounds already select that same picture.
 - The bottom 64 pixels are two BG2 windows that meet at the edges. The left window is 12 tiles wide. The right window is 20. Each row of a window has its own blue palette, and the fill steps down inside the row.
 - The windows are empty. `PutLine` can draw a string, and the strings `ATTACK`, `MAGIC`, `ITEM`, `DEFEND`, `QUIT`, and `STAY` exist, but nothing calls them.

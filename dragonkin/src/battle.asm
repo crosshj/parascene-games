@@ -1,49 +1,7 @@
 ; Battle transition and the command menu. Included from the story bank.
 
-; One encounter swirl. Each row is M7A, M7B. M7C is -M7B and M7D is M7A.
-; Scale swings in and out while a few degrees of rotation drift across it.
-; battle_time counts frames. Each row is held for two frames.
-SwirlM7:
-	.dw $0100, $0000
-	.dw $0113, $0004
-	.dw $0124, $0009
-	.dw $0130, $000D
-	.dw $0132, $0010
-	.dw $012A, $0010
-	.dw $0119, $000E
-	.dw $0100, $0009
-	.dw $00E5, $0004
-	.dw $00CC, $FFFF
-	.dw $00BD, $FFFA
-	.dw $00BA, $FFF6
-	.dw $00C5, $FFF2
-	.dw $00DE, $FFEE
-	.dw $00FF, $FFEC
-	.dw $0123, $FFEC
-	.dw $0142, $FFF1
-	.dw $0156, $FFFA
-	.dw $0159, $0006
-	.dw $0149, $0011
-	.dw $0129, $0018
-	.dw $00FF, $001A
-	.dw $00D2, $0017
-	.dw $00AD, $0012
-	.dw $0097, $000D
-	.dw $0094, $0008
-	.dw $00A7, $0002
-	.dw $00CE, $FFF9
-	.dw $00FF, $FFED
-	.dw $0133, $FFDE
-	.dw $015E, $FFD2
-	.dw $0178, $FFCC
-	.dw $017C, $FFD1
-	.dw $0166, $FFDE
-	.dw $013A, $FFF0
-	.dw $0100, $0000
-SwirlBright:
-	.db $0F, $0F, $0E, $0E, $0D, $0D, $0C, $0C, $0C, $0B, $0B, $0A
-	.db $0A, $09, $09, $09, $08, $08, $07, $07, $06, $06, $06, $05
-	.db $05, $04, $04, $03, $03, $03, $02, $02, $01, $01, $00, $00
+EncounterReveal:
+	.db 0, 1, 1, 2, 3, 4, 5, 7, 8, 10, 11, 12, 13, 14, 14, 15
 
 BattleVBlank:
 	php
@@ -51,7 +9,9 @@ BattleVBlank:
 	.accu 8
 	lda battle
 	cmp #2
-	beq VSwirl
+	beq VWhirlpool
+	jsr SendBattleOam
+	lda battle
 	cmp #5
 	beq VOut
 	cmp #6
@@ -60,31 +20,30 @@ BattleVBlank:
 	.accu 8
 	jsr MeltDma
 	.accu 8
-	jsr BattleOam
-	.accu 8
 	lda #$0f
 	plp
 	rtl
 VOut:
-	jsr BattleOam
-	.accu 8
 	jsr FadeDown
 	.accu 8
 	plp
 	rtl
 VIn:
 	jsr MaybePaint
+	rep #$30
+	.accu 16
+	.index 16
+	lda battle_time
+	and #$000f
+	tax
+	sep #$20
 	.accu 8
-	jsr BattleOam
-	.accu 8
-	jsr FadeUp
+	lda.l EncounterReveal,x
 	.accu 8
 	plp
 	rtl
-VSwirl:
-	jsr SwirlNow
-	.accu 8
-	jsr FadeSwirl
+VWhirlpool:
+	jsr EncounterWhirlpool
 	.accu 8
 	plp
 	rtl
@@ -121,78 +80,46 @@ FadeSub:
 	sbc $000e
 	rts
 
-FadeSwirl:
+; HDMA channels 1 and 2 change the Mode 7 matrix every scanline.
+; Channel 0 remains available for the normal VRAM and OAM transfers.
+EncounterWhirlpool:
+	stz $420c
 	rep #$30
 	.accu 16
 	.index 16
 	lda battle_time
 	and #$00ff
-	lsr a
-	cmp #SWIRL_STEPS
-	bcc FadeSwirlIx
-	lda #35
-FadeSwirlIx:
-	tax
-	sep #$20
-	.accu 8
-	lda.l SwirlBright,x
-	rts
-
-; M7A through M7D are write-twice ports. A 16-bit store splits the high
-; byte onto the next address, and M7A shares its latch with M7B.
-SwirlNow:
-	php
-	rep #$30
-	.accu 16
-	.index 16
-	lda battle_time
-	and #$00ff
-	lsr a
-	cmp #SWIRL_STEPS
-	bcc SwirlIndex
-	lda #35
-SwirlIndex:
+	cmp #WhirlpoolFrames
+	bcc WhirlpoolStep
+	lda #WhirlpoolFrames-1
+WhirlpoolStep:
 	asl a
 	asl a
 	tax
-	lda.l SwirlM7,x
-	sta m7_a
-	lda.l SwirlM7+2,x
-	sta m7_b
+	lda #$1b03
+	sta $4310
+	lda #$1d03
+	sta $4320
+	lda.l WhirlpoolIndex,x
+	sta $4312
+	clc
+	adc #WhirlpoolStride
+	sta $4322
 	sep #$20
 	.accu 8
-	lda m7_a
-	sta $211b
-	lda m7_a+1
-	sta $211b
-	lda m7_b
-	sta $211c
-	lda m7_b+1
-	sta $211c
-	rep #$20
-	.accu 16
-	lda m7_b
-	eor #$ffff
-	inc a
-	sta m7_b
-	sep #$20
-	.accu 8
-	lda m7_b
-	sta $211d
-	lda m7_b+1
-	sta $211d
-	lda m7_a
-	sta $211e
-	lda m7_a+1
-	sta $211e
-	plp
+	lda.l WhirlpoolIndex+2,x
+	sta $4314
+	sta $4324
+	lda #$06
+	sta $420c
+	lda.l WhirlpoolIndex+3,x
 	rts
 
 ; One enemy on the left, four party members on the right. All party sprites
 ; face west and use OBJ palette 5. X, Y, tile, attribute. Feet stay above the
 ; menu at y=160.
 BattleActors:
-	.db 48, 112, 68, $3c
+	.db FORMATION_X, FORMATION_Y, BRIARWOLF_TILE, BRIARWOLF_ATTR
 	.db 152, 88, KAEL_STAND, KAEL_ATTR
 	.db 168, 104, LYRA_STAND, LYRA_ATTR
 	.db 184, 120, THERON_STAND, THERON_ATTR
@@ -214,14 +141,82 @@ PartyDead:
 BattlePicFor:
 	.db 0, 0, 0, 0, 0
 
+SendBattleOam:
+	.accu 8
+	lda.l btl_ready
+	beq SendBattleDone
+	stz $2102
+	stz $2103
+	rep #$20
+	.accu 16
+	lda #$0400
+	sta $4300
+	lda #(btl_oam & $ffff)
+	sta $4302
+	lda #96
+	sta $4305
+	sep #$20
+	.accu 8
+	lda #$7f ; btl_oam bank
+	sta $4304
+	lda #1
+	sta $420b
+	lda #0
+	sta.l btl_ready
+SendBattleDone:
+	rts
+
+; Build the next frame in main time. NMI skips incomplete frames.
 BattleOam:
+	php
+	sep #$20
 	.accu 8
 	rep #$10
 	.index 16
-	stz $2102
-	stz $2103
-	stz oam_n
+	lda #0
+	sta.l btl_ready
+	rep #$20
+	.accu 16
+	ldx #92
+HideBattleSlots:
+	lda #$f000
+	sta.l btl_oam,x
+	lda #0
+	sta.l btl_oam+2,x
+	dex
+	dex
+	dex
+	dex
+	cpx #PARTY_OAM_OFFSET+16
+	bcs HideBattleSlots
+	sep #$20
+	.accu 8
+	; The enemy is a composite made from 16x16 OBJ pieces. This keeps the
+	; renderer independent of SNES large-object tile-name quirks.
 	ldx #$0000
+	lda.l BattleActors,x
+	sta $005b
+	inx
+	lda.l BattleActors,x
+	sta $005a
+	inx
+	lda.l BattleActors,x
+	sta $005c
+	inx
+	lda.l BattleActors,x
+	sta $005d
+	stz $005e
+	jsr PoseSwing
+	.accu 8
+	lda $005b
+	sta $0096
+	lda $005a
+	sta $0097
+	lda $005d
+	sta $0098
+	jsl DrawBattleEnemyParts
+	.accu 8
+	ldx #$0004
 BattleActor:
 	lda.l BattleActors,x
 	sta $005b
@@ -244,31 +239,132 @@ BattleActor:
 	.accu 8
 	jsr PartyResultPose
 	.accu 8
-	lda $005e
-	bne ActorDraw
-	lda.l btl_mode
-	cmp #MODE_RESULT
-	bne ActorDraw
-	lda #$f0
-	sta $005a
-ActorDraw:
 	lda $005b
-	sta $2104
+	sta.l btl_oam+PARTY_OAM_OFFSET-8,x
 	lda $005a
-	sta $2104
+	sta.l btl_oam+PARTY_OAM_OFFSET-7,x
 	lda $005c
-	sta $2104
+	sta.l btl_oam+PARTY_OAM_OFFSET-6,x
 	lda $005d
-	sta $2104
-	inc oam_n
+	sta.l btl_oam+PARTY_OAM_OFFSET-5,x
 	cpx #20
 	bcc BattleActor
 	jsr BattleMark
 	.accu 8
-	jmp BattlePad
+	jsr BattleDamageOam
+	.accu 8
+	lda #1
+	sta.l btl_ready
+	plp
+	rtl
 
-; Dead party members lie down. Living party members hold the raised-sword pose
-; for the win fanfare. Slot zero is the enemy; slots 1-4 map to party rows 0-3.
+; Slot 20 is the triangle. Slots 21-23 hold stationary, white damage digits.
+BattleDamageOam:
+	php
+	sep #$30
+	.accu 8
+	.index 8
+	lda.l btl_dtime
+	bne DamageLive
+	plp
+	rts
+DamageLive:
+	dec a
+	sta.l btl_dtime
+	lda.l btl_dmg
+	ldx #0
+DamageHundreds:
+	cmp #100
+	bcc DamageTensStart
+	sec
+	sbc #100
+	inx
+	bra DamageHundreds
+DamageTensStart:
+	sta $009e
+	txa
+	sta.l btl_dhund
+	lda $009e
+	ldx #0
+DamageTens:
+	cmp #10
+	bcc DamageOnes
+	sec
+	sbc #10
+	inx
+	bra DamageTens
+DamageOnes:
+	sta.l btl_dones
+	txa
+	sta.l btl_dtens
+	ldx #0
+	lda.l btl_dhund
+	bne DamageFirst
+	inx
+	lda.l btl_dtens
+	bne DamageFirst
+	inx
+DamageFirst:
+	stx $009d
+	lda.l btl_dtarget
+	beq DamageEnemy
+	asl a
+	asl a
+	tax
+	; Right-align at the ally's left edge, centered on the torso.
+	lda $009d
+	asl a
+	asl a
+	asl a
+	clc
+	adc.l BattleActors,x
+	sec
+	sbc #26
+	sta $0098
+	lda.l BattleActors+1,x
+	clc
+	adc #4
+	bra DamageY
+DamageEnemy:
+	lda.l BattleActors
+	clc
+	adc #ENEMY0_DAMAGE_DX
+	sta $0098
+	lda.l BattleActors+1
+	clc
+	adc #ENEMY0_DAMAGE_DY
+DamageY:
+	sta $0099
+	ldx $009d
+DamageDigit:
+	lda.l btl_dhund,x
+	clc
+	adc #96
+	sta $009e
+	txa
+	asl a
+	asl a
+	tax
+	lda $0098
+	sta.l btl_oam+84,x
+	clc
+	adc #8
+	sta $0098
+	lda $0099
+	sta.l btl_oam+85,x
+	lda $009e
+	sta.l btl_oam+86,x
+	lda #$38
+	sta.l btl_oam+87,x
+	inc $009d
+	ldx $009d
+	cpx #3
+	bcc DamageDigit
+	plp
+	rts
+
+; Dead party members stay prone. Living members raise their swords once
+; per beat, starting on the downbeat. The result timer ticks at 30 Hz.
 PartyResultPose:
 	.accu 8
 	.index 16
@@ -290,11 +386,35 @@ PartyResultPose:
 	lda.l btl_outcome
 	cmp #OUT_WIN
 	bne PartyResultOut
+	; Six result ticks up, six down. Keep the normal stand tile on the
+	; downstroke. The small upward bounce makes the raised pose legible.
+	lda #FANFARE_TICKS
+	sec
+	sbc.l btl_fan
+PartyBeat:
+	cmp #12
+	bcc PartyBeatPhase
+	sbc #12
+	bra PartyBeat
+PartyBeatPhase:
+	cmp #6
+	bcs PartyResultOut
+	cmp #4
+	bcs PartyRaise
+	dec $005a
+	cmp #2
+	bcs PartyRaise
+	dec $005a
+PartyRaise:
 	phx
 	lda $005e
 	dec a
+	sep #$10
+	.index 8
 	tax
 	lda.l PartyWin,x
+	rep #$10
+	.index 16
 	sta $005c
 	plx
 	bra PartyResultOut
@@ -302,14 +422,18 @@ PartyPoseDead:
 	phx
 	lda $005e
 	dec a
+	sep #$10
+	.index 8
 	tax
 	lda.l PartyDead,x
+	rep #$10
+	.index 16
 	sta $005c
 	plx
 PartyResultOut:
 	rts
-; Upload one stipple of the east stand, then the rows beneath it. btl_ash is
-; 1-4 for the four sign dissolves and 5 for the empty copy.
+; Upload one stipple of the 64x64 Briarwolf atlas. Each 8x8 tile row is 16
+; names apart in OBJ VRAM, so send its eight rows to separate destinations.
 MeltDma:
 	php
 	sep #$20
@@ -327,13 +451,13 @@ MeltDma:
 	asl a
 	asl a
 	asl a
+	asl a
+	asl a
+	asl a
+	asl a
 	clc
 	adc #EnemyFade
-	sta $4302
-	lda #$6440
-	sta $2116
-	lda #64
-	sta $4305
+	sta $0098
 	sep #$20
 	.accu 8
 	lda #:EnemyFade
@@ -344,60 +468,56 @@ MeltDma:
 	sta $4301
 	lda #$80
 	sta $2115
-	lda #$01
-	sta $420b
+	sep #$10
+	.index 8
+	ldx #$00
+MeltDmaRow:
 	rep #$20
 	.accu 16
-	lda $4302
-	clc
-	adc #64
+	lda $0098
 	sta $4302
-	lda #$6540
+	lda #BRIARWOLF_VRAM
+	sta $009a
+	txa
+	and #$00ff
+	asl a
+	asl a
+	asl a
+	asl a
+	asl a
+	asl a
+	asl a
+	asl a
+	clc
+	adc $009a
 	sta $2116
-	lda #64
+	lda #256
 	sta $4305
 	sep #$20
 	.accu 8
 	lda #$01
 	sta $420b
+	rep #$20
+	.accu 16
+	lda $0098
+	clc
+	adc #256
+	sta $0098
+	sep #$20
+	.accu 8
+	inx
+	cpx #8
+	bcc MeltDmaRow
 	lda #$00
 	sta.l btl_ash
 MeltDmaOut:
 	plp
 	rts
 
-BattlePad:
-	lda oam_n
-	cmp #128
-	bcs BattleHigh
-	stz $2104
-	lda #$f0
-	sta $2104
-	stz $2104
-	stz $2104
-	inc oam_n
-	bra BattlePad
-BattleHigh:
-	stz $2102
-	lda #$01
-	sta $2103
-	; Sprites 0-4 are the 16x16 actors. The rest stay small and off screen.
-	lda #$aa
-	sta $2104
-	lda #$02
-	sta $2104
-	ldy #$000e
-BattleZero:
-	stz $2104
-	dey
-	bne BattleZero
-	rts
-
-; Sprite 5. A downward triangle over the actor whose turn it is, or over the
-; head being aimed at. Color 12 of the peon palette is near-white. The tile
-; sits just past the uploaded actor characters, at word $7EB0.
+; The target marker sits over the actor whose turn it is, or the ally being
+; aimed at. It uses OBJ palette 4 and the free tile 508 at word $7FC0.
 ; Wide row on top, point underneath. Planes 2 and 3 only, so the
-; color is index 12 of the peon palette.
+; color is index 12 of the white palette.
 MarkTile:
 	.db $00, $00, $00, $00, $00, $00, $00, $00
 	.db $00, $00, $00, $00, $00, $00, $00, $00
@@ -410,6 +530,12 @@ FlashPal:
 	.dw $0000
 	.dw $7fff, $7fff, $7fff, $7fff, $7fff, $7fff, $7fff, $7fff
 	.dw $7fff, $7fff, $7fff, $7fff, $7fff, $7fff, $7fff
+
+; Attack cue: transparent zero, white index 1, black indices 2-15.
+AttackPal:
+	.dw $0000
+	.dw $7fff, $0000, $0000, $0000, $0000, $0000, $0000, $0000
+	.dw $0000, $0000, $0000, $0000, $0000, $0000, $0000
 
 BattleMark:
 	php
@@ -472,41 +598,44 @@ MarkParty:
 MarkSlot:
 	cmp #5
 	bcs MarkHide
+	sta $005e
 	asl a
 	asl a
 	tax
+	lda $005e
+	beq MarkEnemyX
 	lda.l BattleActors,x
 	clc
 	adc #4
+	bra MarkStoreX
+MarkEnemyX:
+	lda.l BattleActors,x
+	clc
+	adc #ENEMY0_MARK_DX
+MarkStoreX:
 	sta $005b
 	inx
+	lda $005e
+	beq MarkEnemyY
 	lda.l BattleActors,x
 	sec
-	sbc #8
-	sta $005a
-	lda battle_time
-	lsr a
-	lsr a
-	lsr a
-	and #$03
-	cmp #$03
-	bne MarkOff
-	lda #$01
-MarkOff:
+	sbc #6
+	bra MarkStoreY
+MarkEnemyY:
+	lda.l BattleActors,x
 	clc
-	adc $005a
+	adc #ENEMY0_MARK_DY
+MarkStoreY:
 	sta $005a
 	lda $005b
-	sta $2104
+	sta.l btl_oam+80
 	lda $005a
-	sta $2104
-	; Tile 491. Bit 0 of the attribute is the tile's high bit, and
-	; bits 1-3 are palette 6.
-	lda #$eb
-	sta $2104
-	lda #$3d
-	sta $2104
-	inc oam_n
+	sta.l btl_oam+81
+	; Tile 508. Bit 0 selects the second OBJ name table; palette 4 is white.
+	lda #$fc
+	sta.l btl_oam+82
+	lda #$39
+	sta.l btl_oam+83
 MarkHide:
 	plp
 	rts
@@ -692,25 +821,38 @@ FrameAddr:
 .include "battle-menu.asm"
 .include "bitexpand.asm"
 
-; A fight or the enemy's hit steps the attacker forward, plays the swing,
+; Party fighters step forward. The wolf signals in place before impact,
 ; and turns the target white. $56 strike tile, $57 windup tile, $58 direction
 ; (0 toward the enemy, 1 toward the party), $59 step, $5f age. $5a-$5e are
 ; the sprite being written: y, x, tile, attribute, slot.
 PoseSwing:
 	.accu 8
 	.index 16
+	; The same damage event starts the number and one four-frame flash.
+	lda.l btl_dtime
+	cmp #57
+	bcc PoseAction
+	lda.l btl_dtarget
+	cmp $005e
+	bne PoseAction
+	lda $005d
+	and #1
+	ora #$38
+	sta $005d
+	rts
+PoseAction:
 	lda.l btl_busy
 	cmp #$ff
 	beq PoseOut
 	cmp #$04
 	bcs PoseFoe
-	lda.l btl_pend
+	lda.l btl_action
 	cmp #ACT_FIGHT
 	bne PoseOut
 	lda.l btl_busy
 	inc a
 	cmp $005e
-	bne PosePartyHit
+	bne PoseOut
 	stz $0058
 	phx
 	rep #$20
@@ -729,31 +871,19 @@ PoseSwing:
 	jsr PoseForward
 	.accu 8
 	bra PoseOut
-PosePartyHit:
-	lda $005e
-	bne PoseOut
-	jsr PoseFlash
-	.accu 8
-	bra PoseOut
 PoseFoe:
 	lda $005e
-	bne PoseFoeHit
-	lda #1
-	sta $0058
-	lda #72
-	sta $0056
-	lda #70
-	sta $0057
-	jsr PoseForward
-	.accu 8
-	bra PoseOut
-PoseFoeHit:
-	lda.l btl_victim
-	inc a
-	cmp $005e
 	bne PoseOut
-	jsr PoseFlash
-	.accu 8
+	jsr PoseAge
+	lda $005f
+	cmp #16
+	bcs PoseOut
+	and #4
+	bne PoseOut
+	lda $005d
+	and #1
+	ora #$3e
+	sta $005d
 PoseOut:
 	rts
 
@@ -778,7 +908,7 @@ PoseAdd:
 	sta $005b
 PosePick:
 	lda $005f
-	cmp #12
+	cmp #FIGHT_IMPACT
 	bcc PoseWind
 	cmp #24
 	bcc PoseHit
@@ -790,24 +920,6 @@ PoseWind:
 PoseHit:
 	lda $0056
 	sta $005c
-	rts
-
-PoseFlash:
-	.accu 8
-	.index 16
-	jsr PoseAge
-	.accu 8
-	lda $005f
-	cmp #12
-	bcc PoseOut
-	cmp #20
-	bcs PoseOut
-	; Palette 4 is the white flash. Keep the tile's high bit so a companion
-	; whose name is past 255 still flashes the pose on screen.
-	lda $005d
-	and #$01
-	ora #$38
-	sta $005d
 	rts
 
 PoseAge:

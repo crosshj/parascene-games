@@ -117,6 +117,7 @@
 .define peon_xh $0067
 .define peon_sx $0068
 .define peon_sy $006a
+.define step_side $006c
 .define toast_time $0070
 ; Past the direct page and past the audio driver's RAM at $0100-$0117.
 ; $005a-$0065 is warp scratch, so the peon and the battle state live above both.
@@ -190,6 +191,22 @@
 .define btl_ash $7F0508
 ; Frames left in the victory fanfare. The result stays up until this hits 0.
 .define btl_fan $7F0509
+.define FANFARE_TICKS 160
+.define VICTORY_MIN_TICKS 60 ; two seconds at 30 result updates per second
+; Floating damage popup: value, target slot, critical flag, and remaining frames.
+.define btl_dmg $7F050B
+.define btl_dtarget $7F050D
+.define btl_dcrit $7F050E
+.define btl_dtime $7F050F
+.define btl_dhund $7F0510
+.define btl_dtens $7F0511
+.define btl_dones $7F0512
+; Menu input can change btl_pend while a queued swing is in progress.
+.define btl_action $7F0513
+.define FIGHT_IMPACT 12
+; 24 four-byte OBJ records, published to NMI only after the last write.
+.define btl_oam $7F0600
+.define btl_ready $7F0660
 ; Three rows of the result banner, 32 map words each.
 .define btl_banner $7F0520
 .define btl_kinds $7F0260
@@ -210,8 +227,6 @@
 .define cap_row $0150
 .define cap_col $0152
 .define cap_tx $0154
-.define m7_a $0156
-.define m7_b $0158
 .define name_ptr $0071
 .define sign_ptr $0074
 .define sign_count $0077
@@ -220,6 +235,10 @@
 ; through the stippled tiles. The two light copies hold for two frames.
 ; The two sparse copies hold for one, so the dissolve speeds up as it goes.
 .define sign_fade $015a
+.define shown_x $015c
+.define shown_y $015e
+.define shown_anim $0160
+.define overlay_end $0161
 ; 0 is the blue window block. 1 is the gold signboard block, 128 bytes later.
 .define menu_tone $7F0100
 .define MENU_TONE_BLUE 0
@@ -258,9 +277,6 @@
 .define BOOT_OUT 200
 .define BOOT_END 220
 .define FADE 30
-; 36 Mode 7 steps, two frames each, so the encounter swirl can be read.
-.define SWIRL_STEPS 36
-.define SWIRL_FRAMES 72
 .define SOON_HOLD 180
 .define CONFIRM $8090
 .define LOROM
@@ -481,6 +497,7 @@ EnterField:
 	stz facing
 	stz walk_time
 	stz walk_frame
+	stz step_side
 	jsr UpdateFieldCamera
 	.accu 8
 	jsr UpdateFieldPlayer
@@ -1213,6 +1230,18 @@ SubSpeedY:
 	sta player_y+2
 	rts
 
+; TAD expects a 16-bit stack argument. Called from field and battle banks.
+PlayEffect:
+	php
+	rep #$20
+	.accu 16
+	and #$00ff
+	pha
+	jsl tad_queueSoundEffect
+	pla
+	plp
+	rtl
+
 UpdateWalk:
 	.accu 8
 	lda moved
@@ -1229,6 +1258,18 @@ WalkAdvance:
 	lda walk_frame
 	eor #$01
 	sta walk_frame
+	beq WalkDone
+	; One contact per full walk cycle, only after actual movement.
+	lda step_side
+	eor #1
+	sta step_side
+	beq WalkLeft
+	lda #SFX_STEP2
+	bra WalkSound
+WalkLeft:
+	lda #SFX_STEP
+WalkSound:
+	jsl PlayEffect
 WalkDone:
 	rts
 
@@ -1575,7 +1616,8 @@ TouchAbsY:
 	.accu 8
 	jsr BuildMode7
 	.accu 8
-	lda #SONG_ALERT
+	; The pickup and looping battle theme share a single SPC clock.
+	lda #SONG_ENCOUNTER
 	jsr PlaySong
 	.accu 8
 	rts
@@ -1591,7 +1633,7 @@ BattleStep:
 	inc battle_time
 	lda battle
 	cmp #2
-	beq BattleSwirl
+	beq BattleWhirlpool
 	cmp #6
 	beq BattleFadeIn
 	cmp #5
@@ -1601,21 +1643,18 @@ BattleStep:
 	cmp #4
 	bne BattleStepDone
 	jsl BattleInput
+	jsl BattleOam
 	.accu 8
 	rts
-BattleSwirl:
+BattleWhirlpool:
 	lda battle_time
-	cmp #SWIRL_FRAMES
+	cmp #WhirlpoolFrames
 	bcc BattleStepDone
+	stz $420c
 	lda #6
 	sta battle
 	stz battle_time
 	jsr BuildBattleScreen
-	.accu 8
-	; The alert's notes end around frame 45. This switch is frame 72, so the
-	; stab finishes and the battle song takes the place of its closing rest.
-	lda #SONG_BATTLE
-	jsr PlaySong
 	.accu 8
 	rts
 BattleFadeIn:
@@ -1809,6 +1848,10 @@ BuildMode7:
 	stz $4200
 	jsr CaptureField
 	.accu 8
+	; Never reveal the new tilemap halfway down a scanline.
+Mode7Ready:
+	lda $4212
+	bpl Mode7Ready
 	lda #$0f
 	sta $2100
 	lda #$81
@@ -1902,7 +1945,7 @@ BuildBattleScreen:
 	stz $212d
 	stz $2130
 	stz $2131
-	; Sprite base 3 is word $6000. Size stays 8x8 and 16x16.
+	; Sprite base 3 is word $6000. Size pair 0 lets OAM select 8x8 or 16x16.
 	lda #$03
 	sta $2101
 	stz $210d
@@ -1915,6 +1958,8 @@ BuildBattleScreen:
 	; $A0, and the picture palette now lives across those same colors.
 	jsr UploadStoryActorPal
 	.accu 8
+	jsr UploadBriarwolfPal
+	.accu 8
 	jsr UploadBattlePic
 	.accu 8
 	jsl BattleWindows
@@ -1922,6 +1967,8 @@ BuildBattleScreen:
 	jsl BattleBoot
 	.accu 8
 	jsl BattlePaint
+	jsl BattleOam
+	jsl BattleSetOamSizeFlags
 	.accu 8
 	lda #$00
 	sta $2100
@@ -2087,6 +2134,55 @@ PartyStrip:
 	bne PartyStrip
 	sep #$10
 	.index 8
+	; The wolf occupies a 64x64 OBJ name block at tile 384. Upload eight
+	; visible 8x8 tile rows to names 384, 400, ... 496.
+	rep #$20
+	.accu 16
+	lda #PartyChr
+	clc
+	adc #BRIARWOLF_OFF
+	sta $0098
+	lda #BRIARWOLF_VRAM
+	sta $009a
+	sep #$20
+	.accu 8
+	lda #:PartyChr
+	sta $4304
+	lda #$01
+	sta $4300
+	lda #$18
+	sta $4301
+	lda #$80
+	sta $2115
+	ldx #$00
+UploadWolfRow:
+	rep #$20
+	.accu 16
+	lda $0098
+	sta $4302
+	lda $009a
+	sta $2116
+	lda #256
+	sta $4305
+	sep #$20
+	.accu 8
+	lda #$01
+	sta $420b
+	rep #$20
+	.accu 16
+	lda $0098
+	clc
+	adc #512
+	sta $0098
+	lda $009a
+	clc
+	adc #$0100
+	sta $009a
+	sep #$20
+	.accu 8
+	inx
+	cpx #8
+	bcc UploadWolfRow
 	; Eight blue palettes, one per menu row, at colors 0-127. The picture
 	; owns colors 128-191, so it can keep its 63 colors.
 	rep #$20
@@ -2125,6 +2221,25 @@ PartyStrip:
 	sta $4301
 	lda #$01
 	sta $420b
+	; OBJ palette 7 is the monochrome pre-attack cue.
+	lda #$f0
+	sta $2121
+	rep #$20
+	.accu 16
+	lda #32
+	sta $4305
+	lda #AttackPal
+	sta $4302
+	sep #$20
+	.accu 8
+	lda #:AttackPal
+	sta $4304
+	lda #$00
+	sta $4300
+	lda #$22
+	sta $4301
+	lda #$01
+	sta $420b
 	; OBJ palette 5. The three companions share it. Color 0 stays clear.
 	lda #$d0
 	sta $2121
@@ -2144,7 +2259,9 @@ PartyStrip:
 	sta $2115
 	rep #$20
 	.accu 16
-	lda #$7eb0
+	; The 64x64 wolf atlas occupies names 384-503. Keep the target marker
+	; in the final unused OBJ tile instead of aliasing the wolf graphics.
+	lda #$7fc0
 	sta $2116
 	lda #32
 	sta $4305
@@ -2173,9 +2290,9 @@ ClearOam:
 	stz $2103
 	ldy #$0080
 ClearOamLow:
+	stz $2104
 	lda #$f0
 	sta $2104
-	stz $2104
 	stz $2104
 	stz $2104
 	dey
@@ -2183,7 +2300,7 @@ ClearOamLow:
 	lda #$01
 	sta $2103
 	stz $2102
-	ldy #$0010
+	ldy #$0020
 ClearOamHigh:
 	stz $2104
 	dey
@@ -2195,6 +2312,15 @@ ClearOamHigh:
 ; Scroll and the player sprite. Only call this in vblank or forced blank.
 ; A mid-frame write to these ports latches on the scanline the CPU has reached.
 FlushFieldPpu:
+.ifdef STORY_ATLAS
+	; Collision can advance the camera after the last displayed field.
+	rep #$20
+	.accu 16
+	lda camera_x
+	sta shown_x
+	lda camera_y
+	sta shown_y
+.endif
 	sep #$20
 	.accu 8
 	lda camera_x
@@ -2247,18 +2373,10 @@ FlushFieldPpu:
 	lda #$02
 	sta $2104
 .endif
-.ifdef STORY_ATLAS
-	lda #31
-	sta oam_n
-StoryHigh:
+.ifndef STORY_ATLAS
 	stz $2104
-	dec oam_n
-	bne StoryHigh
-	rts
-.else
-	stz $2104
-	rts
 .endif
+	rts
 
 Poll:
 	sep #$20
@@ -2504,6 +2622,8 @@ AnimShow:
 	bpl AnimWait
 	lda #$01
 	sta $420b
+	lda anim_frame
+	sta shown_anim
 AnimWait:
 	rep #$30
 	.accu 16
@@ -2532,7 +2652,6 @@ VBlank:
 	lda #$00
 	pha
 	plb
-	jsl tad_process
 	rep #$30
 	.accu 16
 	.index 16
@@ -2584,6 +2703,9 @@ StoreLevel:
 	sep #$20
 	.accu 8
 	sta $2100
+	; A song transfer can span most of a refresh. Finish all PPU work,
+	; including the whirlpool HDMA pointers, before servicing the APU.
+	jsl tad_process
 	rep #$30
 	.accu 16
 	.index 16
@@ -2722,6 +2844,7 @@ EnterStory:
 	stz facing
 	stz walk_time
 	stz walk_frame
+	stz step_side
 	stz idle_time
 	stz peon_xh
 	stz battle
@@ -2731,6 +2854,7 @@ EnterStory:
 	stz battle_bg
 	lda #$00
 	sta.l btl_init
+	sta.l btl_meet
 	sta.l btl_gone
 	sta.l btl_dragon
 	rep #$20
@@ -2760,6 +2884,11 @@ EnterStory:
 	rts
 
 UploadStoryGfx:
+	sep #$20
+	.accu 8
+	jsr ClearOam
+	stz overlay_end
+	stz shown_anim
 	rep #$20
 	.accu 16
 	lda #StoryChrEnd-StoryChr
@@ -3004,6 +3133,31 @@ UploadStoryActorPal:
 	sta $420b
 	rts
 
+; The wolf uses OBJ palette 6 while a battle is active. The field's peon
+; palette is restored by UploadStoryActorPal when battle ends.
+UploadBriarwolfPal:
+	php
+	rep #$20
+	.accu 16
+	lda #BriarwolfPalEnd-BriarwolfPal
+	sta $4305
+	lda #BriarwolfPal
+	sta $4302
+	sep #$20
+	.accu 8
+	lda #:BriarwolfPal
+	sta $4304
+	lda #$00
+	sta $4300
+	lda #$22
+	sta $4301
+	lda #$e0
+	sta $2121
+	lda #$01
+	sta $420b
+	plp
+	rts
+
 CheckStoryWarp:
 	php
 	rep #$30
@@ -3206,17 +3360,24 @@ OverlaySign:
 	.accu 8
 	.index 16
 OverlayPad:
+	; Slots past the previous overlay are already hidden. Rewriting all 114
+	; records can run past VBlank on a water animation upload.
 	lda oam_n
-	cmp #114
+	pha
+OverlayHide:
+	lda oam_n
+	cmp overlay_end
 	bcs OverlayDone
+	stz $2104
 	lda #$f0
 	sta $2104
 	stz $2104
 	stz $2104
-	stz $2104
 	inc oam_n
-	bra OverlayPad
+	bra OverlayHide
 OverlayDone:
+	pla
+	sta overlay_end
 	plp
 	rtl
 

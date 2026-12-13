@@ -392,7 +392,7 @@ def stamp_frames(chr_data, source, cells, colors, start_frame):
 
 # West stand, windup, strike, the raised sword (sixth cell across, third down),
 # and the sheet's last, prone defeat pose. Keep the same cells for all four.
-PARTY_CELLS = ((1, 6), (4, 6), (7, 6), (5, 2), (23, 7))
+PARTY_CELLS = ((1, 6), (4, 6), (7, 6), (5, 2), (23, 6))
 # First 16-aligned OBJ slot after the gauge tiles. Each party member owns a
 # row-pair: five poses across, bottoms sixteen tiles later.
 PARTY_BASES = (224, 256, 288, 320)

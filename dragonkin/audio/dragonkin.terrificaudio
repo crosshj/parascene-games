@@ -90,55 +90,217 @@
       "envelope": "adsr 6 3 6 2"
     },
     {
-      "name": "grit",
+      "name": "horn",
       "source": {
         "type": "wav",
-        "source": "samples/grit.wav",
+        "source": "samples/horn.wav",
         "loop_point": 16,
         "dupe_block_hack": 2
       },
       "ignore_gaussian_overflow": false,
       "pitches": {
         "type": "octave",
-        "frequency": 250.0,
-        "first_octave": 1,
-        "last_octave": 4
+        "frequency": 250,
+        "first_octave": 2,
+        "last_octave": 5
       },
-      "envelope": "adsr 10 2 5 3"
+      "envelope": "adsr 12 3 5 6"
     },
     {
-      "name": "rasp",
+      "name": "bow",
       "source": {
         "type": "wav",
-        "source": "samples/rasp.wav",
+        "source": "samples/bow.wav",
         "loop_point": 16,
         "dupe_block_hack": 2
       },
       "ignore_gaussian_overflow": false,
       "pitches": {
         "type": "octave",
-        "frequency": 250.0,
-        "first_octave": 0,
+        "frequency": 250,
+        "first_octave": 2,
+        "last_octave": 5
+      },
+      "envelope": "adsr 11 3 5 5"
+    },
+    {
+      "name": "chime",
+      "source": {
+        "type": "wav",
+        "source": "samples/chime.wav",
+        "loop_point": 16,
+        "dupe_block_hack": 2
+      },
+      "ignore_gaussian_overflow": false,
+      "pitches": {
+        "type": "octave",
+        "frequency": 500,
+        "first_octave": 3,
+        "last_octave": 6
+      },
+      "envelope": "adsr 15 5 2 13"
+    },
+    {
+      "name": "kick",
+      "source": {
+        "type": "wav",
+        "source": "samples/kick.wav"
+      },
+      "ignore_gaussian_overflow": false,
+      "pitches": {
+        "type": "samples",
+        "sample_rates": [
+          16000,
+          12800,
+          19200
+        ]
+      },
+      "envelope": "gain F127"
+    },
+    {
+      "name": "snare",
+      "source": {
+        "type": "wav",
+        "source": "samples/snare.wav"
+      },
+      "ignore_gaussian_overflow": false,
+      "pitches": {
+        "type": "samples",
+        "sample_rates": [
+          16000,
+          13200,
+          18000
+        ]
+      },
+      "envelope": "gain F127"
+    },
+    {
+      "name": "hat",
+      "source": {
+        "type": "wav",
+        "source": "samples/hat.wav"
+      },
+      "ignore_gaussian_overflow": false,
+      "pitches": {
+        "type": "samples",
+        "sample_rates": [
+          24000,
+          19000
+        ]
+      },
+      "envelope": "gain F127"
+    },
+    {
+      "name": "crash",
+      "source": {
+        "type": "wav",
+        "source": "samples/crash.wav"
+      },
+      "ignore_gaussian_overflow": false,
+      "pitches": {
+        "type": "samples",
+        "sample_rates": [
+          16000,
+          13200
+        ]
+      },
+      "envelope": "gain F127"
+    },
+    {
+      "name": "rush",
+      "source": {
+        "type": "wav",
+        "source": "samples/rush.wav"
+      },
+      "ignore_gaussian_overflow": false,
+      "pitches": {
+        "type": "samples",
+        "sample_rates": [
+          12000,
+          14400
+        ]
+      },
+      "envelope": "gain F127"
+    },
+    {
+      "name": "guitar",
+      "source": {
+        "type": "wav",
+        "source": "samples/guitar.wav",
+        "loop_point": 528,
+        "dupe_block_hack": 2
+      },
+      "ignore_gaussian_overflow": false,
+      "pitches": {
+        "type": "octave",
+        "frequency": 125,
+        "first_octave": 1,
         "last_octave": 3
       },
-      "envelope": "adsr 12 3 2 3"
+      "envelope": "adsr 15 4 4 8"
     },
     {
-      "name": "thump",
+      "name": "tread",
       "source": {
         "type": "wav",
-        "source": "samples/thump.wav",
-        "loop_point": 16,
-        "dupe_block_hack": 2
+        "source": "samples/tread.wav"
       },
       "ignore_gaussian_overflow": false,
       "pitches": {
-        "type": "octave",
-        "frequency": 250.0,
-        "first_octave": 0,
-        "last_octave": 2
+        "type": "samples",
+        "sample_rates": [
+          12000,
+          10600
+        ]
       },
-      "envelope": "adsr 15 5 0 4"
+      "envelope": "gain F127"
+    },
+    {
+      "name": "blade",
+      "source": {
+        "type": "wav",
+        "source": "samples/blade.wav"
+      },
+      "ignore_gaussian_overflow": false,
+      "pitches": {
+        "type": "samples",
+        "sample_rates": [
+          16000,
+          13600
+        ]
+      },
+      "envelope": "gain F127"
+    },
+    {
+      "name": "impact",
+      "source": {
+        "type": "wav",
+        "source": "samples/impact.wav"
+      },
+      "ignore_gaussian_overflow": false,
+      "pitches": {
+        "type": "samples",
+        "sample_rates": [
+          16000,
+          12000
+        ]
+      },
+      "envelope": "gain F127"
+    },
+    {
+      "name": "fall",
+      "source": {
+        "type": "wav",
+        "source": "samples/fall.wav"
+      },
+      "ignore_gaussian_overflow": false,
+      "pitches": {
+        "type": "samples",
+        "sample_rates": [
+          12000
+        ]
+      },
+      "envelope": "gain F127"
     }
   ],
   "songs": [
@@ -157,6 +319,26 @@
     {
       "name": "fanfare",
       "source": "fanfare.mml"
+    },
+    {
+      "name": "encounter",
+      "source": "samples/encounter.mml"
     }
+  ],
+  "sound_effect_file": "effects.txt",
+  "high_priority_sound_effects": [
+    "down",
+    "strike",
+    "hurt"
+  ],
+  "sound_effects": [
+    "swipe",
+    "claw"
+  ],
+  "low_priority_sound_effects": [
+    "select",
+    "back",
+    "step",
+    "step2"
   ]
 }
