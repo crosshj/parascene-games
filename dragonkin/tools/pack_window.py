@@ -541,7 +541,7 @@ def bake_window(first_tile):
 
 def preview(path, tiles, gold_rows, blue_rows):
     """A sample sign, its four dissolve steps, and an empty battle menu."""
-    text = ("Veyrhall Yard", "The old well is west")
+    text = ("Veyrhall Yard", "The old well is inside")
     width, height = 28, 4
     scale = 4
     stages = [tiles] + [[dither_tile(tile, threshold) for tile in tiles] for threshold in FADE_STEPS]

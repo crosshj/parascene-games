@@ -361,7 +361,24 @@ ClearPpu:
 	.index 8
 	; DEV_FIELD is the local skip-intro ROM. The published ROM boots the
 	; studio splash, the brokentoyz card, and the title before the field.
+	; The field upload turns NMI off. Doing that while the song is still
+	; loading drops the loader's handshake: effects beep, and the vblank
+	; handler can sit in the transfer spin forever, so the walker never moves.
 .ifdef DEV_FIELD
+	lda #$81
+	sta $4200
+	cli
+DevSongWait:
+	wai
+	rep #$20
+	.accu 16
+	stz frame
+	sep #$20
+	.accu 8
+	jsl tad_isSongLoaded
+	.accu 8
+	lda tcc__r0
+	beq DevSongWait
 	jsr EnterField
 	jmp Hold
 .endif
@@ -2836,7 +2853,9 @@ EnterStory:
 	sta $2100
 	jsr UploadStoryGfx
 	.accu 8
-	stz map_id
+	; Kael starts on the north path in Veyrwood, outside his house.
+	lda #STORY_OPEN_MAP
+	sta map_id
 	jsr LoadStorySpawn
 	.accu 8
 	jsr LoadStoryMap
@@ -2915,7 +2934,7 @@ UploadStoryGfx:
 	sta $4305
 	lda #StoryActorChr
 	sta $4302
-	lda #$4000
+	lda #$6000
 	sta $2116
 	sep #$20
 	.accu 8
@@ -2931,11 +2950,12 @@ UploadStoryGfx:
 	sta $420b
 	jsr UploadStoryActorPal
 	; Battle points BG1 at word $0000 and turns BG2 on. The field picture
-	; lives at word $1000, and BG2 stays off.
+	; lives at word $1000, and BG2 stays off. OBJ names sit at word $6000,
+	; with the battle sprites, so an 8bpp field can pass word $4000.
 	lda #$01
 	sta $210b
 	stz $2108
-	lda #$02
+	lda #$03
 	sta $2101
 	lda #$03
 	sta $2107
@@ -3213,14 +3233,56 @@ WarpScan:
 	iny
 	lda $60
 	cmp tile_x
-	bne WarpMore
+	beq WarpXOk
+	jmp WarpMore
+WarpXOk:
 	lda $61
 	cmp tile_y
-	bne WarpMore
-	lda $62
-	sta map_id
+	beq WarpYOk
+	jmp WarpMore
+WarpYOk:
 	lda $65
 	beq WarpPlace
+	; Side 2 lands on the named tile. Side 1 steps one tile past it.
+	cmp #$02
+	beq WarpPlace
+	cmp #$03
+	beq WarpOverlap
+	cmp #$04
+	bne WarpStair
+	; Side 4: the bottom pixel of the sprite has reached the bottom of this tile.
+	rep #$20
+	.accu 16
+	lda $61
+	and #$00ff
+	asl a
+	asl a
+	asl a
+	asl a
+	cmp player_y+1
+	sep #$20
+	.accu 8
+	bcc WarpPlace
+	beq WarpPlace
+	jmp WarpMore
+WarpOverlap:
+	; Side 3: the sprite top is four pixels into the tile above, over the graphic.
+	rep #$20
+	.accu 16
+	lda $61
+	and #$00ff
+	asl a
+	asl a
+	asl a
+	asl a
+	sec
+	sbc #4
+	cmp player_y+1
+	sep #$20
+	.accu 8
+	bcs WarpPlace
+	jmp WarpMore
+WarpStair:
 	lda move_dy
 	beq WarpSideX
 	cmp #$01
@@ -3252,6 +3314,8 @@ WarpByFacing:
 WarpUp:
 	dec $64
 WarpPlace:
+	lda $62
+	sta map_id
 	rep #$20
 	.accu 16
 	lda $63

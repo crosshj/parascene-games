@@ -183,8 +183,50 @@ for _tile_id in DUNGEON_FLOOR:
 for _tile_id in DUNGEON_WALL.values():
     CELLS[f"d{_tile_id}"] = ("dun", _tile_id, True)
 
+# The village interior uses the plain castle wall and the clean dirt, not the
+# dotted pathway centers. Edge order is north, east, south, west. Plaza corners
+# are top-right, bottom-right, bottom-left, top-left, with 2 for dirt.
+TOWN_PATH = {
+    (0, 0, 1, 0): 3,
+    (0, 1, 1, 0): 4,
+    (0, 1, 1, 1): 11,
+    (0, 0, 1, 1): 6,
+    (1, 0, 1, 0): 30,
+    (1, 1, 1, 0): 37,
+    (1, 1, 1, 1): 35,
+    (1, 0, 1, 1): 39,
+    (1, 0, 0, 0): 57,
+    (1, 1, 0, 0): 58,
+    (1, 1, 0, 1): 65,
+    (1, 0, 0, 1): 60,
+    (0, 1, 0, 0): 85,
+    (0, 1, 0, 1): 86,
+    (0, 0, 0, 1): 87,
+}
+TOWN_PLAZA = {
+    (1, 1, 1, 2): 66, (1, 1, 2, 1): 12, (1, 1, 2, 2): 39,
+    (1, 2, 1, 1): 10, (1, 2, 1, 2): 67, (1, 2, 2, 1): 11, (1, 2, 2, 2): 14,
+    (2, 1, 1, 1): 64, (2, 1, 1, 2): 65, (2, 1, 2, 1): 68, (2, 1, 2, 2): 41,
+    (2, 2, 1, 1): 37, (2, 2, 1, 2): 40, (2, 2, 2, 1): 13, (2, 2, 2, 2): 38,
+}
+TOWN_WALL = {
+    "nw": 720, "n": 721, "ne": 722,
+    "w": 747, "e": 749,
+    "sw": 774, "s": 775, "se": 776,
+}
+for _edges, _tile_id in TOWN_PATH.items():
+    CELLS["path" + "".join(str(bit) for bit in _edges)] = ("over", _tile_id, False)
+for _corners, _tile_id in TOWN_PLAZA.items():
+    CELLS["plaza" + "".join(str(bit) for bit in _corners)] = ("over", _tile_id, False)
+for _name, _tile_id in TOWN_WALL.items():
+    CELLS["keep" + _name] = ("over", _tile_id, True)
+CELLS["kael"] = ("over", 736, True)
+CELLS["basin"] = ("over", 814, True)
+CELLS["cottage"] = ("over", 711, True)
+
 TITLES = {
     "veyrwood": "VEYRWOOD",
+    "veyrwood-town": "VEYRWOOD",
     "watchtower": "OLD WATCHTOWER",
     "briarwild": "BRIARWILD",
     "ashen-coast": "ASHEN COAST",
@@ -1045,17 +1087,21 @@ def build_veyrwood():
     trail(grid, [(11, 15), (9, 12), (8, 9), (8, 7)])
     trail(grid, [(16, 20), (18, 21), (19, 22)])
     # The yard is wider than the trail, so the path reads as a place, then thins again.
-    for x, y in ((10, 16), (11, 16), (12, 16), (10, 15), (11, 15)):
+    for x, y in ((10, 16), (11, 16), (12, 16), (10, 15), (11, 15), (12, 15)):
         put(grid, x, y, "P")
-    put(grid, 12, 15, "C")
     house(grid, 7, 13)
+    # The two tiles on the south side of the house are the village gate.
     put(grid, 7, 15, "P")
     put(grid, 8, 15, "P")
     put(grid, 9, 15, "P")
     put(grid, 6, 15, "e")
+    put(grid, 7, 16, "P")
+    put(grid, 8, 16, "P")
+    put(grid, 9, 16, "P")
+    put(grid, 7, 17, "P")
+    put(grid, 8, 17, "P")
     put(grid, 6, 14, "e")
     put(grid, 10, 14, "U")
-    put(grid, 8, 16, "Q")
     put(grid, 6, 16, "Y")
     put(grid, 15, 13, "Y")
     put(grid, 7, 8, "R")
@@ -1079,14 +1125,126 @@ def build_veyrwood():
         "region": "woods",
         "grid": grid,
         "spawn": (14, 23),
-        "warps": [(15, 29, 2, 15, 1, 0), (28, 1, 1, 8, 28, 0), (12, 15, 4, 8, 2, 1)],
+        "warps": [(15, 29, 2, 15, 1, 0), (28, 1, 1, 8, 28, 0)],
         "signs": [
             (16, 24, "South to Briarwild|Thornpath"),
-            (15, 22, "Veyrhall Yard|The old well is west"),
+            (15, 22, "Veyrhall Yard|The old well is inside"),
             (22, 15, "East to the lookout|The cliff has no road"),
             (15, 11, "North Lane|Old Watchtower"),
             (9, 9, "Lantern Grove|The narrow path ends here"),
         ],
+    }
+
+
+def build_veyrwood_town():
+    """The walled village. Roads are two tiles wide and meet on the map's center seam.
+
+    A field nametable is 64 characters across, so a map stops at 32 metatiles.
+    The drawn plan is 36 wide. The east and west roads each lose two tiles, and
+    the square stays on that seam.
+    """
+    path_n, path_e = 10, 8
+    path_s, path_w = path_n + 1, path_e + 3
+    width, height = 32, 30
+    grid = blank(width, height, "G")
+
+    def border(x, y):
+        north, south = y == 0, y == height - 1
+        west, east = x == 0, x == width - 1
+        if north and west:
+            return "keepnw"
+        if north and east:
+            return "keepne"
+        if south and west:
+            return "keepsw"
+        if south and east:
+            return "keepse"
+        if north:
+            return "keepn"
+        if south:
+            return "keeps"
+        if west:
+            return "keepw"
+        if east:
+            return "keepe"
+        return "G"
+
+    for y in range(height):
+        for x in range(width):
+            grid[y][x] = border(x, y)
+
+    path_w0 = 2
+    square_x0 = path_w0 + path_w
+    cols = (square_x0 + 2, square_x0 + 3)
+    path_e0 = square_x0 + 6
+    yard_x0 = path_e0 + path_e
+    path_n0 = 2
+    square_y0 = path_n0 + path_n
+    rows = (square_y0 + 2, square_y0 + 3)
+    path_s0 = square_y0 + 6
+    for x in cols:
+        grid[height - 1][x] = "P"
+    grid[1][cols[0]] = "kael"
+    grid[rows[0]][1] = "basin"
+    grid[rows[1]][1] = "cottage"
+    for y in range(path_n0, path_n0 + path_n):
+        for x in cols:
+            grid[y][x] = "P"
+    for y in range(path_s0, path_s0 + path_s):
+        for x in cols:
+            grid[y][x] = "P"
+    for x in range(path_w0, path_w0 + path_w):
+        for y in rows:
+            grid[y][x] = "P"
+    for x in range(path_e0, yard_x0):
+        for y in rows:
+            grid[y][x] = "P"
+    for y in range(square_y0, square_y0 + 6):
+        for x in range(square_x0, square_x0 + 6):
+            grid[y][x] = "Z"
+    for y in range(rows[0] - 1, rows[1] + 2):
+        for x in range(yard_x0, yard_x0 + 4):
+            grid[y][x] = "Z"
+
+    def is_dirt(x, y):
+        if not (0 <= x < width and 0 <= y < height):
+            return False
+        kind = grid[y][x]
+        if kind in ("P", "Z") or kind.startswith("path") or kind.startswith("plaza"):
+            return True
+        return x == width - 1 and rows[0] - 1 <= y <= rows[1] + 1
+
+    for y in range(height):
+        for x in range(width):
+            if grid[y][x] == "P":
+                edges = tuple(
+                    int(is_dirt(x + dx, y + dy))
+                    for dy, dx in ((-1, 0), (0, 1), (1, 0), (0, -1))
+                )
+                grid[y][x] = "path" + "".join(str(bit) for bit in edges)
+            elif grid[y][x] == "Z":
+                def block(cells, x=x, y=y):
+                    return all(is_dirt(cx, cy) for cx, cy in cells)
+                corners = (
+                    block(((x, y - 1), (x + 1, y - 1), (x, y), (x + 1, y))),
+                    block(((x, y), (x + 1, y), (x, y + 1), (x + 1, y + 1))),
+                    block(((x - 1, y), (x, y), (x - 1, y + 1), (x, y + 1))),
+                    block(((x - 1, y - 1), (x, y - 1), (x - 1, y), (x, y))),
+                )
+                grid[y][x] = "plaza" + "".join("2" if bit else "1" for bit in corners)
+    # The old well's stair is the path tile against the basin. The basin stays
+    # the well. Stepping on this tile goes down, and the chamber comes back here.
+    grid[rows[0]][path_w0] = "C"
+    return {
+        "name": "veyrwood-town",
+        "region": "woods",
+        "grid": grid,
+        "spawn": (cols[0], path_n0),
+        # The walker is 16 pixels wide. +8 from the west lane sits him on the
+        # seam of the two path tiles, one tile south of the house.
+        "spawn_at": (cols[0] * TILE + 8, path_n0 * TILE + 1),
+        "warps": [],
+        "signs": [],
     }
 
 
@@ -1235,12 +1393,14 @@ def build_maps():
     column(grid, 8, 1, 14, "F")
     grid[2][8] = "C"
     grid[13][8] = "C"
+    # East of the rim would step out onto the solid well in the village.
+    grid[2][9] = "B"
     maps.append({
         "name": "well-chamber",
         "region": "under",
         "grid": grid,
         "spawn": (8, 8),
-        "warps": [(8, 2, 0, 12, 15, 1), (8, 13, 5, 8, 2, 1)],
+        "warps": [(8, 2, 0, 2, 14, 1), (8, 13, 5, 8, 2, 1)],
     })
 
     grid = blank(16, 24, "F")
@@ -1399,6 +1559,26 @@ def build_maps():
         "warps": [(12, 23, 14, 15, 2, 0)],
     })
 
+    town = build_veyrwood_town()
+    maps.append(town)
+    # Side 3 waits until the sprite overlaps the cottage by four pixels.
+    # Side 4 waits until the sprite's bottom pixel reaches the bottom of the
+    # gate tile, which is the bottom edge of the screen. Coming out stands
+    # on that same cottage tile. The overlap test has not fired yet.
+    town_index = len(maps) - 1
+    well_index = next(index for index, item in enumerate(maps) if item["name"] == "well-chamber")
+    gate_y = len(town["grid"]) - 1
+    inside = gate_y - 1
+    maps[0]["warps"].append((7, 15, town_index, 15, inside, 3))
+    maps[0]["warps"].append((8, 15, town_index, 16, inside, 3))
+    # (2, 14) is the path tile east of the well. The chamber's north stair returns there.
+    town["warps"] = [
+        (15, gate_y, 0, 7, 15, 4),
+        (16, gate_y, 0, 8, 15, 4),
+        (2, 14, well_index, 8, 2, 1),
+    ]
+    maps[well_index]["warps"][0] = (8, 2, town_index, 2, 14, 1)
+
     for item in maps:
         lone_trees(item["grid"])
         terrace(item["grid"])
@@ -1415,9 +1595,16 @@ def build_maps():
                 if not (0 <= nx < len(item["grid"][0]) and 0 <= ny < len(item["grid"])):
                     continue
                 key = item["grid"][ny][nx]
-                if key.startswith("d") and CELLS[key][2] and not key.startswith("d289") and key not in {
-                    "d1", "d3", "d26", "d53", "d55", "d80",
-                }:
+                # Dungeon blocks are d plus a tile number. The cottage corner is
+                # also named d, and it has to stay a wall beside the village gate.
+                if (
+                    len(key) > 1
+                    and key[0] == "d"
+                    and key[1].isdigit()
+                    and CELLS[key][2]
+                    and not key.startswith("d289")
+                    and key not in {"d1", "d3", "d26", "d53", "d55", "d80"}
+                ):
                     item["grid"][ny][nx] = "d4"
         item.setdefault("signs", [])
         item["title"] = TITLES.get(item["name"], item["name"].replace("-", " ").upper())
@@ -1437,14 +1624,19 @@ def build_maps():
     for index, item in enumerate(maps):
         for warp_x, warp_y, dest, dest_x, dest_y, side in item["warps"]:
             other = maps[dest]
-            if side:
+            if side == 1:
                 check_stair_landings(item, warp_x, warp_y, other, dest_x, dest_y)
             else:
                 if CELLS[other["grid"][dest_y][dest_x]][2]:
                     raise ValueError(f"{item['name']} lands on solid ground in {other['name']}")
-                for other_x, other_y, *_rest in other["warps"]:
-                    if (dest_x, dest_y) == (other_x, other_y):
-                        raise ValueError(f"{item['name']} lands on a warp in {other['name']}")
+                for other_x, other_y, _od, _ox, _oy, other_side in other["warps"]:
+                    if (dest_x, dest_y) != (other_x, other_y):
+                        continue
+                    # The cottage door is side 3. Arrival stands on that tile,
+                    # and the warp waits until the sprite overlaps the house.
+                    if other_side == 3 and dest_y * TILE + 1 > other_y * TILE - 4:
+                        continue
+                    raise ValueError(f"{item['name']} lands on a warp in {other['name']}")
     return maps
 
 
@@ -1905,18 +2097,48 @@ def bake(out):
             for index, pixel in enumerate(cell)
         ]
 
+    def is_town(key):
+        return key.startswith(("keep", "plaza", "path")) or key in {"kael", "basin", "cottage"}
+
     for key in used:
         source, tile_id, _solid = CELLS[key]
         pixels[key] = paint(source, tile_id, key)
+        if source == "over" and tile_id in animated and key != "E":
+            frame_pixels[key] = [paint(source, frame_id, key) for frame_id, _duration in animated[tile_id]]
+        if is_town(key):
+            continue
         for pixel in pixels[key]:
             if pixel[3] >= 128:
                 colors.add(quantize(pixel[:3]))
-        if source == "over" and tile_id in animated and key != "E":
-            frame_pixels[key] = [paint(source, frame_id, key) for frame_id, _duration in animated[tile_id]]
-            for cell in frame_pixels[key]:
-                for pixel in cell:
-                    if pixel[3] >= 128:
-                        colors.add(quantize(pixel[:3]))
+        for cell in frame_pixels.get(key, ()):
+            for pixel in cell:
+                if pixel[3] >= 128:
+                    colors.add(quantize(pixel[:3]))
+    # The village tiles would push the field past the menu palettes. Their new
+    # shades sit on the nearest color the other maps already use.
+    known = [color for color in colors if color != (0, 0, 0)]
+
+    def snap_cell(cell):
+        snapped = []
+        for pixel in cell:
+            if pixel[3] < 128:
+                snapped.append(pixel)
+                continue
+            color = quantize(pixel[:3])
+            if color not in colors:
+                color = min(
+                    known,
+                    key=lambda other: sum((left - right) * (left - right) for left, right in zip(color, other)),
+                )
+            snapped.append((color[0], color[1], color[2], pixel[3]))
+        return snapped
+
+    for key in used:
+        if not is_town(key):
+            continue
+        pixels[key] = snap_cell(pixels[key])
+        if key in frame_pixels:
+            frame_pixels[key] = [snap_cell(cell) for cell in frame_pixels[key]]
     durations = {duration for frames in animated.values() for _tile, duration in frames}
     if not durations:
         raise ValueError("story maps place no animated water")
@@ -1993,8 +2215,10 @@ def bake(out):
         for frame in range(1, 4)
         for series in anim_series
     )
-    if len(chr_tiles) > 384:
-        raise ValueError(f"story field needs {len(chr_tiles)} characters; VRAM allows 384")
+    # 8bpp characters are 32 words. Field OBJ names start at word $6000.
+    bg_tiles = (0x6000 - 0x1000) // 32
+    if len(chr_tiles) > bg_tiles:
+        raise ValueError(f"story field needs {len(chr_tiles)} characters; VRAM allows {bg_tiles}")
     chr_data = b"".join(pack_field_assets.encode_8bpp_tile(tile) for tile in chr_tiles)
     # Mode 7 wants one byte per pixel. The encounter copies these instead of
     # unpacking the planar characters while the screen is blank.
@@ -2153,6 +2377,7 @@ def bake(out):
         cam_x = max(0, width * TILE - 256)
         cam_y = max(0, height * TILE - 224)
         spawn_x, spawn_y = item["spawn"]
+        spawn_px, spawn_py = item.get("spawn_at", (spawn_x * TILE + 4, spawn_y * TILE + 1))
         lines.append(f"\t; {item['index']} {item['name']} {item['region']}")
         lines.append(f"\t.dw {width}, {height}, {cam_x}, {cam_y}")
         lines.append(f"\t.db {REGIONS.index(item['region'])}, {len(item['warps'])}")
@@ -2163,7 +2388,7 @@ def bake(out):
         lines.append(f"\t.db :StoryCol{item['index']}, 0")
         lines.append(f"\t.dw StoryWarp{item['index']}")
         lines.append(f"\t.db :StoryWarp{item['index']}, 0")
-        lines.append(f"\t.dw {spawn_x * TILE + 4}, {spawn_y * TILE + 1}")
+        lines.append(f"\t.dw {spawn_px}, {spawn_py}")
         lines.append(f"\t.dw StorySign{item['index']}")
         lines.append(f"\t.db :StorySign{item['index']}, {len(item['signs'])}")
     lines.append("StoryGlyph:")
@@ -2186,6 +2411,8 @@ def bake(out):
             lines.append(f"\t.db {encoded}, 0")
     hold = max(1, (water_anim[0][1] * 60 + 500) // 1000)
     vram = 0x1000 + water_base * 32
+    open_map = next(item["index"] for item in maps if item["name"] == "veyrwood-town")
+    lines.append(f".define STORY_OPEN_MAP {open_map}")
     lines.append(f".define FIELD_ANIM_HOLD {hold}")
     lines.append(f".define FIELD_ANIM_FRAMES {len(water_frames)}")
     lines.append(f".define FIELD_ANIM_BYTES {anim_bytes}")
@@ -2295,6 +2522,17 @@ def bake(out):
         bank = 5 + item["index"] // 3
         org = (item["index"] % 3) * 0x2000
         map_path = source(f"story-{item['name']}.map")
+        # Bank 10 at $2000 is the water animation, bank 2 is the song, and
+        # battle art fills 13 and 14. The town map takes whatever 8KB is left.
+        if bank == 10 and org == 0x2000:
+            lines.extend([
+                "",
+                f'.section "StoryMapSection{item["index"]}" superfree',
+                f"StoryMap{item['index']}:",
+                f'\t.incbin "{map_path}"',
+                ".ends",
+            ])
+            continue
         lines.extend([
             "",
             f".bank {bank} slot 0",

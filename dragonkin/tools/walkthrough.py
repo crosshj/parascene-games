@@ -27,10 +27,12 @@ import pack_story_field as field
 # Points are places to stand. The last point of a region is the door when the
 # next line is a different region. Arrival is one step past that door.
 STOPS = [
-    ("veyrwood", [(14, 23), (15, 20), (12, 15)]),
+    ("veyrwood", [(14, 23), (15, 20), (8, 15)]),
+    ("veyrwood-town", [(2, 14)]),
     ("well-chamber", [(8, 8), (8, 13)]),
     ("vault", [(8, 12), (8, 2)]),
     ("well-chamber", [(8, 2)]),
+    ("veyrwood-town", [(16, 29)]),
     ("veyrwood", [(20, 8), (28, 1)]),
     ("watchtower", [(8, 16), (8, 6), (7, 29), (8, 29)]),
     ("veyrwood", [(15, 29)]),
@@ -134,8 +136,14 @@ def approach(grid, here, door, warp, src_warps, dest_index, dest_item, dest_poin
         if dest != dest_index:
             continue
         land = (land_x, land_y)
-        if not walkable(dest_item["grid"], *land) or land in dest_warps:
+        if not walkable(dest_item["grid"], *land):
             continue
+        # A side-3 door can be the landing tile. Arrival stands on it, and the
+        # warp waits until the sprite overlaps the graphic to the north.
+        if land in dest_warps:
+            other = next(entry for entry in dest_item["warps"] if (entry[0], entry[1]) == land)
+            if other[5] != 3:
+                continue
         if not can_follow(dest_item["grid"], land, dest_points, dest_warps):
             continue
         options.append(path + [door])
@@ -145,7 +153,9 @@ def approach(grid, here, door, warp, src_warps, dest_index, dest_item, dest_poin
 
 
 def landing(warp, dx, dy):
-    _sx, _sy, dest, x, y, _side = warp
+    _sx, _sy, dest, x, y, side = warp
+    if side in (2, 3, 4):
+        return dest, x, y
     if dy > 0:
         y += 1
     elif dy < 0:
