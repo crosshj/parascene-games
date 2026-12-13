@@ -20,10 +20,10 @@ CaptureField:
 	rep #$30
 	.accu 16
 	.index 16
-	lda camera_x
+	lda shown_x
 	and #$0007
 	sta cap_finex
-	lda camera_y
+	lda shown_y
 	and #$0007
 	sta cap_finey
 	stz cap_n
@@ -53,7 +53,7 @@ CaptureField:
 	rep #$20
 	.accu 16
 	ldx #$0000
-	lda #$ffff
+	lda #$0000
 CapWipe:
 	sta $2000.w,x
 	inx
@@ -86,6 +86,7 @@ CapCol:
 	lda cap_tx
 	and #$003f
 	sta cap_tx
+	and #$001f
 	beq CapAdvanceWrap
 	inc $0004
 	inc $0004
@@ -97,7 +98,6 @@ CapFetch:
 	sep #$20
 	.accu 8
 	lda $2000.w,x
-	cmp #$ff
 	bne CapStore
 	rep #$20
 	.accu 16
@@ -146,6 +146,36 @@ CapPatch:
 	rep #$30
 	.accu 16
 	.index 16
+	lda cap_n
+	inc a
+	asl a
+	asl a
+	asl a
+	asl a
+	asl a
+	asl a
+	sta cap_last
+	lda #CAP_WORDS
+	cmp cap_last
+	bcc CapPatchStart
+	asl a
+	sta cap_src
+	lda cap_last
+	asl a
+	tax
+	lda #$0000
+CapTail:
+	cpx cap_src
+	bcs CapTailDone
+	; Zero the unused words before patching their map bytes.
+	sta $3000.w,x
+	inx
+	inx
+	bra CapTail
+CapTailDone:
+	lda #CAP_WORDS
+	sta cap_last
+CapPatchStart:
 	ldy #$0000
 	stz cap_row
 CapPatchRow:
@@ -174,40 +204,33 @@ CapPatchCol:
 	cmp #CAP_ROWS
 	bcc CapPatchRow
 
-	lda cap_n
-	inc a
-	asl a
-	asl a
-	asl a
-	asl a
-	asl a
-	asl a
-	sta cap_last
-	lda #CAP_WORDS
-	cmp cap_last
-	bcc CapUpload
-	asl a
-	sta cap_src
-	lda cap_last
-	asl a
-	tax
-	lda #$0000
-CapTail:
-	cpx cap_src
-	bcs CapTailDone
-	sta $3000.w,x
-	inx
-	inx
-	bra CapTail
-CapTailDone:
-	lda #CAP_WORDS
-	sta cap_last
 CapUpload:
 	plb
 	sep #$20
 	.accu 8
+	; Begin on a fresh blank. Clear only the unused VRAM suffix so the
+	; clear plus the upload always total 32 KiB and fit in one refresh.
+CapWaitDisplay:
+	lda $4212
+	bmi CapWaitDisplay
+CapWaitBlank:
+	lda $4212
+	bpl CapWaitBlank
 	lda #$80
 	sta $2100
+	ldx cap_last
+	cpx #$4000
+	beq CapSend
+	stx $2116
+	rep #$20
+	.accu 16
+	lda #$4000
+	sec
+	sbc cap_last
+	asl a
+	sta $4305
+	sep #$20
+	.accu 8
 	lda #$09
 	sta $4300
 	lda #$18
@@ -216,14 +239,11 @@ CapUpload:
 	stx $4302
 	lda #:Mode7Zero
 	sta $4304
-	ldx #$8000
-	stx $4305
-	ldx #$0000
-	stx $2116
 	lda #$80
 	sta $2115
 	lda #$01
 	sta $420b
+CapSend:
 	rep #$20
 	.accu 16
 	lda cap_last
@@ -268,6 +288,7 @@ CapUpload:
 	adc #128
 	sta cap_src
 	lda cap_finey
+	dec a ; match the field scroll register, which starts on scanline one
 	clc
 	adc #CAP_MARGIN*8
 	sta cap_dest
@@ -304,8 +325,7 @@ CapUpload:
 	sta $211e
 	lda #$01
 	sta $211e
-	jsr ClearOam
-	.accu 8
+	; OBJ is disabled for the zoom. Battle setup clears OAM in forced blank.
 	plp
 	rts
 
@@ -332,6 +352,46 @@ CopyTile:
 	asl a
 	asl a
 	asl a
+	cmp #STORY_ANIM_OFFSET
+	bcc CopyStatic
+	pha
+	sep #$20
+	.accu 8
+	lda shown_anim
+	rep #$20
+	.accu 16
+	and #$00ff
+	beq CopyFrameZero
+	dec a
+	asl a
+	tax
+	pla
+	sec
+	sbc #STORY_ANIM_OFFSET
+	clc
+	adc.l StoryAnimPixOff,x
+	tax
+	lda #64
+	sta cap_dest
+CopyAnimByte:
+	sep #$20
+	.accu 8
+	lda.l StoryAnimPix,x
+	rep #$20
+	.accu 16
+	and #$00ff
+	xba
+	sta $3000.w,y
+	inx
+	iny
+	iny
+	dec cap_dest
+	bne CopyAnimByte
+	plp
+	rts
+CopyFrameZero:
+	pla
+CopyStatic:
 	tax
 	lda #64
 	sta cap_dest
@@ -357,7 +417,7 @@ CapRowPtr:
 	rep #$30
 	.accu 16
 	.index 16
-	lda camera_y
+	lda shown_y
 	lsr a
 	lsr a
 	lsr a
@@ -365,16 +425,24 @@ CapRowPtr:
 	adc cap_row
 	sec
 	sbc #CAP_MARGIN
+	; BG1SC selects four 32x32 screens, each $800 bytes. Map Y bit 5
+	; selects the bottom pair and X bit 5 selects the right screen.
 	and #$003f
+	cmp #32
+	bcc CapTop
+	clc
+	adc #32 ; rows 32..63 become 64..95
+CapTop:
 	asl a
 	asl a
 	asl a
 	asl a
 	asl a
 	asl a
-	asl a
+	clc
+	adc cap_map
 	sta cap_src
-	lda camera_x
+	lda shown_x
 	lsr a
 	lsr a
 	lsr a
@@ -382,32 +450,26 @@ CapRowPtr:
 	sbc #CAP_MARGIN
 	and #$003f
 	sta cap_tx
+CapWrap:
+	.accu 16
+	lda cap_tx
+	and #$001f
 	asl a
 	clc
 	adc cap_src
-	clc
-	adc cap_map
 	sta $0004
+	lda cap_tx
+	and #32
+	beq CapLeft
+	lda $0004
+	clc
+	adc #$0800
+	sta $0004
+CapLeft:
+	; All four screens are packed in one LoROM bank.
 	sep #$20
 	.accu 8
 	lda cap_map+2
-	adc #$00
-	sta $0006
-	rep #$20
-	.accu 16
-	rts
-
-CapWrap:
-	rep #$20
-	.accu 16
-	lda cap_src
-	clc
-	adc cap_map
-	sta $0004
-	sep #$20
-	.accu 8
-	lda cap_map+2
-	adc #$00
 	sta $0006
 	rep #$20
 	.accu 16

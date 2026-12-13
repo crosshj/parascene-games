@@ -1,0 +1,35 @@
+=== down === mml
+@1 fall
+A @1 v14 s0,%58
+
+=== strike === mml
+@1 impact
+A @1 v15 s0,%19
+
+=== hurt === mml
+@1 impact
+A @1 v15 s1,%25
+
+=== swipe === mml
+@1 blade
+A @1 v13 s0,%17
+
+=== claw === mml
+@1 blade
+A @1 v12 s1,%20
+
+=== select === mml
+@1 chime adsr 15 7 1 22
+A @1 v5 o5 d%4 a%7
+
+=== back === mml
+@1 chime adsr 15 7 1 22
+A @1 v4 o5 f%4 c%7
+
+=== step === mml
+@1 tread
+A @1 v6 s0,%10
+
+=== step2 === mml
+@1 tread
+A @1 v6 s1,%11

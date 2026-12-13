@@ -1645,6 +1645,12 @@
         return;
       }
       showPlayer(game);
+      if (localHost && game.id === "dragonkin") {
+        const link = document.createElement("a");
+        link.href = "/dragonkin/sound-test/";
+        link.textContent = "Sound test";
+        document.getElementById("getdisc").after(link);
+      }
     })();
   </script>
 </body>

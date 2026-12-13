@@ -10,6 +10,7 @@ const os = require("node:os");
 const { execFileSync } = require("node:child_process");
 const { gamePage, games } = require("./game-pages.js");
 
+const soundTest = require("../dragonkin/tools/sound-test/server.js");
 const port = Number(process.argv[2] || process.env.PORT || 8643);
 const site = __dirname;
 const repo = path.resolve(site, "..");
@@ -147,6 +148,13 @@ const server = http.createServer((req, res) => {
   } catch {
     return send(res, 400, "Bad request");
   }
+  const soundPath = "/dragonkin/sound-test/";
+  if (urlPath === soundPath.slice(0,-1)) {
+    res.writeHead(302, headers({ Location: soundPath }));
+    return res.end();
+  }
+  if (urlPath.startsWith(soundPath))
+    return soundTest(req, res, urlPath.slice(soundPath.length), send, stream);
   const bare = /^\/([a-z0-9-]+)$/.exec(urlPath);
   try {
     if (bare && games(site).some((g) => g.id === bare[1])) {
@@ -181,5 +189,6 @@ const server = http.createServer((req, res) => {
 server.listen(port, "127.0.0.1", () => {
   console.log(`Parascene on http://127.0.0.1:${port}/`);
   console.log(`Runner on http://127.0.0.1:${port}/runner/`);
+  console.log(`Sound test on http://127.0.0.1:${port}/dragonkin/sound-test/`);
   console.log(`Dragonkin on http://127.0.0.1:${port}/dragonkin/`);
 });

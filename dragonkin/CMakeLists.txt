@@ -113,6 +113,7 @@ COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_music.py
 		"${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_music.py"
 		"${CMAKE_CURRENT_SOURCE_DIR}/audio/boot.mml"
 		"${CMAKE_CURRENT_SOURCE_DIR}/audio/alert.mml"
+		"${CMAKE_CURRENT_SOURCE_DIR}/audio/effects.txt"
 		"${CMAKE_CURRENT_SOURCE_DIR}/audio/battle.mml"
 		"${CMAKE_CURRENT_SOURCE_DIR}/audio/fanfare.mml"
 		"${CMAKE_CURRENT_SOURCE_DIR}/audio/dragonkin.terrificaudio"
@@ -197,6 +198,7 @@ add_custom_command(
 		"${PACK_DIR}/story-actor.chr"
 		"${PACK_DIR}/story-actor.pal"
 		"${PACK_DIR}/story-anim.chr"
+		"${PACK_DIR}/whirlpool.bin"
 		"${PACK_DIR}/window.inc"
 		"${PACK_DIR}/window.pal"
 		"${PACK_DIR}/logo.chr"
@@ -214,13 +216,16 @@ add_custom_command(
 		"${PACK_DIR}/story.pal"
 		"${PACK_DIR}/story-actor.chr"
 		"${PACK_DIR}/story-actor.pal"
+		"${PACK_DIR}/whirlpool.bin"
 		"${PACK_DIR}/story-anim.chr"
 		"${PACK_DIR}/window.inc"
 		"${PACK_DIR}/window.pal"
+		"${PACK_DIR}/party-assets.inc"
 	COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_story_field.py"
 		"${PACK_DIR}"
 	DEPENDS
 		"${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_story_field.py"
+		"${CMAKE_CURRENT_SOURCE_DIR}/assets/briarwolf.png"
 		"${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_window.py"
 		"${CMAKE_CURRENT_SOURCE_DIR}/../web/brand/m5x7.ttf"
 		"${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_field_assets.py"
@@ -229,6 +234,9 @@ add_custom_command(
 		"${CMAKE_CURRENT_SOURCE_DIR}/assets/PUNY_DUNGEON_v1/punyworld-dungeon-tileset.png"
 		"${CMAKE_CURRENT_SOURCE_DIR}/assets/Puny-Characters/Human-Worker-Cyan.png"
 		"${CMAKE_CURRENT_SOURCE_DIR}/assets/Puny-Characters/Orc-Peon-Red.png"
+		"${CMAKE_CURRENT_SOURCE_DIR}/assets/Puny-Characters/Warrior-Blue.png"
+		"${CMAKE_CURRENT_SOURCE_DIR}/assets/Puny-Characters/Archer-Green.png"
+		"${CMAKE_CURRENT_SOURCE_DIR}/assets/Puny-Characters/Mage-Cyan.png"
 	VERBATIM
 )
 

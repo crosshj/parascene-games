@@ -1,6 +1,6 @@
 # Battle
 
-Touching the peon plays a 36-step Mode 7 swirl, two frames on each step, starts the alert, then opens a screen whose only real choice is Quit or Stay. HP and MP on that screen are fixed text. Do these in order. A box is done when it is true in the ROM.
+Touching the peon plays a 72-frame Mode 7 whirlpool, starts the alert, then opens a screen whose only real choice is Quit or Stay. HP and MP on that screen are fixed text. Do these in order. A box is done when it is true in the ROM.
 
 ## Fight
 
@@ -19,7 +19,7 @@ Touching the peon plays a 36-step Mode 7 swirl, two frames on each step, starts 
 
 ## Entry
 
-- [x] The swirl lasts long enough to read. Each of the 36 steps is held for two frames.
+- [x] The whirlpool, battle upload and fade-in take 72 frames together.
 - [ ] If it still reads as broken after that, enter on the fade already used on the way out.
 
 ## Music

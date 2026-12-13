@@ -178,6 +178,8 @@ BootClr:
 	sta.l btl_pace
 	sta.l btl_melt
 	sta.l btl_ash
+	sta.l btl_dtime
+	sta.l btl_dcrit
 	lda.l btl_meet
 	cmp #3
 	bcc BootMeet
@@ -432,7 +434,26 @@ AtbPump:
 	beq PumpDone
 	dec a
 	sta.l btl_hold
-	rts
+	jsr SwingSound
+	.accu 8
+	lda.l btl_hold
+	cmp #40-FIGHT_IMPACT
+	bne PumpMonster
+	lda.l btl_busy
+	cmp #4
+	bcs PumpOut
+	lda.l btl_action
+	cmp #ACT_FIGHT
+	bne PumpOut
+	jmp ExecFight
+PumpMonster:
+	; The attacking monster signals for two four-on/four-off cycles first.
+	cmp #24
+	bne PumpOut
+	lda.l btl_busy
+	cmp #4
+	bne PumpOut
+	jmp ExecEnemy
 PumpDone:
 	jsr FinishExec
 	.accu 8
@@ -448,6 +469,32 @@ PumpTake:
 	jsr Dequeue
 	.accu 8
 PumpOut:
+	rts
+
+SwingSound:
+	.accu 8
+	; Lead each impact by the length of the corresponding air sweep.
+	cmp #40-FIGHT_IMPACT+7
+	bne PumpClaw
+	lda.l btl_busy
+	cmp #4
+	bcs SweepOut
+	lda.l btl_action
+	cmp #ACT_FIGHT
+	bne SweepOut
+	lda #SFX_SWIPE
+	jsl PlayEffect
+	rts
+PumpClaw:
+	cmp #24+9
+	bne SweepOut
+	lda.l btl_busy
+	cmp #4
+	bne SweepOut
+	lda #SFX_CLAW
+	jsl PlayEffect
+	rts
+SweepOut:
 	rts
 
 ; The swing owns the battlefield. The command window stays where HandOff put it.
@@ -478,6 +525,8 @@ FinGauge:
 	lda.l btl_next
 	cmp #NEXT_WIN
 	bne FinLive
+	lda #SFX_DOWN
+	jsl PlayEffect
 	lda #MODE_MELT
 	sta.l btl_mode
 	lda #17
@@ -499,6 +548,7 @@ Dequeue:
 	lda.l btl_qwho,x
 	sta.l btl_busy
 	lda.l btl_qact,x
+	sta.l btl_action
 	sta.l btl_pend
 	lda.l btl_qarg,x
 	sta.l btl_arg
@@ -517,12 +567,12 @@ Dequeue:
 	lda.l btl_busy
 	cmp #$04
 	bne DeqParty
-	jmp ExecEnemy
+	rts
 DeqParty:
 	lda.l btl_pend
 	cmp #ACT_FIGHT
 	bne DeqNotFight
-	jmp ExecFight
+	rts ; AtbPump resolves the strike at FIGHT_IMPACT.
 DeqNotFight:
 	cmp #ACT_DEFEND
 	bne DeqNotDef
@@ -850,6 +900,8 @@ ExecEnemy:
 ; action finishes, and the window moves to another ready character.
 CommitTurn:
 	.accu 8
+	lda #SFX_SELECT
+	jsl PlayEffect
 	.index 8
 	lda.l btl_pend
 	cmp #ACT_ITEM
@@ -1438,12 +1490,6 @@ InFinish:
 	.accu 8
 	bra InOut
 InResult:
-	jsr PressedA
-	.accu 8
-	bcs InLeave
-	jsr PressedB
-	.accu 8
-	bcs InLeave
 	jsr ResultWait
 	.accu 8
 	bcc InLeave
@@ -1465,9 +1511,22 @@ InOut:
 ; uses the short hold. Carry clear leaves the fight.
 ResultWait:
 	.accu 8
+	; Ignore early input. Only a new A/B press can shorten a victory.
+	lda.l btl_outcome
+	cmp #OUT_WIN
+	bne ResultInput
+	lda.l btl_fan
+	cmp #FANFARE_TICKS-VICTORY_MIN_TICKS+1
+	bcs FanTick
+ResultInput:
+	jsr PressedA
+	bcs ResultEnd
+	jsr PressedB
+	bcs ResultEnd
 	lda.l btl_outcome
 	cmp #OUT_WIN
 	bne ResultHold
+FanTick:
 	rep #$20
 	.accu 16
 	lda.l btl_fan
@@ -1582,6 +1641,8 @@ RootConfirm:
 	jsr PressedA
 	.accu 8
 	bcc RootDone
+	lda #SFX_SELECT
+	jsl PlayEffect
 	lda.l btl_cmd
 	beq OpenFight
 	cmp #1
@@ -1903,6 +1964,8 @@ ListGem:
 
 OpenEnemy:
 	.accu 8
+	lda #SFX_SELECT
+	jsl PlayEffect
 	lda.l btl_row
 	sta.l btl_keep
 	lda.l btl_mode
@@ -1915,6 +1978,8 @@ OpenEnemy:
 
 OpenAlly:
 	.accu 8
+	lda #SFX_SELECT
+	jsl PlayEffect
 	lda.l btl_row
 	sta.l btl_keep
 	lda.l btl_mode
@@ -1940,6 +2005,8 @@ AllyOpen:
 
 GoBack:
 	.accu 8
+	lda #SFX_BACK
+	jsl PlayEffect
 	lda.l btl_from
 	sta.l btl_mode
 	lda.l btl_keep
@@ -2248,6 +2315,9 @@ FinishMsg:
 	.accu 8
 	rts
 FinishWin:
+	; The target has dissolved. Clear its number before the fanfare.
+	lda #0
+	sta.l btl_dtime
 	lda #OUT_WIN
 	sta.l btl_outcome
 	lda #MODE_RESULT
@@ -2256,7 +2326,7 @@ FinishWin:
 	.accu 16
 	; The fanfare is five seconds. The result screen runs about every other
 	; refresh, so 160 of these waits is that long.
-	lda #160
+	lda #FANFARE_TICKS
 	sta.l btl_fan
 	sep #$20
 	.accu 8
@@ -2391,6 +2461,8 @@ HitMin:
 	sta $0098
 HitGo:
 	lda $0098
+	jsr DamageRoll
+	.accu 8
 	pha
 	lda.l btl_actor
 	tax
@@ -2430,6 +2502,31 @@ FightDmg:
 FightMin:
 	lda #2
 FightHave:
+	rts
+
+; One chance in eight to double a damaging hit. Keep the rolled value in the
+; shared scratch byte so physical, skill, spell, and enemy attacks all use it.
+DamageRoll:
+	.accu 8
+	sta $0098
+	lda #$00
+	sta.l btl_dcrit
+	jsr RngByte
+	and #$07
+	beq DamageRollCrit
+	lda $0098
+	rts
+DamageRollCrit:
+	lda $0098
+	asl a
+	bcc DamageRollStore
+	lda #$ff
+DamageRollStore:
+	sta $0098
+	lda #$01
+	sta.l btl_dcrit
+	lda $0098
+DamageRollOut:
 	rts
 
 SpendMp:
@@ -2477,9 +2574,20 @@ SpendPair:
 HurtEnemy:
 	.accu 8
 	sta $0098
+	jsr DamageRoll
+	.accu 8
 	stz $0099
 	rep #$20
 	.accu 16
+	lda.l btl_enemy
+	cmp $0098
+	bcc HurtEnemySmall
+	lda $0098
+	bra HurtEnemySave
+HurtEnemySmall:
+	lda.l btl_enemy
+HurtEnemySave:
+	sta.l btl_dmg
 	lda.l btl_enemy
 	sec
 	sbc $0098
@@ -2488,6 +2596,10 @@ HurtEnemy:
 HurtKeep:
 	sta.l btl_enemy
 	sep #$20
+	.accu 8
+	lda #$00
+	sta.l btl_dtarget
+	jsr DamageShow
 	.accu 8
 	lda.l btl_enemy
 	ora.l btl_enemy+1
@@ -2509,6 +2621,15 @@ HurtOne:
 	rep #$20
 	.accu 16
 	lda.l btl_hp,x
+	cmp $0098
+	bcc HurtOneSmall
+	lda $0098
+	bra HurtOneSave
+HurtOneSmall:
+	lda.l btl_hp,x
+HurtOneSave:
+	sta.l btl_dmg
+	lda.l btl_hp,x
 	sec
 	sbc $0098
 	bpl HurtOneOk
@@ -2520,6 +2641,30 @@ HurtOneOk:
 	txa
 	lsr a
 	tax
+	inc a
+	sta.l btl_dtarget
+	jsr DamageShow
+	.accu 8
+	rts
+
+; Start a fresh popup after HP has actually been reduced. The battle OAM pass
+; runs once per video frame, so 60 ticks keep the popup visible for ~1s.
+DamageShow:
+	.accu 8
+	lda.l btl_dmg
+	ora.l btl_dmg+1
+	beq DamageShowOut
+	lda.l btl_dtarget
+	beq DamageEnemySound
+	lda #SFX_HURT
+	bra DamageSound
+DamageEnemySound:
+	lda #SFX_STRIKE
+DamageSound:
+	jsl PlayEffect
+	lda #60
+	sta.l btl_dtime
+DamageShowOut:
 	rts
 
 HealOne:

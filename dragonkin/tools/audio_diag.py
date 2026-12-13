@@ -261,6 +261,7 @@ def arrangement_project(directory):
         "dry": strip_echo((AUDIO / "boot.mml").read_text()),
         "boot": (AUDIO / "boot.mml").read_text(),
     }
+    shutil.copyfile(AUDIO / project["sound_effect_file"], directory / project["sound_effect_file"])
     project["songs"] = []
     for name, text in songs.items():
         (directory / f"{name}.mml").write_text(text)
@@ -270,8 +271,8 @@ def arrangement_project(directory):
     sample_dir = directory / "samples"
     sample_dir.mkdir(exist_ok=True)
     pack_music.write_samples()
-    for name, _cycle, _harmonics, _amp in pack_music.INSTRUMENTS:
-        shutil.copy(AUDIO / "samples" / f"{name}.wav", sample_dir / f"{name}.wav")
+    for sample in project["brr_samples"]:
+        shutil.copy(AUDIO / sample["source"]["source"], sample_dir)
     return path, list(songs)
 
 
