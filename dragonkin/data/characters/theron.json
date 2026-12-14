@@ -1,0 +1,18 @@
+{
+  "id": "theron",
+  "name": "Theron",
+  "race": "Sylvan",
+  "role": "Scholar / archer",
+  "growth": "slow",
+  "description": "A quiet historian with a suspiciously deep knowledge of old dragon lore.",
+  "level": 3,
+  "experience": 0,
+  "hp": 35,
+  "max_hp": 35,
+  "mp": 28,
+  "max_mp": 28,
+  "attack": 9,
+  "defense": 6,
+  "weapon": "ashwood-bow",
+  "armor": "scholar-mantle"
+}

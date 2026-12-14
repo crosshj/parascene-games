@@ -1,0 +1,11 @@
+{
+  "id": "ashen-commander",
+  "name": "Ashen Commander",
+  "hp": 326,
+  "attack": 25,
+  "defense": 11,
+  "speed": null,
+  "speed_source": null,
+  "encounter": "Raid stage 3",
+  "notes": "+90 crowns. Stage 4. At half HP, attack +7 and defense −3, minimum 4."
+}

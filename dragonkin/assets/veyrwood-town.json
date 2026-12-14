@@ -1,0 +1,8298 @@
+{
+  "id": "veyrwood-town",
+  "width": 32,
+  "height": 30,
+  "ground": "docs/veyrwood-town-plan.png",
+  "kael": [
+    3,
+    2
+  ],
+  "spawn": [
+    3,
+    3
+  ],
+  "spawn_at": [
+    48,
+    49
+  ],
+  "well": [
+    1,
+    12
+  ],
+  "well_return": [
+    2,
+    12
+  ],
+  "stamps": [
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 160,
+      "sy": 32,
+      "w": 8,
+      "h": 8,
+      "x": 48,
+      "y": 64
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 168,
+      "sy": 32,
+      "w": 8,
+      "h": 8,
+      "x": 56,
+      "y": 64
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 160,
+      "sy": 40,
+      "w": 8,
+      "h": 8,
+      "x": 48,
+      "y": 72
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 168,
+      "sy": 40,
+      "w": 8,
+      "h": 8,
+      "x": 56,
+      "y": 72
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 64,
+      "y": 64
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 72,
+      "y": 64
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 64,
+      "y": 72
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 72,
+      "y": 72
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 80,
+      "y": 64
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 88,
+      "y": 64
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 80,
+      "y": 72
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 88,
+      "y": 72
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 96,
+      "y": 64
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 104,
+      "y": 64
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 96,
+      "y": 72
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 104,
+      "y": 72
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 112,
+      "y": 64
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 120,
+      "y": 64
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 112,
+      "y": 72
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 120,
+      "y": 72
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 128,
+      "y": 64
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 136,
+      "y": 64
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 128,
+      "y": 72
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 136,
+      "y": 72
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 176,
+      "sy": 32,
+      "w": 8,
+      "h": 8,
+      "x": 144,
+      "y": 64
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 184,
+      "sy": 32,
+      "w": 8,
+      "h": 8,
+      "x": 152,
+      "y": 64
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 176,
+      "sy": 40,
+      "w": 8,
+      "h": 8,
+      "x": 144,
+      "y": 72
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 184,
+      "sy": 40,
+      "w": 8,
+      "h": 8,
+      "x": 152,
+      "y": 72
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 160,
+      "y": 64
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 168,
+      "y": 64
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 160,
+      "y": 72
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 168,
+      "y": 72
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 176,
+      "y": 64
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 184,
+      "y": 64
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 176,
+      "y": 72
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 184,
+      "y": 72
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 192,
+      "y": 64
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 200,
+      "y": 64
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 192,
+      "y": 72
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 200,
+      "y": 72
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 208,
+      "y": 64
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 216,
+      "y": 64
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 208,
+      "y": 72
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 216,
+      "y": 72
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 224,
+      "y": 64
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 232,
+      "y": 64
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 224,
+      "y": 72
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 232,
+      "y": 72
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 128,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 240,
+      "y": 64
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 136,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 248,
+      "y": 64
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 128,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 240,
+      "y": 72
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 136,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 248,
+      "y": 72
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 128,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 256,
+      "y": 64
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 136,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 264,
+      "y": 64
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 128,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 256,
+      "y": 72
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 136,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 264,
+      "y": 72
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 272,
+      "y": 64
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 280,
+      "y": 64
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 272,
+      "y": 72
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 280,
+      "y": 72
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 288,
+      "y": 64
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 296,
+      "y": 64
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 288,
+      "y": 72
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 296,
+      "y": 72
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 304,
+      "y": 64
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 312,
+      "y": 64
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 304,
+      "y": 72
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 312,
+      "y": 72
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 320,
+      "y": 64
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 328,
+      "y": 64
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 320,
+      "y": 72
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 328,
+      "y": 72
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 336,
+      "y": 64
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 344,
+      "y": 64
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 336,
+      "y": 72
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 344,
+      "y": 72
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 176,
+      "sy": 32,
+      "w": 8,
+      "h": 8,
+      "x": 352,
+      "y": 64
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 184,
+      "sy": 32,
+      "w": 8,
+      "h": 8,
+      "x": 360,
+      "y": 64
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 176,
+      "sy": 40,
+      "w": 8,
+      "h": 8,
+      "x": 352,
+      "y": 72
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 184,
+      "sy": 40,
+      "w": 8,
+      "h": 8,
+      "x": 360,
+      "y": 72
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 368,
+      "y": 64
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 376,
+      "y": 64
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 368,
+      "y": 72
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 376,
+      "y": 72
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 384,
+      "y": 64
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 392,
+      "y": 64
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 384,
+      "y": 72
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 392,
+      "y": 72
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 400,
+      "y": 64
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 408,
+      "y": 64
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 400,
+      "y": 72
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 408,
+      "y": 72
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 416,
+      "y": 64
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 424,
+      "y": 64
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 416,
+      "y": 72
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 424,
+      "y": 72
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 192,
+      "sy": 32,
+      "w": 8,
+      "h": 8,
+      "x": 432,
+      "y": 64
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 200,
+      "sy": 32,
+      "w": 8,
+      "h": 8,
+      "x": 440,
+      "y": 64
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 192,
+      "sy": 40,
+      "w": 8,
+      "h": 8,
+      "x": 432,
+      "y": 72
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 200,
+      "sy": 40,
+      "w": 8,
+      "h": 8,
+      "x": 440,
+      "y": 72
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 48,
+      "y": 48
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 56,
+      "y": 48
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 48,
+      "y": 56
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 56,
+      "y": 56
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 144,
+      "y": 48
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 152,
+      "y": 48
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 144,
+      "y": 56
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 152,
+      "y": 56
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 352,
+      "y": 48
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 360,
+      "y": 48
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 352,
+      "y": 56
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 360,
+      "y": 56
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 432,
+      "y": 48
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 440,
+      "y": 48
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 432,
+      "y": 56
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 440,
+      "y": 56
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 160,
+      "sy": 32,
+      "w": 8,
+      "h": 8,
+      "x": 64,
+      "y": 144
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 168,
+      "sy": 32,
+      "w": 8,
+      "h": 8,
+      "x": 72,
+      "y": 144
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 160,
+      "sy": 40,
+      "w": 8,
+      "h": 8,
+      "x": 64,
+      "y": 152
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 168,
+      "sy": 40,
+      "w": 8,
+      "h": 8,
+      "x": 72,
+      "y": 152
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 80,
+      "y": 144
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 88,
+      "y": 144
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 80,
+      "y": 152
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 88,
+      "y": 152
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 96,
+      "y": 144
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 104,
+      "y": 144
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 96,
+      "y": 152
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 104,
+      "y": 152
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 112,
+      "y": 144
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 120,
+      "y": 144
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 112,
+      "y": 152
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 120,
+      "y": 152
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 176,
+      "sy": 32,
+      "w": 8,
+      "h": 8,
+      "x": 128,
+      "y": 144
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 184,
+      "sy": 32,
+      "w": 8,
+      "h": 8,
+      "x": 136,
+      "y": 144
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 176,
+      "sy": 40,
+      "w": 8,
+      "h": 8,
+      "x": 128,
+      "y": 152
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 184,
+      "sy": 40,
+      "w": 8,
+      "h": 8,
+      "x": 136,
+      "y": 152
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 144,
+      "y": 144
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 152,
+      "y": 144
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 144,
+      "y": 152
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 152,
+      "y": 152
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 160,
+      "y": 144
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 168,
+      "y": 144
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 160,
+      "y": 152
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 168,
+      "y": 152
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 176,
+      "y": 144
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 184,
+      "y": 144
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 176,
+      "y": 152
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 184,
+      "y": 152
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 176,
+      "sy": 32,
+      "w": 8,
+      "h": 8,
+      "x": 192,
+      "y": 144
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 184,
+      "sy": 32,
+      "w": 8,
+      "h": 8,
+      "x": 200,
+      "y": 144
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 176,
+      "sy": 40,
+      "w": 8,
+      "h": 8,
+      "x": 192,
+      "y": 152
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 184,
+      "sy": 40,
+      "w": 8,
+      "h": 8,
+      "x": 200,
+      "y": 152
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 208,
+      "y": 144
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 216,
+      "y": 144
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 208,
+      "y": 152
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 216,
+      "y": 152
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 224,
+      "y": 144
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 232,
+      "y": 144
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 224,
+      "y": 152
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 232,
+      "y": 152
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 128,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 240,
+      "y": 144
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 136,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 248,
+      "y": 144
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 128,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 240,
+      "y": 152
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 136,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 248,
+      "y": 152
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 128,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 256,
+      "y": 144
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 136,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 264,
+      "y": 144
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 128,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 256,
+      "y": 152
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 136,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 264,
+      "y": 152
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 272,
+      "y": 144
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 280,
+      "y": 144
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 272,
+      "y": 152
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 280,
+      "y": 152
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 288,
+      "y": 144
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 296,
+      "y": 144
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 288,
+      "y": 152
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 296,
+      "y": 152
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 176,
+      "sy": 32,
+      "w": 8,
+      "h": 8,
+      "x": 304,
+      "y": 144
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 184,
+      "sy": 32,
+      "w": 8,
+      "h": 8,
+      "x": 312,
+      "y": 144
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 176,
+      "sy": 40,
+      "w": 8,
+      "h": 8,
+      "x": 304,
+      "y": 152
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 184,
+      "sy": 40,
+      "w": 8,
+      "h": 8,
+      "x": 312,
+      "y": 152
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 320,
+      "y": 144
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 328,
+      "y": 144
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 320,
+      "y": 152
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 328,
+      "y": 152
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 336,
+      "y": 144
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 344,
+      "y": 144
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 336,
+      "y": 152
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 344,
+      "y": 152
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 352,
+      "y": 144
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 360,
+      "y": 144
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 352,
+      "y": 152
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 360,
+      "y": 152
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 368,
+      "y": 144
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 376,
+      "y": 144
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 368,
+      "y": 152
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 376,
+      "y": 152
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 384,
+      "y": 144
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 392,
+      "y": 144
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 384,
+      "y": 152
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 392,
+      "y": 152
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 176,
+      "sy": 32,
+      "w": 8,
+      "h": 8,
+      "x": 400,
+      "y": 144
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 184,
+      "sy": 32,
+      "w": 8,
+      "h": 8,
+      "x": 408,
+      "y": 144
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 176,
+      "sy": 40,
+      "w": 8,
+      "h": 8,
+      "x": 400,
+      "y": 152
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 184,
+      "sy": 40,
+      "w": 8,
+      "h": 8,
+      "x": 408,
+      "y": 152
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 416,
+      "y": 144
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 424,
+      "y": 144
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 416,
+      "y": 152
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 424,
+      "y": 152
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 432,
+      "y": 144
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 440,
+      "y": 144
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 432,
+      "y": 152
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 440,
+      "y": 152
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 192,
+      "sy": 32,
+      "w": 8,
+      "h": 8,
+      "x": 448,
+      "y": 144
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 200,
+      "sy": 32,
+      "w": 8,
+      "h": 8,
+      "x": 456,
+      "y": 144
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 192,
+      "sy": 40,
+      "w": 8,
+      "h": 8,
+      "x": 448,
+      "y": 152
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 200,
+      "sy": 40,
+      "w": 8,
+      "h": 8,
+      "x": 456,
+      "y": 152
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 64,
+      "y": 128
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 72,
+      "y": 128
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 64,
+      "y": 136
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 72,
+      "y": 136
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 128,
+      "y": 128
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 136,
+      "y": 128
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 128,
+      "y": 136
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 136,
+      "y": 136
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 192,
+      "y": 128
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 200,
+      "y": 128
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 192,
+      "y": 136
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 200,
+      "y": 136
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 304,
+      "y": 128
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 312,
+      "y": 128
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 304,
+      "y": 136
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 312,
+      "y": 136
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 400,
+      "y": 128
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 408,
+      "y": 128
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 400,
+      "y": 136
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 408,
+      "y": 136
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 448,
+      "y": 128
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 456,
+      "y": 128
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 448,
+      "y": 136
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 456,
+      "y": 136
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 160,
+      "sy": 32,
+      "w": 8,
+      "h": 8,
+      "x": 32,
+      "y": 336
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 168,
+      "sy": 32,
+      "w": 8,
+      "h": 8,
+      "x": 40,
+      "y": 336
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 160,
+      "sy": 40,
+      "w": 8,
+      "h": 8,
+      "x": 32,
+      "y": 344
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 168,
+      "sy": 40,
+      "w": 8,
+      "h": 8,
+      "x": 40,
+      "y": 344
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 48,
+      "y": 336
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 56,
+      "y": 336
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 48,
+      "y": 344
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 56,
+      "y": 344
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 64,
+      "y": 336
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 72,
+      "y": 336
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 64,
+      "y": 344
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 72,
+      "y": 344
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 176,
+      "sy": 32,
+      "w": 8,
+      "h": 8,
+      "x": 80,
+      "y": 336
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 184,
+      "sy": 32,
+      "w": 8,
+      "h": 8,
+      "x": 88,
+      "y": 336
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 176,
+      "sy": 40,
+      "w": 8,
+      "h": 8,
+      "x": 80,
+      "y": 344
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 184,
+      "sy": 40,
+      "w": 8,
+      "h": 8,
+      "x": 88,
+      "y": 344
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 96,
+      "y": 336
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 104,
+      "y": 336
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 96,
+      "y": 344
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 104,
+      "y": 344
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 112,
+      "y": 336
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 120,
+      "y": 336
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 112,
+      "y": 344
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 120,
+      "y": 344
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 128,
+      "y": 336
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 136,
+      "y": 336
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 128,
+      "y": 344
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 136,
+      "y": 344
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 176,
+      "sy": 32,
+      "w": 8,
+      "h": 8,
+      "x": 144,
+      "y": 336
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 184,
+      "sy": 32,
+      "w": 8,
+      "h": 8,
+      "x": 152,
+      "y": 336
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 176,
+      "sy": 40,
+      "w": 8,
+      "h": 8,
+      "x": 144,
+      "y": 344
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 184,
+      "sy": 40,
+      "w": 8,
+      "h": 8,
+      "x": 152,
+      "y": 344
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 160,
+      "y": 336
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 168,
+      "y": 336
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 160,
+      "y": 344
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 168,
+      "y": 344
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 176,
+      "y": 336
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 184,
+      "y": 336
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 176,
+      "y": 344
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 184,
+      "y": 344
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 192,
+      "y": 336
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 200,
+      "y": 336
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 192,
+      "y": 344
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 200,
+      "y": 344
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 208,
+      "y": 336
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 216,
+      "y": 336
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 208,
+      "y": 344
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 216,
+      "y": 344
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 224,
+      "y": 336
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 232,
+      "y": 336
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 224,
+      "y": 344
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 232,
+      "y": 344
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 128,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 240,
+      "y": 336
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 136,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 248,
+      "y": 336
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 128,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 240,
+      "y": 344
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 136,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 248,
+      "y": 344
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 128,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 256,
+      "y": 336
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 136,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 264,
+      "y": 336
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 128,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 256,
+      "y": 344
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 136,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 264,
+      "y": 344
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 272,
+      "y": 336
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 280,
+      "y": 336
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 272,
+      "y": 344
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 280,
+      "y": 344
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 288,
+      "y": 336
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 296,
+      "y": 336
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 288,
+      "y": 344
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 296,
+      "y": 344
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 304,
+      "y": 336
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 312,
+      "y": 336
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 304,
+      "y": 344
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 312,
+      "y": 344
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 320,
+      "y": 336
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 328,
+      "y": 336
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 320,
+      "y": 344
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 328,
+      "y": 344
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 336,
+      "y": 336
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 344,
+      "y": 336
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 336,
+      "y": 344
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 344,
+      "y": 344
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 176,
+      "sy": 32,
+      "w": 8,
+      "h": 8,
+      "x": 352,
+      "y": 336
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 184,
+      "sy": 32,
+      "w": 8,
+      "h": 8,
+      "x": 360,
+      "y": 336
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 176,
+      "sy": 40,
+      "w": 8,
+      "h": 8,
+      "x": 352,
+      "y": 344
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 184,
+      "sy": 40,
+      "w": 8,
+      "h": 8,
+      "x": 360,
+      "y": 344
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 368,
+      "y": 336
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 376,
+      "y": 336
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 368,
+      "y": 344
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 376,
+      "y": 344
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 384,
+      "y": 336
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 392,
+      "y": 336
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 384,
+      "y": 344
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 392,
+      "y": 344
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 192,
+      "sy": 32,
+      "w": 8,
+      "h": 8,
+      "x": 400,
+      "y": 336
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 200,
+      "sy": 32,
+      "w": 8,
+      "h": 8,
+      "x": 408,
+      "y": 336
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 192,
+      "sy": 40,
+      "w": 8,
+      "h": 8,
+      "x": 400,
+      "y": 344
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 200,
+      "sy": 40,
+      "w": 8,
+      "h": 8,
+      "x": 408,
+      "y": 344
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 32,
+      "y": 320
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 40,
+      "y": 320
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 32,
+      "y": 328
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 40,
+      "y": 328
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 80,
+      "y": 320
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 88,
+      "y": 320
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 80,
+      "y": 328
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 88,
+      "y": 328
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 144,
+      "y": 320
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 152,
+      "y": 320
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 144,
+      "y": 328
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 152,
+      "y": 328
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 352,
+      "y": 320
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 360,
+      "y": 320
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 352,
+      "y": 328
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 360,
+      "y": 328
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 400,
+      "y": 320
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 408,
+      "y": 320
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 400,
+      "y": 328
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 408,
+      "y": 328
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 160,
+      "sy": 32,
+      "w": 8,
+      "h": 8,
+      "x": 48,
+      "y": 432
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 168,
+      "sy": 32,
+      "w": 8,
+      "h": 8,
+      "x": 56,
+      "y": 432
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 160,
+      "sy": 40,
+      "w": 8,
+      "h": 8,
+      "x": 48,
+      "y": 440
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 168,
+      "sy": 40,
+      "w": 8,
+      "h": 8,
+      "x": 56,
+      "y": 440
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 64,
+      "y": 432
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 72,
+      "y": 432
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 64,
+      "y": 440
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 72,
+      "y": 440
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 80,
+      "y": 432
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 88,
+      "y": 432
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 80,
+      "y": 440
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 88,
+      "y": 440
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 176,
+      "sy": 32,
+      "w": 8,
+      "h": 8,
+      "x": 96,
+      "y": 432
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 184,
+      "sy": 32,
+      "w": 8,
+      "h": 8,
+      "x": 104,
+      "y": 432
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 176,
+      "sy": 40,
+      "w": 8,
+      "h": 8,
+      "x": 96,
+      "y": 440
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 184,
+      "sy": 40,
+      "w": 8,
+      "h": 8,
+      "x": 104,
+      "y": 440
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 112,
+      "y": 432
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 120,
+      "y": 432
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 112,
+      "y": 440
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 120,
+      "y": 440
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 128,
+      "y": 432
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 136,
+      "y": 432
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 128,
+      "y": 440
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 136,
+      "y": 440
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 176,
+      "sy": 32,
+      "w": 8,
+      "h": 8,
+      "x": 144,
+      "y": 432
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 184,
+      "sy": 32,
+      "w": 8,
+      "h": 8,
+      "x": 152,
+      "y": 432
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 176,
+      "sy": 40,
+      "w": 8,
+      "h": 8,
+      "x": 144,
+      "y": 440
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 184,
+      "sy": 40,
+      "w": 8,
+      "h": 8,
+      "x": 152,
+      "y": 440
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 160,
+      "y": 432
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 168,
+      "y": 432
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 160,
+      "y": 440
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 168,
+      "y": 440
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 176,
+      "y": 432
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 184,
+      "y": 432
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 176,
+      "y": 440
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 184,
+      "y": 440
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 192,
+      "y": 432
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 200,
+      "y": 432
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 192,
+      "y": 440
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 200,
+      "y": 440
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 176,
+      "sy": 32,
+      "w": 8,
+      "h": 8,
+      "x": 208,
+      "y": 432
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 184,
+      "sy": 32,
+      "w": 8,
+      "h": 8,
+      "x": 216,
+      "y": 432
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 176,
+      "sy": 40,
+      "w": 8,
+      "h": 8,
+      "x": 208,
+      "y": 440
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 184,
+      "sy": 40,
+      "w": 8,
+      "h": 8,
+      "x": 216,
+      "y": 440
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 224,
+      "y": 432
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 232,
+      "y": 432
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 224,
+      "y": 440
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 232,
+      "y": 440
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 128,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 240,
+      "y": 432
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 136,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 248,
+      "y": 432
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 128,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 240,
+      "y": 440
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 136,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 248,
+      "y": 440
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 128,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 256,
+      "y": 432
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 136,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 264,
+      "y": 432
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 128,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 256,
+      "y": 440
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 136,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 264,
+      "y": 440
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 272,
+      "y": 432
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 280,
+      "y": 432
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 272,
+      "y": 440
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 280,
+      "y": 440
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 176,
+      "sy": 32,
+      "w": 8,
+      "h": 8,
+      "x": 288,
+      "y": 432
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 184,
+      "sy": 32,
+      "w": 8,
+      "h": 8,
+      "x": 296,
+      "y": 432
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 176,
+      "sy": 40,
+      "w": 8,
+      "h": 8,
+      "x": 288,
+      "y": 440
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 184,
+      "sy": 40,
+      "w": 8,
+      "h": 8,
+      "x": 296,
+      "y": 440
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 304,
+      "y": 432
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 312,
+      "y": 432
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 304,
+      "y": 440
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 312,
+      "y": 440
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 320,
+      "y": 432
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 328,
+      "y": 432
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 320,
+      "y": 440
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 328,
+      "y": 440
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 336,
+      "y": 432
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 344,
+      "y": 432
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 336,
+      "y": 440
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 344,
+      "y": 440
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 176,
+      "sy": 32,
+      "w": 8,
+      "h": 8,
+      "x": 352,
+      "y": 432
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 184,
+      "sy": 32,
+      "w": 8,
+      "h": 8,
+      "x": 360,
+      "y": 432
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 176,
+      "sy": 40,
+      "w": 8,
+      "h": 8,
+      "x": 352,
+      "y": 440
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 184,
+      "sy": 40,
+      "w": 8,
+      "h": 8,
+      "x": 360,
+      "y": 440
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 368,
+      "y": 432
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 376,
+      "y": 432
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 368,
+      "y": 440
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 376,
+      "y": 440
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 384,
+      "y": 432
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 392,
+      "y": 432
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 384,
+      "y": 440
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 392,
+      "y": 440
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 176,
+      "sy": 32,
+      "w": 8,
+      "h": 8,
+      "x": 400,
+      "y": 432
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 184,
+      "sy": 32,
+      "w": 8,
+      "h": 8,
+      "x": 408,
+      "y": 432
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 176,
+      "sy": 40,
+      "w": 8,
+      "h": 8,
+      "x": 400,
+      "y": 440
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 184,
+      "sy": 40,
+      "w": 8,
+      "h": 8,
+      "x": 408,
+      "y": 440
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 416,
+      "y": 432
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 424,
+      "y": 432
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 416,
+      "y": 440
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 424,
+      "y": 440
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 432,
+      "y": 432
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 48,
+      "w": 8,
+      "h": 8,
+      "x": 440,
+      "y": 432
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 80,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 432,
+      "y": 440
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 88,
+      "sy": 56,
+      "w": 8,
+      "h": 8,
+      "x": 440,
+      "y": 440
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 192,
+      "sy": 32,
+      "w": 8,
+      "h": 8,
+      "x": 448,
+      "y": 432
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 200,
+      "sy": 32,
+      "w": 8,
+      "h": 8,
+      "x": 456,
+      "y": 432
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 192,
+      "sy": 40,
+      "w": 8,
+      "h": 8,
+      "x": 448,
+      "y": 440
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 200,
+      "sy": 40,
+      "w": 8,
+      "h": 8,
+      "x": 456,
+      "y": 440
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 48,
+      "y": 416
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 56,
+      "y": 416
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 48,
+      "y": 424
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 56,
+      "y": 424
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 96,
+      "y": 416
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 104,
+      "y": 416
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 96,
+      "y": 424
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 104,
+      "y": 424
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 144,
+      "y": 416
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 152,
+      "y": 416
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 144,
+      "y": 424
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 152,
+      "y": 424
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 208,
+      "y": 416
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 216,
+      "y": 416
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 208,
+      "y": 424
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 216,
+      "y": 424
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 288,
+      "y": 416
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 296,
+      "y": 416
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 288,
+      "y": 424
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 296,
+      "y": 424
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 352,
+      "y": 416
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 360,
+      "y": 416
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 352,
+      "y": 424
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 360,
+      "y": 424
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 400,
+      "y": 416
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 408,
+      "y": 416
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 400,
+      "y": 424
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 408,
+      "y": 424
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 448,
+      "y": 416
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 456,
+      "y": 416
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 448,
+      "y": 424
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 456,
+      "y": 424
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 32,
+      "y": 208
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 40,
+      "y": 208
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 32,
+      "y": 216
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 40,
+      "y": 216
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 128,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 32,
+      "y": 224
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 136,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 40,
+      "y": 224
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 128,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 32,
+      "y": 232
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 136,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 40,
+      "y": 232
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 80,
+      "y": 208
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 88,
+      "y": 208
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 80,
+      "y": 216
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 88,
+      "y": 216
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 128,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 80,
+      "y": 224
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 136,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 88,
+      "y": 224
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 128,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 80,
+      "y": 232
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 136,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 88,
+      "y": 232
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 144,
+      "y": 208
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 152,
+      "y": 208
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 144,
+      "y": 216
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 152,
+      "y": 216
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 128,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 144,
+      "y": 224
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 136,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 152,
+      "y": 224
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 128,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 144,
+      "y": 232
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 136,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 152,
+      "y": 232
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 352,
+      "y": 208
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 360,
+      "y": 208
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 352,
+      "y": 216
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 360,
+      "y": 216
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 128,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 352,
+      "y": 224
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 136,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 360,
+      "y": 224
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 128,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 352,
+      "y": 232
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 136,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 360,
+      "y": 232
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 400,
+      "y": 208
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 408,
+      "y": 208
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 400,
+      "y": 216
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 408,
+      "y": 216
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 128,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 400,
+      "y": 224
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 136,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 408,
+      "y": 224
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 128,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 400,
+      "y": 232
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 136,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 408,
+      "y": 232
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 160,
+      "sy": 0,
+      "w": 8,
+      "h": 8,
+      "x": 240,
+      "y": 32
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 168,
+      "sy": 0,
+      "w": 8,
+      "h": 8,
+      "x": 248,
+      "y": 32
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 160,
+      "sy": 8,
+      "w": 8,
+      "h": 8,
+      "x": 240,
+      "y": 40
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 168,
+      "sy": 8,
+      "w": 8,
+      "h": 8,
+      "x": 248,
+      "y": 40
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 192,
+      "sy": 0,
+      "w": 8,
+      "h": 8,
+      "x": 256,
+      "y": 32
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 200,
+      "sy": 0,
+      "w": 8,
+      "h": 8,
+      "x": 264,
+      "y": 32
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 192,
+      "sy": 8,
+      "w": 8,
+      "h": 8,
+      "x": 256,
+      "y": 40
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 200,
+      "sy": 8,
+      "w": 8,
+      "h": 8,
+      "x": 264,
+      "y": 40
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 160,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 240,
+      "y": 464
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 168,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 248,
+      "y": 464
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 160,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 240,
+      "y": 472
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 168,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 248,
+      "y": 472
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 192,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 256,
+      "y": 464
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 200,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 264,
+      "y": 464
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 192,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 256,
+      "y": 472
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 200,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 264,
+      "y": 472
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 320,
+      "sy": 448,
+      "w": 8,
+      "h": 8,
+      "x": 224,
+      "y": 464
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 328,
+      "sy": 448,
+      "w": 8,
+      "h": 8,
+      "x": 232,
+      "y": 464
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 320,
+      "sy": 456,
+      "w": 8,
+      "h": 8,
+      "x": 224,
+      "y": 472
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 328,
+      "sy": 456,
+      "w": 8,
+      "h": 8,
+      "x": 232,
+      "y": 472
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 288,
+      "sy": 448,
+      "w": 8,
+      "h": 8,
+      "x": 272,
+      "y": 464
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 296,
+      "sy": 448,
+      "w": 8,
+      "h": 8,
+      "x": 280,
+      "y": 464
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 288,
+      "sy": 456,
+      "w": 8,
+      "h": 8,
+      "x": 272,
+      "y": 472
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 296,
+      "sy": 456,
+      "w": 8,
+      "h": 8,
+      "x": 280,
+      "y": 472
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 320,
+      "sy": 448,
+      "w": 8,
+      "h": 8,
+      "x": 32,
+      "y": 464
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 328,
+      "sy": 448,
+      "w": 8,
+      "h": 8,
+      "x": 40,
+      "y": 464
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 320,
+      "sy": 456,
+      "w": 8,
+      "h": 8,
+      "x": 32,
+      "y": 472
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 328,
+      "sy": 456,
+      "w": 8,
+      "h": 8,
+      "x": 40,
+      "y": 472
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 320,
+      "sy": 448,
+      "w": 8,
+      "h": 8,
+      "x": 176,
+      "y": 464
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 328,
+      "sy": 448,
+      "w": 8,
+      "h": 8,
+      "x": 184,
+      "y": 464
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 320,
+      "sy": 456,
+      "w": 8,
+      "h": 8,
+      "x": 176,
+      "y": 472
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 328,
+      "sy": 456,
+      "w": 8,
+      "h": 8,
+      "x": 184,
+      "y": 472
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 320,
+      "sy": 448,
+      "w": 8,
+      "h": 8,
+      "x": 336,
+      "y": 464
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 328,
+      "sy": 448,
+      "w": 8,
+      "h": 8,
+      "x": 344,
+      "y": 464
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 320,
+      "sy": 456,
+      "w": 8,
+      "h": 8,
+      "x": 336,
+      "y": 472
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 328,
+      "sy": 456,
+      "w": 8,
+      "h": 8,
+      "x": 344,
+      "y": 472
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 320,
+      "sy": 448,
+      "w": 8,
+      "h": 8,
+      "x": 496,
+      "y": 464
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 328,
+      "sy": 448,
+      "w": 8,
+      "h": 8,
+      "x": 504,
+      "y": 464
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 320,
+      "sy": 456,
+      "w": 8,
+      "h": 8,
+      "x": 496,
+      "y": 472
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 328,
+      "sy": 456,
+      "w": 8,
+      "h": 8,
+      "x": 504,
+      "y": 472
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 288,
+      "sy": 448,
+      "w": 8,
+      "h": 8,
+      "x": 112,
+      "y": 464
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 296,
+      "sy": 448,
+      "w": 8,
+      "h": 8,
+      "x": 120,
+      "y": 464
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 288,
+      "sy": 456,
+      "w": 8,
+      "h": 8,
+      "x": 112,
+      "y": 472
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 296,
+      "sy": 456,
+      "w": 8,
+      "h": 8,
+      "x": 120,
+      "y": 472
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 288,
+      "sy": 448,
+      "w": 8,
+      "h": 8,
+      "x": 416,
+      "y": 464
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 296,
+      "sy": 448,
+      "w": 8,
+      "h": 8,
+      "x": 424,
+      "y": 464
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 288,
+      "sy": 456,
+      "w": 8,
+      "h": 8,
+      "x": 416,
+      "y": 472
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 296,
+      "sy": 456,
+      "w": 8,
+      "h": 8,
+      "x": 424,
+      "y": 472
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 288,
+      "sy": 416,
+      "w": 8,
+      "h": 8,
+      "x": 96,
+      "y": 0
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 296,
+      "sy": 416,
+      "w": 8,
+      "h": 8,
+      "x": 104,
+      "y": 0
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 288,
+      "sy": 424,
+      "w": 8,
+      "h": 8,
+      "x": 96,
+      "y": 8
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 296,
+      "sy": 424,
+      "w": 8,
+      "h": 8,
+      "x": 104,
+      "y": 8
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 288,
+      "sy": 416,
+      "w": 8,
+      "h": 8,
+      "x": 0,
+      "y": 64
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 296,
+      "sy": 416,
+      "w": 8,
+      "h": 8,
+      "x": 8,
+      "y": 64
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 288,
+      "sy": 424,
+      "w": 8,
+      "h": 8,
+      "x": 0,
+      "y": 72
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 296,
+      "sy": 424,
+      "w": 8,
+      "h": 8,
+      "x": 8,
+      "y": 72
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 288,
+      "sy": 416,
+      "w": 8,
+      "h": 8,
+      "x": 0,
+      "y": 224
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 296,
+      "sy": 416,
+      "w": 8,
+      "h": 8,
+      "x": 8,
+      "y": 224
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 288,
+      "sy": 424,
+      "w": 8,
+      "h": 8,
+      "x": 0,
+      "y": 232
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 296,
+      "sy": 424,
+      "w": 8,
+      "h": 8,
+      "x": 8,
+      "y": 232
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 288,
+      "sy": 416,
+      "w": 8,
+      "h": 8,
+      "x": 0,
+      "y": 384
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 296,
+      "sy": 416,
+      "w": 8,
+      "h": 8,
+      "x": 8,
+      "y": 384
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 288,
+      "sy": 424,
+      "w": 8,
+      "h": 8,
+      "x": 0,
+      "y": 392
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 296,
+      "sy": 424,
+      "w": 8,
+      "h": 8,
+      "x": 8,
+      "y": 392
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 320,
+      "sy": 416,
+      "w": 8,
+      "h": 8,
+      "x": 480,
+      "y": 0
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 328,
+      "sy": 416,
+      "w": 8,
+      "h": 8,
+      "x": 488,
+      "y": 0
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 320,
+      "sy": 424,
+      "w": 8,
+      "h": 8,
+      "x": 480,
+      "y": 8
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 328,
+      "sy": 424,
+      "w": 8,
+      "h": 8,
+      "x": 488,
+      "y": 8
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 320,
+      "sy": 416,
+      "w": 8,
+      "h": 8,
+      "x": 496,
+      "y": 96
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 328,
+      "sy": 416,
+      "w": 8,
+      "h": 8,
+      "x": 504,
+      "y": 96
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 320,
+      "sy": 424,
+      "w": 8,
+      "h": 8,
+      "x": 496,
+      "y": 104
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 328,
+      "sy": 424,
+      "w": 8,
+      "h": 8,
+      "x": 504,
+      "y": 104
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 320,
+      "sy": 416,
+      "w": 8,
+      "h": 8,
+      "x": 496,
+      "y": 272
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 328,
+      "sy": 416,
+      "w": 8,
+      "h": 8,
+      "x": 504,
+      "y": 272
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 320,
+      "sy": 424,
+      "w": 8,
+      "h": 8,
+      "x": 496,
+      "y": 280
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 328,
+      "sy": 424,
+      "w": 8,
+      "h": 8,
+      "x": 504,
+      "y": 280
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 320,
+      "sy": 416,
+      "w": 8,
+      "h": 8,
+      "x": 496,
+      "y": 432
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 328,
+      "sy": 416,
+      "w": 8,
+      "h": 8,
+      "x": 504,
+      "y": 432
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 320,
+      "sy": 424,
+      "w": 8,
+      "h": 8,
+      "x": 496,
+      "y": 440
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 328,
+      "sy": 424,
+      "w": 8,
+      "h": 8,
+      "x": 504,
+      "y": 440
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 288,
+      "sy": 448,
+      "w": 8,
+      "h": 8,
+      "x": 0,
+      "y": 144
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 296,
+      "sy": 448,
+      "w": 8,
+      "h": 8,
+      "x": 8,
+      "y": 144
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 288,
+      "sy": 456,
+      "w": 8,
+      "h": 8,
+      "x": 0,
+      "y": 152
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 296,
+      "sy": 456,
+      "w": 8,
+      "h": 8,
+      "x": 8,
+      "y": 152
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 288,
+      "sy": 448,
+      "w": 8,
+      "h": 8,
+      "x": 0,
+      "y": 304
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 296,
+      "sy": 448,
+      "w": 8,
+      "h": 8,
+      "x": 8,
+      "y": 304
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 288,
+      "sy": 456,
+      "w": 8,
+      "h": 8,
+      "x": 0,
+      "y": 312
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 296,
+      "sy": 456,
+      "w": 8,
+      "h": 8,
+      "x": 8,
+      "y": 312
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 320,
+      "sy": 448,
+      "w": 8,
+      "h": 8,
+      "x": 496,
+      "y": 176
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 328,
+      "sy": 448,
+      "w": 8,
+      "h": 8,
+      "x": 504,
+      "y": 176
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 320,
+      "sy": 456,
+      "w": 8,
+      "h": 8,
+      "x": 496,
+      "y": 184
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 328,
+      "sy": 456,
+      "w": 8,
+      "h": 8,
+      "x": 504,
+      "y": 184
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 320,
+      "sy": 448,
+      "w": 8,
+      "h": 8,
+      "x": 496,
+      "y": 352
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 328,
+      "sy": 448,
+      "w": 8,
+      "h": 8,
+      "x": 504,
+      "y": 352
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 320,
+      "sy": 456,
+      "w": 8,
+      "h": 8,
+      "x": 496,
+      "y": 360
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 328,
+      "sy": 456,
+      "w": 8,
+      "h": 8,
+      "x": 504,
+      "y": 360
+    },
+    {
+      "sheet": "ff1-cottage-wn",
+      "file": "docs/ff1-town/building-cottage-wn.png",
+      "sx": 0,
+      "sy": 0,
+      "w": 56,
+      "h": 48,
+      "x": 32,
+      "y": 0
+    },
+    {
+      "sheet": "ff1-cottage-np",
+      "file": "docs/ff1-town/building-cottage-np.png",
+      "sx": 0,
+      "sy": 0,
+      "w": 56,
+      "h": 48,
+      "x": 128,
+      "y": 0
+    },
+    {
+      "sheet": "ff1-cottage-cc",
+      "file": "docs/ff1-town/building-cottage-cc.png",
+      "sx": 0,
+      "sy": 0,
+      "w": 56,
+      "h": 48,
+      "x": 336,
+      "y": 0
+    },
+    {
+      "sheet": "ff1-cottage-wn-plain-r",
+      "file": "docs/ff1-town/building-cottage-wn-plain-r.png",
+      "sx": 0,
+      "sy": 0,
+      "w": 56,
+      "h": 48,
+      "x": 416,
+      "y": 0
+    },
+    {
+      "sheet": "ff1-inn-red",
+      "file": "docs/ff1-town/building-inn-red.png",
+      "sx": 0,
+      "sy": 0,
+      "w": 120,
+      "h": 64,
+      "x": 200,
+      "y": 0
+    },
+    {
+      "sheet": "ff1-inn",
+      "file": "docs/ff1-town/building-inn.png",
+      "sx": 112,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 312,
+      "y": 8
+    },
+    {
+      "sheet": "ff1-inn",
+      "file": "docs/ff1-town/building-inn.png",
+      "sx": 112,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 312,
+      "y": 16
+    },
+    {
+      "sheet": "ff1-cottage-wc-plain-r",
+      "file": "docs/ff1-town/building-cottage-wc-plain-r.png",
+      "sx": 0,
+      "sy": 0,
+      "w": 56,
+      "h": 48,
+      "x": 48,
+      "y": 80
+    },
+    {
+      "sheet": "ff1-cottage",
+      "file": "docs/ff1-town/building-cottage.png",
+      "sx": 0,
+      "sy": 0,
+      "w": 56,
+      "h": 48,
+      "x": 112,
+      "y": 80
+    },
+    {
+      "sheet": "ff1-cottage-cw",
+      "file": "docs/ff1-town/building-cottage-cw.png",
+      "sx": 0,
+      "sy": 0,
+      "w": 56,
+      "h": 48,
+      "x": 176,
+      "y": 80
+    },
+    {
+      "sheet": "ff1-cottage-wc-plain",
+      "file": "docs/ff1-town/building-cottage-wc-plain.png",
+      "sx": 0,
+      "sy": 0,
+      "w": 56,
+      "h": 48,
+      "x": 288,
+      "y": 80
+    },
+    {
+      "sheet": "ff1-cottage-cw",
+      "file": "docs/ff1-town/building-cottage-cw.png",
+      "sx": 0,
+      "sy": 0,
+      "w": 56,
+      "h": 48,
+      "x": 384,
+      "y": 80
+    },
+    {
+      "sheet": "ff1-cottage-np",
+      "file": "docs/ff1-town/building-cottage-np.png",
+      "sx": 0,
+      "sy": 0,
+      "w": 56,
+      "h": 48,
+      "x": 432,
+      "y": 80
+    },
+    {
+      "sheet": "ff1-cottage-nc",
+      "file": "docs/ff1-town/building-cottage-nc.png",
+      "sx": 0,
+      "sy": 0,
+      "w": 56,
+      "h": 48,
+      "x": 16,
+      "y": 128
+    },
+    {
+      "sheet": "ff1-cottage-np",
+      "file": "docs/ff1-town/building-cottage-np.png",
+      "sx": 0,
+      "sy": 0,
+      "w": 56,
+      "h": 48,
+      "x": 64,
+      "y": 160
+    },
+    {
+      "sheet": "ff1-cottage-ww-plain",
+      "file": "docs/ff1-town/building-cottage-ww-plain.png",
+      "sx": 0,
+      "sy": 0,
+      "w": 56,
+      "h": 48,
+      "x": 128,
+      "y": 160
+    },
+    {
+      "sheet": "ff1-cottage-cn",
+      "file": "docs/ff1-town/building-cottage-cn.png",
+      "sx": 0,
+      "sy": 0,
+      "w": 56,
+      "h": 48,
+      "x": 336,
+      "y": 160
+    },
+    {
+      "sheet": "ff1-cottage-nc-plain",
+      "file": "docs/ff1-town/building-cottage-nc-plain.png",
+      "sx": 0,
+      "sy": 0,
+      "w": 56,
+      "h": 48,
+      "x": 384,
+      "y": 160
+    },
+    {
+      "sheet": "ff1-cottage-wn",
+      "file": "docs/ff1-town/building-cottage-wn.png",
+      "sx": 0,
+      "sy": 0,
+      "w": 56,
+      "h": 48,
+      "x": 32,
+      "y": 352
+    },
+    {
+      "sheet": "ff1-cottage-nc-plain",
+      "file": "docs/ff1-town/building-cottage-nc-plain.png",
+      "sx": 0,
+      "sy": 0,
+      "w": 56,
+      "h": 48,
+      "x": 80,
+      "y": 368
+    },
+    {
+      "sheet": "ff1-cottage-cw",
+      "file": "docs/ff1-town/building-cottage-cw.png",
+      "sx": 0,
+      "sy": 0,
+      "w": 56,
+      "h": 48,
+      "x": 128,
+      "y": 352
+    },
+    {
+      "sheet": "ff1-cottage-wc-plain-r",
+      "file": "docs/ff1-town/building-cottage-wc-plain-r.png",
+      "sx": 0,
+      "sy": 0,
+      "w": 56,
+      "h": 48,
+      "x": 192,
+      "y": 368
+    },
+    {
+      "sheet": "ff1-cottage-cn",
+      "file": "docs/ff1-town/building-cottage-cn.png",
+      "sx": 0,
+      "sy": 0,
+      "w": 56,
+      "h": 48,
+      "x": 272,
+      "y": 368
+    },
+    {
+      "sheet": "ff1-cottage-np",
+      "file": "docs/ff1-town/building-cottage-np.png",
+      "sx": 0,
+      "sy": 0,
+      "w": 56,
+      "h": 48,
+      "x": 336,
+      "y": 352
+    },
+    {
+      "sheet": "ff1-cottage",
+      "file": "docs/ff1-town/building-cottage.png",
+      "sx": 0,
+      "sy": 0,
+      "w": 56,
+      "h": 48,
+      "x": 384,
+      "y": 368
+    },
+    {
+      "sheet": "ff1-cottage-cc-plain",
+      "file": "docs/ff1-town/building-cottage-cc-plain.png",
+      "sx": 0,
+      "sy": 0,
+      "w": 56,
+      "h": 48,
+      "x": 432,
+      "y": 320
+    },
+    {
+      "sheet": "ff1-cottage-nw-plain-r",
+      "file": "docs/ff1-town/building-cottage-nw-plain-r.png",
+      "sx": 0,
+      "sy": 0,
+      "w": 56,
+      "h": 48,
+      "x": 16,
+      "y": 272
+    },
+    {
+      "sheet": "ff1-cottage-cn",
+      "file": "docs/ff1-town/building-cottage-cn.png",
+      "sx": 0,
+      "sy": 0,
+      "w": 56,
+      "h": 48,
+      "x": 64,
+      "y": 256
+    },
+    {
+      "sheet": "ff1-cottage-wc",
+      "file": "docs/ff1-town/building-cottage-wc.png",
+      "sx": 0,
+      "sy": 0,
+      "w": 56,
+      "h": 48,
+      "x": 128,
+      "y": 272
+    },
+    {
+      "sheet": "ff1-cottage-plain",
+      "file": "docs/ff1-town/building-cottage-plain.png",
+      "sx": 0,
+      "sy": 0,
+      "w": 56,
+      "h": 48,
+      "x": 336,
+      "y": 272
+    },
+    {
+      "sheet": "ff1-cottage-np",
+      "file": "docs/ff1-town/building-cottage-np.png",
+      "sx": 0,
+      "sy": 0,
+      "w": 56,
+      "h": 48,
+      "x": 384,
+      "y": 256
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 48,
+      "y": 400
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 56,
+      "y": 400
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 48,
+      "y": 408
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 56,
+      "y": 408
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 144,
+      "y": 400
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 152,
+      "y": 400
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 144,
+      "y": 408
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 152,
+      "y": 408
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 352,
+      "y": 400
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 360,
+      "y": 400
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 352,
+      "y": 408
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 360,
+      "y": 408
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 448,
+      "y": 400
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 456,
+      "y": 400
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 448,
+      "y": 408
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 456,
+      "y": 408
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 80,
+      "y": 304
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 88,
+      "y": 304
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 80,
+      "y": 312
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 88,
+      "y": 312
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 400,
+      "y": 304
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 408,
+      "y": 304
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 400,
+      "y": 312
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 408,
+      "y": 312
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 448,
+      "y": 368
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 456,
+      "y": 368
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 448,
+      "y": 376
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 456,
+      "y": 376
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 448,
+      "y": 384
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 456,
+      "y": 384
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 448,
+      "y": 392
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 456,
+      "y": 392
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 32,
+      "y": 176
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 40,
+      "y": 176
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 32,
+      "y": 184
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 40,
+      "y": 184
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 32,
+      "y": 192
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 16,
+      "w": 8,
+      "h": 8,
+      "x": 40,
+      "y": 192
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 256,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 32,
+      "y": 200
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 264,
+      "sy": 24,
+      "w": 8,
+      "h": 8,
+      "x": 40,
+      "y": 200
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 64,
+      "sy": 480,
+      "w": 8,
+      "h": 8,
+      "x": 16,
+      "y": 192
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 72,
+      "sy": 480,
+      "w": 8,
+      "h": 8,
+      "x": 24,
+      "y": 192
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 64,
+      "sy": 488,
+      "w": 8,
+      "h": 8,
+      "x": 16,
+      "y": 200
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 72,
+      "sy": 488,
+      "w": 8,
+      "h": 8,
+      "x": 24,
+      "y": 200
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 32,
+      "sy": 416,
+      "w": 8,
+      "h": 8,
+      "x": 32,
+      "y": 80
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 40,
+      "sy": 416,
+      "w": 8,
+      "h": 8,
+      "x": 40,
+      "y": 80
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 32,
+      "sy": 424,
+      "w": 8,
+      "h": 8,
+      "x": 32,
+      "y": 88
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 40,
+      "sy": 424,
+      "w": 8,
+      "h": 8,
+      "x": 40,
+      "y": 88
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 16,
+      "sy": 416,
+      "w": 8,
+      "h": 8,
+      "x": 16,
+      "y": 112
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 24,
+      "sy": 416,
+      "w": 8,
+      "h": 8,
+      "x": 24,
+      "y": 112
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 16,
+      "sy": 424,
+      "w": 8,
+      "h": 8,
+      "x": 16,
+      "y": 120
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 24,
+      "sy": 424,
+      "w": 8,
+      "h": 8,
+      "x": 24,
+      "y": 120
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 48,
+      "sy": 416,
+      "w": 8,
+      "h": 8,
+      "x": 352,
+      "y": 80
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 56,
+      "sy": 416,
+      "w": 8,
+      "h": 8,
+      "x": 360,
+      "y": 80
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 48,
+      "sy": 424,
+      "w": 8,
+      "h": 8,
+      "x": 352,
+      "y": 88
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 56,
+      "sy": 424,
+      "w": 8,
+      "h": 8,
+      "x": 360,
+      "y": 88
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 0,
+      "sy": 416,
+      "w": 8,
+      "h": 8,
+      "x": 368,
+      "y": 112
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 8,
+      "sy": 416,
+      "w": 8,
+      "h": 8,
+      "x": 376,
+      "y": 112
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 0,
+      "sy": 424,
+      "w": 8,
+      "h": 8,
+      "x": 368,
+      "y": 120
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 8,
+      "sy": 424,
+      "w": 8,
+      "h": 8,
+      "x": 376,
+      "y": 120
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 0,
+      "sy": 416,
+      "w": 8,
+      "h": 8,
+      "x": 480,
+      "y": 16
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 8,
+      "sy": 416,
+      "w": 8,
+      "h": 8,
+      "x": 488,
+      "y": 16
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 0,
+      "sy": 424,
+      "w": 8,
+      "h": 8,
+      "x": 480,
+      "y": 24
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 8,
+      "sy": 424,
+      "w": 8,
+      "h": 8,
+      "x": 488,
+      "y": 24
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 16,
+      "sy": 432,
+      "w": 8,
+      "h": 8,
+      "x": 432,
+      "y": 192
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 24,
+      "sy": 432,
+      "w": 8,
+      "h": 8,
+      "x": 440,
+      "y": 192
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 16,
+      "sy": 440,
+      "w": 8,
+      "h": 8,
+      "x": 432,
+      "y": 200
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 24,
+      "sy": 440,
+      "w": 8,
+      "h": 8,
+      "x": 440,
+      "y": 200
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 16,
+      "sy": 432,
+      "w": 8,
+      "h": 8,
+      "x": 448,
+      "y": 192
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 24,
+      "sy": 432,
+      "w": 8,
+      "h": 8,
+      "x": 456,
+      "y": 192
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 16,
+      "sy": 440,
+      "w": 8,
+      "h": 8,
+      "x": 448,
+      "y": 200
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 24,
+      "sy": 440,
+      "w": 8,
+      "h": 8,
+      "x": 456,
+      "y": 200
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 16,
+      "sy": 432,
+      "w": 8,
+      "h": 8,
+      "x": 464,
+      "y": 192
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 24,
+      "sy": 432,
+      "w": 8,
+      "h": 8,
+      "x": 472,
+      "y": 192
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 16,
+      "sy": 440,
+      "w": 8,
+      "h": 8,
+      "x": 464,
+      "y": 200
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 24,
+      "sy": 440,
+      "w": 8,
+      "h": 8,
+      "x": 472,
+      "y": 200
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 16,
+      "sy": 432,
+      "w": 8,
+      "h": 8,
+      "x": 480,
+      "y": 192
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 24,
+      "sy": 432,
+      "w": 8,
+      "h": 8,
+      "x": 488,
+      "y": 192
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 16,
+      "sy": 440,
+      "w": 8,
+      "h": 8,
+      "x": 480,
+      "y": 200
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 24,
+      "sy": 440,
+      "w": 8,
+      "h": 8,
+      "x": 488,
+      "y": 200
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 16,
+      "sy": 432,
+      "w": 8,
+      "h": 8,
+      "x": 432,
+      "y": 208
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 24,
+      "sy": 432,
+      "w": 8,
+      "h": 8,
+      "x": 440,
+      "y": 208
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 16,
+      "sy": 440,
+      "w": 8,
+      "h": 8,
+      "x": 432,
+      "y": 216
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 24,
+      "sy": 440,
+      "w": 8,
+      "h": 8,
+      "x": 440,
+      "y": 216
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 16,
+      "sy": 432,
+      "w": 8,
+      "h": 8,
+      "x": 432,
+      "y": 256
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 24,
+      "sy": 432,
+      "w": 8,
+      "h": 8,
+      "x": 440,
+      "y": 256
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 16,
+      "sy": 440,
+      "w": 8,
+      "h": 8,
+      "x": 432,
+      "y": 264
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 24,
+      "sy": 440,
+      "w": 8,
+      "h": 8,
+      "x": 440,
+      "y": 264
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 16,
+      "sy": 432,
+      "w": 8,
+      "h": 8,
+      "x": 432,
+      "y": 272
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 24,
+      "sy": 432,
+      "w": 8,
+      "h": 8,
+      "x": 440,
+      "y": 272
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 16,
+      "sy": 440,
+      "w": 8,
+      "h": 8,
+      "x": 432,
+      "y": 280
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 24,
+      "sy": 440,
+      "w": 8,
+      "h": 8,
+      "x": 440,
+      "y": 280
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 16,
+      "sy": 432,
+      "w": 8,
+      "h": 8,
+      "x": 448,
+      "y": 272
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 24,
+      "sy": 432,
+      "w": 8,
+      "h": 8,
+      "x": 456,
+      "y": 272
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 16,
+      "sy": 440,
+      "w": 8,
+      "h": 8,
+      "x": 448,
+      "y": 280
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 24,
+      "sy": 440,
+      "w": 8,
+      "h": 8,
+      "x": 456,
+      "y": 280
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 16,
+      "sy": 432,
+      "w": 8,
+      "h": 8,
+      "x": 464,
+      "y": 272
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 24,
+      "sy": 432,
+      "w": 8,
+      "h": 8,
+      "x": 472,
+      "y": 272
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 16,
+      "sy": 440,
+      "w": 8,
+      "h": 8,
+      "x": 464,
+      "y": 280
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 24,
+      "sy": 440,
+      "w": 8,
+      "h": 8,
+      "x": 472,
+      "y": 280
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 16,
+      "sy": 432,
+      "w": 8,
+      "h": 8,
+      "x": 480,
+      "y": 272
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 24,
+      "sy": 432,
+      "w": 8,
+      "h": 8,
+      "x": 488,
+      "y": 272
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 16,
+      "sy": 440,
+      "w": 8,
+      "h": 8,
+      "x": 480,
+      "y": 280
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 24,
+      "sy": 440,
+      "w": 8,
+      "h": 8,
+      "x": 488,
+      "y": 280
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 32,
+      "sy": 416,
+      "w": 8,
+      "h": 8,
+      "x": 432,
+      "y": 176
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 40,
+      "sy": 416,
+      "w": 8,
+      "h": 8,
+      "x": 440,
+      "y": 176
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 32,
+      "sy": 424,
+      "w": 8,
+      "h": 8,
+      "x": 432,
+      "y": 184
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 40,
+      "sy": 424,
+      "w": 8,
+      "h": 8,
+      "x": 440,
+      "y": 184
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 48,
+      "sy": 416,
+      "w": 8,
+      "h": 8,
+      "x": 448,
+      "y": 176
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 56,
+      "sy": 416,
+      "w": 8,
+      "h": 8,
+      "x": 456,
+      "y": 176
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 48,
+      "sy": 424,
+      "w": 8,
+      "h": 8,
+      "x": 448,
+      "y": 184
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 56,
+      "sy": 424,
+      "w": 8,
+      "h": 8,
+      "x": 456,
+      "y": 184
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 32,
+      "sy": 432,
+      "w": 8,
+      "h": 8,
+      "x": 464,
+      "y": 176
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 40,
+      "sy": 432,
+      "w": 8,
+      "h": 8,
+      "x": 472,
+      "y": 176
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 32,
+      "sy": 440,
+      "w": 8,
+      "h": 8,
+      "x": 464,
+      "y": 184
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 40,
+      "sy": 440,
+      "w": 8,
+      "h": 8,
+      "x": 472,
+      "y": 184
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 32,
+      "sy": 432,
+      "w": 8,
+      "h": 8,
+      "x": 480,
+      "y": 176
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 40,
+      "sy": 432,
+      "w": 8,
+      "h": 8,
+      "x": 488,
+      "y": 176
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 32,
+      "sy": 440,
+      "w": 8,
+      "h": 8,
+      "x": 480,
+      "y": 184
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 40,
+      "sy": 440,
+      "w": 8,
+      "h": 8,
+      "x": 488,
+      "y": 184
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 48,
+      "sy": 416,
+      "w": 8,
+      "h": 8,
+      "x": 432,
+      "y": 288
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 56,
+      "sy": 416,
+      "w": 8,
+      "h": 8,
+      "x": 440,
+      "y": 288
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 48,
+      "sy": 424,
+      "w": 8,
+      "h": 8,
+      "x": 432,
+      "y": 296
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 56,
+      "sy": 424,
+      "w": 8,
+      "h": 8,
+      "x": 440,
+      "y": 296
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 32,
+      "sy": 432,
+      "w": 8,
+      "h": 8,
+      "x": 448,
+      "y": 288
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 40,
+      "sy": 432,
+      "w": 8,
+      "h": 8,
+      "x": 456,
+      "y": 288
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 32,
+      "sy": 440,
+      "w": 8,
+      "h": 8,
+      "x": 448,
+      "y": 296
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 40,
+      "sy": 440,
+      "w": 8,
+      "h": 8,
+      "x": 456,
+      "y": 296
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 32,
+      "sy": 416,
+      "w": 8,
+      "h": 8,
+      "x": 464,
+      "y": 288
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 40,
+      "sy": 416,
+      "w": 8,
+      "h": 8,
+      "x": 472,
+      "y": 288
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 32,
+      "sy": 424,
+      "w": 8,
+      "h": 8,
+      "x": 464,
+      "y": 296
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 40,
+      "sy": 424,
+      "w": 8,
+      "h": 8,
+      "x": 472,
+      "y": 296
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 32,
+      "sy": 416,
+      "w": 8,
+      "h": 8,
+      "x": 480,
+      "y": 288
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 40,
+      "sy": 416,
+      "w": 8,
+      "h": 8,
+      "x": 488,
+      "y": 288
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 32,
+      "sy": 424,
+      "w": 8,
+      "h": 8,
+      "x": 480,
+      "y": 296
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 40,
+      "sy": 424,
+      "w": 8,
+      "h": 8,
+      "x": 488,
+      "y": 296
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 16,
+      "sy": 416,
+      "w": 8,
+      "h": 8,
+      "x": 224,
+      "y": 176
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 24,
+      "sy": 416,
+      "w": 8,
+      "h": 8,
+      "x": 232,
+      "y": 176
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 16,
+      "sy": 424,
+      "w": 8,
+      "h": 8,
+      "x": 224,
+      "y": 184
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 24,
+      "sy": 424,
+      "w": 8,
+      "h": 8,
+      "x": 232,
+      "y": 184
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 16,
+      "sy": 416,
+      "w": 8,
+      "h": 8,
+      "x": 272,
+      "y": 176
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 24,
+      "sy": 416,
+      "w": 8,
+      "h": 8,
+      "x": 280,
+      "y": 176
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 16,
+      "sy": 424,
+      "w": 8,
+      "h": 8,
+      "x": 272,
+      "y": 184
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 24,
+      "sy": 424,
+      "w": 8,
+      "h": 8,
+      "x": 280,
+      "y": 184
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 16,
+      "sy": 416,
+      "w": 8,
+      "h": 8,
+      "x": 224,
+      "y": 288
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 24,
+      "sy": 416,
+      "w": 8,
+      "h": 8,
+      "x": 232,
+      "y": 288
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 16,
+      "sy": 424,
+      "w": 8,
+      "h": 8,
+      "x": 224,
+      "y": 296
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 24,
+      "sy": 424,
+      "w": 8,
+      "h": 8,
+      "x": 232,
+      "y": 296
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 16,
+      "sy": 416,
+      "w": 8,
+      "h": 8,
+      "x": 272,
+      "y": 288
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 24,
+      "sy": 416,
+      "w": 8,
+      "h": 8,
+      "x": 280,
+      "y": 288
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 16,
+      "sy": 424,
+      "w": 8,
+      "h": 8,
+      "x": 272,
+      "y": 296
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 24,
+      "sy": 424,
+      "w": 8,
+      "h": 8,
+      "x": 280,
+      "y": 296
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 16,
+      "sy": 416,
+      "w": 8,
+      "h": 8,
+      "x": 192,
+      "y": 208
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 24,
+      "sy": 416,
+      "w": 8,
+      "h": 8,
+      "x": 200,
+      "y": 208
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 16,
+      "sy": 424,
+      "w": 8,
+      "h": 8,
+      "x": 192,
+      "y": 216
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 24,
+      "sy": 424,
+      "w": 8,
+      "h": 8,
+      "x": 200,
+      "y": 216
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 16,
+      "sy": 416,
+      "w": 8,
+      "h": 8,
+      "x": 192,
+      "y": 256
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 24,
+      "sy": 416,
+      "w": 8,
+      "h": 8,
+      "x": 200,
+      "y": 256
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 16,
+      "sy": 424,
+      "w": 8,
+      "h": 8,
+      "x": 192,
+      "y": 264
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 24,
+      "sy": 424,
+      "w": 8,
+      "h": 8,
+      "x": 200,
+      "y": 264
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 16,
+      "sy": 416,
+      "w": 8,
+      "h": 8,
+      "x": 304,
+      "y": 208
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 24,
+      "sy": 416,
+      "w": 8,
+      "h": 8,
+      "x": 312,
+      "y": 208
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 16,
+      "sy": 424,
+      "w": 8,
+      "h": 8,
+      "x": 304,
+      "y": 216
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 24,
+      "sy": 424,
+      "w": 8,
+      "h": 8,
+      "x": 312,
+      "y": 216
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 16,
+      "sy": 416,
+      "w": 8,
+      "h": 8,
+      "x": 304,
+      "y": 256
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 24,
+      "sy": 416,
+      "w": 8,
+      "h": 8,
+      "x": 312,
+      "y": 256
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 16,
+      "sy": 424,
+      "w": 8,
+      "h": 8,
+      "x": 304,
+      "y": 264
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 24,
+      "sy": 424,
+      "w": 8,
+      "h": 8,
+      "x": 312,
+      "y": 264
+    }
+  ]
+}

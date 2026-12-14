@@ -1,0 +1,7 @@
+{
+  "id": "tide",
+  "name": "Tide Gem",
+  "kind": "Elemental",
+  "base_price": 40,
+  "description": "Water magic and minor recovery."
+}

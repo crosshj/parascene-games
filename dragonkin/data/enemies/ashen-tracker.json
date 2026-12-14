@@ -1,0 +1,11 @@
+{
+  "id": "ashen-tracker",
+  "name": "Ashen Tracker",
+  "hp": 292,
+  "attack": 24,
+  "defense": 10,
+  "speed": null,
+  "speed_source": null,
+  "encounter": "Warden’s Steps, after the aftermath choice",
+  "notes": "Quest reward."
+}

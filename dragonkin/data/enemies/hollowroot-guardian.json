@@ -1,0 +1,11 @@
+{
+  "id": "hollowroot-guardian",
+  "name": "Hollowroot Guardian",
+  "hp": 154,
+  "attack": 18,
+  "defense": 7,
+  "speed": null,
+  "speed_source": null,
+  "encounter": "Fallen Shrine, quest `ready`",
+  "notes": "Quest reward in the quest table."
+}

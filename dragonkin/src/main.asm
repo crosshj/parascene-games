@@ -136,8 +136,9 @@
 ; 1 when the fight was won. Loss and run leave it clear so the peon stays.
 .define battle_end $012b
 ; Party stats live in the high WRAM bank so a field reload does not clear them.
-; EnterStory clears btl_init, and the next fight fills HP, MP, and items.
+; EnterStory initializes the party before any field input.
 .include "battle-core-ram.inc"
+.include "field-ui-ram.inc"
 .define btl_init $7F0214
 .define btl_gone $7F0215
 .define btl_dragon $7F0216
@@ -157,42 +158,27 @@
 .define btl_outcome $7F0231
 .define btl_canrun $7F0232
 .define btl_keep $7F0233
-.define btl_snap $7F0240
-; Active Time Battle. Gauges are 16-bit, full at $FFFF. The queue holds enemy
-; actions until the current swing is done. Pace 0 keeps time during commands
-; (Active). Pace 1 is reserved for Wait. Meet 0 is a normal open, 1 preemptive,
-; 2 an ambush.
-.define btl_atb $7F04D0
-.define btl_qwho $7F04DA
-.define btl_qact $7F04E2
-.define btl_qarg $7F04EA
-.define btl_qtgt $7F04F2
-.define btl_qhead $7F04FA
-.define btl_qtail $7F04FB
+; ATB gauges, phases and queue addresses live in battle-core-ram.inc.
+; Pace 0 Active, 1 Wait. Meet 0 normal, 1 preemptive, 2 ambush.
 .define btl_pace $7F04FD
 .define btl_meet $7F04FE
-.define btl_busy $7F04FF
 .define btl_eq $7F0500
-; 0 charging, 1 ready for a command, 2 committed in the queue, 3 executing.
-.define btl_phase $7F0501
 ; Death stipple. Counts down like a closing sign. btl_ash names the copy to upload.
 .define btl_melt $7F0507
 .define btl_ash $7F0508
-; Frames left in the victory fanfare. The result stays up until this hits 0.
+; Beat clock for PartyResultPose, independent of the victory message timing.
 .define btl_fan $7F0509
 .define FANFARE_TICKS 160
-.define VICTORY_MIN_TICKS 60 ; two seconds at 30 result updates per second
 ; Floating damage popup: value, target slot, critical flag, and remaining frames.
 .define btl_dtarget $7F050D
 .define btl_dtime $7F050F
 .define btl_dhund $7F0510
 .define btl_dtens $7F0511
 .define btl_dones $7F0512
-; Menu input can change btl_pend while a queued swing is in progress.
-.define btl_action $7F0513
 .define FIGHT_IMPACT 12
 ; 24 four-byte OBJ records, published to NMI only after the last write.
 .define btl_oam $7F0600
+.define BATTLE_OAM_BYTES 96
 .define btl_ready $7F0660
 ; Three rows of the result banner, 32 map words each.
 .define btl_banner $7F0520
@@ -454,6 +440,11 @@ FieldMain:
 .ifdef STORY_ATLAS
 	lda battle
 	bne RunBattle
+	jsl FieldControls
+	.accu 8
+	bcc FieldControlsDone
+	jmp Hold
+FieldControlsDone:
 	lda toast_time
 	beq StoryToastHeld
 	dec toast_time
@@ -1695,42 +1686,15 @@ BattleRestore:
 	jsr PlacePeonAway
 	.accu 8
 BattleReload:
-	sei
-	stz $4200
-	lda #$80
-	sta $2100
-	ldx #$00
-BattleSave:
-	lda player_x,x
-	sta battle_hold,x
-	inx
-	cpx #$06
-	bne BattleSave
-	jsr UploadStoryGfx
+	jsr RestoreFieldDisplay
 	.accu 8
-	jsr LoadStoryMap
-	.accu 8
-	ldx #$00
-BattleLoad:
-	lda battle_hold,x
-	sta player_x,x
-	inx
-	cpx #$06
-	bne BattleLoad
 	stz toast_time
-	stz $2106
 	stz battle_time
 	lda #7
 	sta battle
 	lda #1
 	sta battle_latch
-	jsr UpdateFieldCamera
-	.accu 8
-	jsr UpdateFieldPlayer
-	.accu 8
-	jsr FlushFieldPpu
-	.accu 8
-	lda #$00
+	lda #0
 	sta $2100
 	lda #$81
 	sta $4200
@@ -1739,6 +1703,176 @@ BattleLoad:
 	jsr PlaySong
 	.accu 8
 	rts
+
+; Display restoration is shared by battle return and closing the field menu.
+; Encounter placement/latches and song changes belong to BattleReload above.
+RestoreFieldDisplay:
+	sei
+	stz $4200
+	lda #$80
+	sta $2100
+	ldx #0
+RestoreDisplaySave:
+	lda player_x,x
+	sta battle_hold,x
+	inx
+	cpx #6
+	bne RestoreDisplaySave
+	jsr UploadStoryGfx
+	jsr LoadStoryMap
+	.accu 8
+	ldx #0
+RestoreDisplayLoad:
+	lda battle_hold,x
+	sta player_x,x
+	inx
+	cpx #6
+	bne RestoreDisplayLoad
+	stz $2106
+	jsr UpdateFieldCamera
+	jsr UpdateFieldPlayer
+	jsr FlushFieldPpu
+	.accu 8
+	rts
+
+OpenFieldScreen:
+	php
+	sep #$30
+	.accu 8
+	.index 8
+	sei
+	stz $4200
+	lda #$80
+	sta $2100
+	jsr ClearOam
+	lda #3
+	sta $2105
+	lda #$60
+	sta $210b
+	lda #$58
+	sta $2108
+	lda #2
+	sta $212c
+	stz $212d
+	stz $210f
+	stz $210f
+	stz $2110
+	stz $2110
+	; The field menu uses one solid indigo palette and the party's sprite colors.
+	stz $4300
+	lda #$22
+	sta $4301
+	lda #$30
+	sta $2121
+	rep #$20
+	.accu 16
+	lda #32
+	sta $4305
+	lda #FieldWindowPal
+	sta $4302
+	sep #$20
+	.accu 8
+	lda #:FieldWindowPal
+	sta $4304
+	lda #1
+	sta $420b
+	; Palettes 0-2 hold green / yellow / red fills for the party HP bars.
+	jsl FieldUploadHpBarPals
+	; Palette 5 is the same window with gray ink for commands that are not built yet.
+	lda #$50
+	sta $2121
+	rep #$20
+	.accu 16
+	lda #32
+	sta $4305
+	lda #FieldWindowPal
+	sta $4302
+	sep #$20
+	.accu 8
+	lda #:FieldWindowPal
+	sta $4304
+	lda #1
+	sta $420b
+	lda #$5f
+	sta $2121
+	lda #$52
+	sta $2122
+	lda #$4a
+	sta $2122
+	; Portraits use palette 4. The gray upload moved the CGRAM address.
+	lda #$40
+	sta $2121
+	rep #$20
+	.accu 16
+	lda #32
+	sta $4305
+	lda #PartyPal
+	sta $4302
+	sep #$20
+	.accu 8
+	lda #:PartyPal
+	sta $4304
+	lda #1
+	sta $420b
+	; Copy the first pose from each strip into contiguous BG tiles 256-271.
+	lda #$80
+	sta $2115
+	lda #1
+	sta $4300
+	lda #$18
+	sta $4301
+	lda #:PartyChr
+	sta $4304
+	rep #$20
+	.accu 16
+	lda #$7000
+	sta $2116
+	ldx #0
+FieldPortraitStrip:
+	lda.l PartyOff,x
+	clc
+	adc #PartyChr
+	sta $4302
+	lda #64
+	sta $4305
+	sep #$20
+	.accu 8
+	lda #1
+	sta $420b
+	rep #$20
+	.accu 16
+	inx
+	inx
+	cpx #16
+	bne FieldPortraitStrip
+	sep #$20
+	.accu 8
+	jsl FieldMenuCompose
+	jsl FieldMenuPaint
+	lda #15
+	sta $2100
+	lda #$81
+	sta $4200
+	cli
+	plp
+	rtl
+
+CloseFieldScreen:
+	php
+	sep #$30
+	.accu 8
+	.index 8
+	jsr RestoreFieldDisplay
+	.accu 8
+	lda.l ui_toast
+	sta toast_time
+	lda #15
+	sta $2100
+	lda #$81
+	sta $4200
+	cli
+	plp
+	rtl
 
 PlaySong:
 	php
@@ -2263,11 +2397,10 @@ UploadWolfRow:
 	sta $2115
 	rep #$20
 	.accu 16
-	; The 64x64 wolf atlas occupies names 384-503. Keep the target marker
-	; in the final unused OBJ tile instead of aliasing the wolf graphics.
+	; Target triangle (508) and rising level arrow (509).
 	lda #$7fc0
 	sta $2116
-	lda #32
+	lda #64
 	sta $4305
 	lda #MarkTile
 	sta $4302
@@ -2275,11 +2408,11 @@ UploadWolfRow:
 	.accu 8
 	lda #:MarkTile
 	sta $4304
-	lda #$01
+	lda #1
 	sta $4300
 	lda #$18
 	sta $4301
-	lda #$01
+	lda #1
 	sta $420b
 	plp
 	rts
@@ -2694,6 +2827,17 @@ ReturnFade:
 	jsl BattleBright
 	bra StoreLevel
 FieldDraw:
+	.accu 16
+	lda.l field_ui
+	and #$00ff
+	beq FieldDrawWorld
+	cmp #$0001
+	beq FieldDrawWorld
+	jsl FieldMenuPaint
+	.accu 16
+	lda #$000f
+	bra StoreLevel
+FieldDrawWorld:
 .endif
 	jsr AdvanceFieldAnim
 	.accu 16
@@ -2703,6 +2847,9 @@ FieldDraw:
 	.accu 16
 FieldBright:
 	lda #$000f
+.ifdef STORY_ATLAS
+	jsl RestBrightness
+.endif
 StoreLevel:
 	sep #$20
 	.accu 8
@@ -2840,14 +2987,15 @@ EnterStory:
 	sta $2100
 	jsr UploadStoryGfx
 	.accu 8
-	; Kael starts on the north path in Veyrwood, outside his house.
+	; Kael starts on the path south of his door, facing the house.
 	lda #STORY_OPEN_MAP
 	sta map_id
 	jsr LoadStorySpawn
 	.accu 8
 	jsr LoadStoryMap
 	.accu 8
-	stz facing
+	lda #1
+	sta facing
 	stz walk_time
 	stz walk_frame
 	stz step_side
@@ -2859,10 +3007,14 @@ EnterStory:
 	stz battle_end
 	stz battle_bg
 	lda #$00
-	sta.l btl_init
 	sta.l btl_meet
 	sta.l btl_gone
 	sta.l btl_dragon
+	jsl BattleNewGame
+	lda #0
+	sta.l field_ui
+	sta.l rest_phase
+	.accu 8
 	rep #$20
 	.accu 16
 	lda #PEON_X
@@ -2978,6 +3130,8 @@ LoadStoryMap:
 	rep #$30
 	.accu 16
 	.index 16
+	; StoryGfx is 16 bytes per map. StoryHeads is 32, so one shift turns a
+	; header index into a graphics index. Long loads are indexed by X.
 	lda map_id
 	and #$00ff
 	asl a
@@ -2985,6 +3139,32 @@ LoadStoryMap:
 	asl a
 	asl a
 	asl a
+	pha
+	lsr a
+	tax
+	lda.l StoryGfx,x
+	beq StoryGfxReady
+	sta $4305
+	lda.l StoryGfx+2,x
+	sta $4302
+	lda #$1000
+	sta $2116
+	sep #$20
+	.accu 8
+	lda.l StoryGfx+4,x
+	sta $4304
+	lda #$01
+	sta $4300
+	lda #$18
+	sta $4301
+	lda #$80
+	sta $2115
+	lda #$01
+	sta $420b
+	rep #$20
+	.accu 16
+StoryGfxReady:
+	pla
 	tax
 	lda.l StoryHeads,x
 	sta map_w
@@ -3022,26 +3202,24 @@ LoadStoryMap:
 	sta $420b
 	rep #$20
 	.accu 16
-	lda.l StoryHeads+8,x
-	and #$00ff
-	asl a
-	asl a
-	asl a
-	asl a
-	asl a
-	asl a
-	asl a
-	asl a
-	asl a
-	clc
-	adc #StoryPal
+	txa
+	pha
+	lsr a
+	tax
+	lda.l StoryGfx+6,x
 	sta $4302
 	lda #$0200
 	sta $4305
 	sep #$20
 	.accu 8
-	lda #:StoryPal
+	lda.l StoryGfx+8,x
 	sta $4304
+	rep #$20
+	.accu 16
+	pla
+	tax
+	sep #$20
+	.accu 8
 	lda #$00
 	sta $4300
 	lda #$22
@@ -3373,7 +3551,7 @@ StoryTransition:
 
 .bank 1 slot 0
 .org $0000
-.section "TitleArt" force
+.section "TitleArt" superfree
 
 .include "title.inc"
 
@@ -3382,6 +3560,11 @@ StoryTransition:
 
 .ifdef STORY_ATLAS
 .bank 1 slot 0
+.org $0000
+.section "GameRules" superfree
+.include "rules.inc"
+.ends
+
 .section "StoryText" force
 
 ; Region name and sign text are sprites, so they stay put while the field scrolls.
@@ -3398,6 +3581,14 @@ DrawStoryOverlay:
 	.index 16
 	lda #2
 	sta oam_n
+	lda.l field_ui
+	cmp #1
+	bne OverlayIdle
+	jsr DrawQuickMenu
+	.accu 8
+	.index 16
+	bra OverlayPad
+OverlayIdle:
 	lda sign_open
 	bne OverlaySign
 	lda toast_time
@@ -3582,6 +3773,26 @@ StoryTalk:
 	and #$80
 	beq TalkDone
 TalkButton:
+	; Only fresh A at the packed solid house tile starts rest. B still talks.
+	lda edge
+	and #$80
+	beq TalkSigns
+	lda map_id
+	cmp #STORY_OPEN_MAP
+	bne TalkSigns
+	jsr FrontTile
+	lda tile_x
+	cmp #KAEL_HOME_X
+	bne TalkSigns
+	lda tile_y
+	cmp #KAEL_HOME_Y
+	bne TalkSigns
+	lda #1
+	sta.l rest_phase
+	lda #0
+	sta.l rest_tick
+	rtl
+TalkSigns:
 	lda sign_count
 	beq TalkDone
 	jsr FrontTile
@@ -3646,7 +3857,9 @@ FrontTile:
 	.index 16
 	lda player_x+1
 	clc
-	adc #FEET_X+4
+	; Use the left middle pixel of the even-width feet. The opening spawn
+	; straddles the two path lanes, directly in front of the house.
+	adc #FEET_X+(FEET_W-1)/2
 	lsr a
 	lsr a
 	lsr a
@@ -3685,6 +3898,8 @@ FrontOut:
 	rts
 
 .include "battle.asm"
+.include "field-menu.asm"
+.include "victory.asm"
 
 .ends
 .include "party-assets.inc"

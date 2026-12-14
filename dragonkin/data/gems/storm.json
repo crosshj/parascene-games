@@ -1,0 +1,7 @@
+{
+  "id": "storm",
+  "name": "Storm Gem",
+  "kind": "Elemental",
+  "base_price": 65,
+  "description": "Lightning damage and chance to stun."
+}

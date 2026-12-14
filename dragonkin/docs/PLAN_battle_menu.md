@@ -106,7 +106,7 @@ L and R together run from a fight that allows it. The leave is the same as Quit 
 
 A field wipe is a loss. The party returns to the map with no reward, and the enemy is still there. A story battle can script a different continue later. The prototype’s retreat, which heals the party and deletes the fight, is not the rule.
 
-A win opens a window across the top of the battlefield with the crown amount and the experience amount. The party panel stays. A dismisses it, then the field restore runs. The peon steps a short walk away and can be fought again. A level threshold gets its own page after the result. Winning does not raise the whole party by a level.
+A win stores 45 crowns and 32 experience per active character once, at the finishing hit. Only a crossed personal threshold grants a level. After the enemy dissolves, the command menu closes and the battlefield and party panel stay. The top window shows EXP, the right gauges animate and wrap with individual simultaneous level indicators, and the crowns line finishes the sequence. The crowns hold ends automatically, even if the player presses A throughout the sequence. The peon steps away and can be fought again. This slice has no item drop.
 
 A boss at half HP prints one message and applies its authored stat change, then the command window returns. A party-wide hit on a later round is data on that enemy. It resolves before the next command list, on the message line.
 
@@ -148,7 +148,7 @@ A box is done when it is true in the ROM. Do them in order. `PLAN_battle.md` is 
 ### The party’s turns
 
 - [x] Each living combatant fills an independent gauge from speed. Confirming a command queues it and moves the window to the next ready character. Queued actions run one at a time, and the gauge clears when that action finishes. The enemy uses the same queue. Gauges keep filling during commands and swings.
-- [ ] When every actor is at 0 HP, the loss restore runs. The peon is still there.
+- [x] When every actor is at 0 HP, the loss restore runs without rewards or retained damage. The peon is still there.
 
 ### Skills
 
@@ -182,6 +182,8 @@ A box is done when it is true in the ROM. Do them in order. `PLAN_battle.md` is 
 
 - [ ] A boss at half HP prints its phase line and uses its new attack and defense.
 - [ ] An enemy marked for a party hit can strike every living actor on its round, on one message line.
-- [ ] A win shows crowns, experience, and one drop, then returns to the field. The peon stands a short walk away.
-- [ ] A crossed level threshold gets its own page. Other wins do not.
+- [x] A win stores 45 crowns and 32 personal experience once before the presentation. No item drop is granted in this slice.
+- [x] The top window shows EXP, personal XP gauges advance, threshold flashes wrap into new levels, level icons appear together, and crowns finish the sequence before automatic field return. The peon stands a short walk away.
+- [x] A crossed personal threshold gets a level message; a win below threshold does not. Multiple crossings in one win repeat the sequence.
+- [x] The whole reward sequence plays through on held or repeated A presses.
 - [ ] L+R on a boss or on the scripted briarwolf does not leave the fight.

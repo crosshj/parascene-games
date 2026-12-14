@@ -1,0 +1,11 @@
+{
+  "id": "mossback-stag",
+  "name": "Mossback Stag",
+  "hp": 66,
+  "attack": 9,
+  "defense": 3,
+  "speed": null,
+  "speed_source": null,
+  "encounter": "Veyrwood encounter",
+  "notes": "2 Beast Hide"
+}

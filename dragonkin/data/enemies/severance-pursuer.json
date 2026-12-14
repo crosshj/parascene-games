@@ -1,0 +1,11 @@
+{
+  "id": "severance-pursuer",
+  "name": "Severance Pursuer",
+  "hp": 352,
+  "attack": 26,
+  "defense": 11,
+  "speed": null,
+  "speed_source": null,
+  "encounter": "Ilyan’s tile, witness `ready`",
+  "notes": "220 crowns, 2 Ancient Root, and the testimony choice."
+}

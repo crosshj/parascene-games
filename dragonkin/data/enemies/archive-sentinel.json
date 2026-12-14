@@ -1,0 +1,11 @@
+{
+  "id": "archive-sentinel",
+  "name": "Archive Sentinel",
+  "hp": 118,
+  "attack": 16,
+  "defense": 7,
+  "speed": null,
+  "speed_source": null,
+  "encounter": "Old Watchtower encounter",
+  "notes": "2 Iron Ore"
+}

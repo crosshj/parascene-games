@@ -1,0 +1,10 @@
+{
+  "id": "herb",
+  "name": "Herb",
+  "resource": "hp",
+  "field_amount": 12,
+  "battle_amount": 12,
+  "can_revive": false,
+  "buy_price": 15,
+  "starting_count": 3
+}

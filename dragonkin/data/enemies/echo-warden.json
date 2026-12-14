@@ -1,0 +1,11 @@
+{
+  "id": "echo-warden",
+  "name": "Echo Warden",
+  "hp": 174,
+  "attack": 23,
+  "defense": 9,
+  "speed": null,
+  "speed_source": null,
+  "encounter": "Memory vault encounter",
+  "notes": "2 Ancient Root"
+}

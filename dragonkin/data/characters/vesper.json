@@ -1,0 +1,18 @@
+{
+  "id": "vesper",
+  "name": "Vesper",
+  "race": "Thalassi",
+  "role": "Arcane controller",
+  "growth": "slow",
+  "description": "An arcane controller whose family was erased after uncovering the Architects’ purpose.",
+  "level": 2,
+  "experience": 0,
+  "hp": 39,
+  "max_hp": 39,
+  "mp": 18,
+  "max_mp": 18,
+  "attack": 13,
+  "defense": 7,
+  "weapon": "starter-weapon",
+  "armor": "travel-clothes"
+}

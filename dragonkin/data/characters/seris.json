@@ -1,0 +1,18 @@
+{
+  "id": "seris",
+  "name": "Seris",
+  "race": "Forsaken",
+  "role": "Spirit mage",
+  "growth": "slow",
+  "description": "A mysterious wanderer whose memories have been tampered with.",
+  "level": 2,
+  "experience": 0,
+  "hp": 34,
+  "max_hp": 34,
+  "mp": 34,
+  "max_mp": 34,
+  "attack": 7,
+  "defense": 6,
+  "weapon": "starter-weapon",
+  "armor": "travel-clothes"
+}

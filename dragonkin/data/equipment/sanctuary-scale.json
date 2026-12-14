@@ -1,0 +1,32 @@
+{
+  "id": "sanctuary-scale",
+  "name": "Sanctuary Scale",
+  "kind": "armor",
+  "defense": 10,
+  "socket_count": 3,
+  "sockets": [
+    null,
+    null,
+    null
+  ],
+  "craft_cost": {
+    "iron-ore": 3,
+    "beast-hide": 2,
+    "ancient-root": 1
+  },
+  "usable_by": [
+    "kael",
+    "lyra",
+    "theron",
+    "mira",
+    "bram",
+    "oren",
+    "seris",
+    "rhydan",
+    "pella",
+    "nyx",
+    "tavi",
+    "vesper"
+  ],
+  "craft_requirement": "Watchtower Warden defeated"
+}

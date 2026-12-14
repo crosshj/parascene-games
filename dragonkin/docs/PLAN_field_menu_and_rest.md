@@ -1,5 +1,12 @@
 # Field menu, victory growth, and rest
 
+## Handoff notes
+
+- This slice is implemented. See the checked items in [PLAN_field_menu.md](PLAN_field_menu.md); its remaining checks are the Windows Mesen `test_battle.lua` sprite/audio regression and player acceptance of the rebuilt ROM.
+- The current automated coverage is `npm test` from `dragonkin/`. Rebuild both `build/dragonkin.sfc` and `build/dragonkin-dev.sfc` after any source edits.
+- The unchecked battle-menu work is a separate backlog in [PLAN_battle_menu.md](PLAN_battle_menu.md), including command navigation, battle items/skills/gems/team arts/dragon actions, and run/boss behavior. Continue from that checklist only if taking on the next battle slice.
+- The historical “Order of work” and “Acceptance” text below describes the original gate. The implementation status and checked lists above are the current record.
+
 Hand this to the implementing agent. It is the design for one slice of the SNES ROM. The browser prototype in [PROTOTYPE_dragonkin.md](PROTOTYPE_dragonkin.md) is the rules reference. [dragonkin-roadmap.html](dragonkin-roadmap.html) is the priority. [dragonkin-victory.html](dragonkin-victory.html) is the victory screen. Where those three disagree, follow the rule in **Which source wins**.
 
 ## Order of work
@@ -24,7 +31,7 @@ Shops, crafting, formation, and saving stay later milestones. Equipping is in th
 ## Which source wins
 
 - **Experience is stored, and a win does not level the whole party.** The prototype’s win ([PROTOTYPE_dragonkin.md](PROTOTYPE_dragonkin.md), “A win”) announces 32 experience, does not store it, then gives every active character a level, a full heal, +3 max HP, +1 attack, and +4 MP. [PLAN_snes_port.md](PLAN_snes_port.md) (“Combat and Progression”) and [PLAN_battle_menu.md](PLAN_battle_menu.md) (“Run, loss, and victory”) reject that. Keep the 32 experience and 45 crowns. Apply a level only when that character’s own experience crosses the next threshold.
-- **The victory screen is the HTML mock, not the current banner.** [dragonkin-victory.html](dragonkin-victory.html) (“Victory sequence”, “HUD behavior”, “Implementation considerations”): keep the battlefield and the party panel, close the command menu, turn the right-hand gauges into experience gauges, and step through messages in the top window. Rewards are applied once, before the animation. The animation is not the source of truth. A button press skips the animation and does not grant the reward a second time. Attribute detail stays on the field status screen. The numbers in that mock (120 EXP, gauge lengths, timing) are illustrative. Use the amounts in this plan.
+- **The victory screen is the HTML mock, not the current banner.** [dragonkin-victory.html](dragonkin-victory.html) (“Victory sequence”, “HUD behavior”, “Implementation considerations”): keep the battlefield and the party panel, close the command menu, turn the right-hand gauges into experience gauges, and step through messages in the top window. Rewards are applied once, before the animation. The animation is not the source of truth. The reward presentation plays through automatically. Attribute detail stays on the field status screen. The numbers in that mock (120 EXP, gauge lengths, timing) are illustrative. Use the amounts in this plan.
 - **Items still cannot revive.** Prototype “Gems, equipment, crafting, and items”: Potion 25 HP, Herb 12 HP, Ether 12 MP, on a chosen living ally. Field use refuses 0 HP and refuses a full bar. One item is spent only on a successful use. Revive is rest, not an item.
 - **Rest at Kael’s home is free and includes the fallen.** The prototype’s only rest is Hunter’s Rest in Briarwild, 20 crowns, active party HP and MP, no mention of a revive. That place is unchanged. Kael’s home is the village recovery for this slice: no fee, full HP and MP, fallen allies stand back up.
 - **Personal defense stays unused in a fight.** Prototype “People”: armor defense is what a hit uses. The status screen shows the armor defense from the equipped armor file.
@@ -44,7 +51,7 @@ Shops, crafting, formation, and saving stay later milestones. Equipping is in th
 Give each of the four characters their own level, experience, current HP, max HP, current MP, max MP, and attack, in the same high WRAM that already survives a field reload. Battle, the field menu, and rest all read that record.
 
 - After the baseline playtest, move party initialization to new-game entry in `EnterStory`, before the first field input. Fill the four records from packed character data and set the initial inventory and crowns there. Battle entry takes the rollback snapshot of that existing party. Field reloads preserve it.
-- Experience to reach the next level is `level * 10`. At level 3 that is 30, so one 32-point win levels that character and keeps 2. This is the first-loop curve so the sequence is visible. It is not a final campaign curve.
+- Experience to reach the next level is `level * profile`. The opening profiles are fast 8 (Lyra), medium-fast 10 (Kael), medium-slow 12 (Mira), and slow 14 (Theron). At level 3 a 32-point win levels the fast and medium-fast profiles and leaves the other two short, with different remainders. These steps are the first-loop curves so the meters diverge on screen. They are not a final campaign curve.
 - On a level: max HP +3, attack +1, current MP +4 up to max MP. Max MP does not grow. Defense does not grow. A living character’s current HP rises by 3, capped at the new max. A character at 0 HP stays at 0 HP. A level-up does not revive and does not fill the bar.
 - More than one threshold in a single grant is legal. Apply each level, then keep the remainder.
 - Fallen allies still receive the 32 experience. Reserve members do not exist in this ROM.
@@ -71,9 +78,9 @@ Follow the victory document’s order and HUD table:
 2. Keep `PartyResultPose` for the living party. Do not draw new celebration art.
 3. The top window says `Earned 32 EXP!`
 4. The right-hand gauges, which were ATB, now show each character’s experience toward the next level. They animate from the pre-reward value to the new value. Reuse the existing gauge drawing. A full gauge means the next level, not a ready turn.
-5. At a threshold, flash and wrap the gauge. Pause gauge advancement while the top window shows one timed `{Name} gained a level!` line for each crossing in that frame, in party order. Then continue animating any remaining experience. Repeat for further crossings until every gauge reaches its stored result.
+5. Advance the whole party's XP meters together. When one or more reach a threshold on the same tick, hold those meters gold, show their new levels and raise an icon above each affected sprite. Wrap those meters together, then continue the remaining XP. The EXP banner stays visible until crowns.
 6. The top window then says `Earned 45 crowns!`
-7. After the crowns line has been readable for a timed hold, return automatically. A fresh A press during any victory message skips directly to the same return. Holding A from the final command does not skip. Both paths use the rewards already applied on entry. The field restore is the one already in `LeaveFight` / `BattleRestore`. The peon still steps away and can be fought again.
+7. After the crowns line has been readable for a timed hold, return automatically. All victory messages run to completion even under repeated button presses. Rewards are already applied on entry. The field restore is the one already in `LeaveFight` / `BattleRestore`. The peon still steps away and can be fought again.
 
 No drop line in this slice. The current win does not grant an item, and this work does not add a drop table.
 
@@ -118,7 +125,7 @@ dragonkin/data/rules/advancement.json
 
 **Enemies.** One file for each enemy in the prototype’s combat tables, with name, HP, attack, defense, and speed. Boss phase lines can sit on the file as text. This slice’s test fight does not have to play those phases. The ROM’s peon fight is the Briarwolf file. Its HP, attack, and defense replace the numbers now baked into the battle code.
 
-**Advancement.** `dragonkin/data/rules/advancement.json` holds the shared rule: experience to next level is `level * 10`, a win grants 32 experience and 45 crowns, a level adds 3 max HP and 1 attack and 4 current MP up to max MP, and max MP and defense do not grow. Character files hold the current level and experience. They do not each repeat the formula.
+**Advancement.** `dragonkin/data/rules/advancement.json` holds the shared rule and the named growth profiles. Experience to the next level is the character's profile step times current level. A win grants 32 experience and 45 crowns. A level adds 3 max HP and 1 attack and 4 current MP up to max MP, and max MP and defense do not grow. Character files name a profile and hold the current level and experience. They do not each repeat the formula.
 
 A Python pack step, beside `pack_story_field.py` in [../CMakeLists.txt](../CMakeLists.txt), writes the `.inc` tables the assembler includes, and it fails when an id does not resolve. That script only turns the JSON into bytes. It does not resolve a fight. Delete the handwritten copies of those numbers from `MaxHp`, `MaxMp`, `AtkTab`, `WpnTab`, and `MightTab` once the generated file is what the battle reads. The existing Python packers stay what they are: they pack pictures and maps.
 
@@ -160,18 +167,18 @@ Build and test ROM:
 - The build checks references before assembling either ROM. A packer test supplies an unknown id and expects the pack to fail.
 - Kael can equip Hearthfang. Start Lyra with Starter Weapon and Leather Coat. Refusing Hearthfang preserves both her equipped weapon and her attack. Against Briarwolf (2 defense), with a noncritical hit each time, Lyra’s Fight deals 12 damage with Starter Weapon and 17 after equipping Wayfarer Sword with its level-1 Might.
 - A Potion on a damaged living ally spends one and restores 25, capped at max. A fallen ally, a full ally, and a zero count each refuse without spending. The amounts come from the item files.
-- A win adds 45 crowns and 32 experience to each of the four, including one at 0 HP. Level becomes 4, max HP is 3 higher, attack is 1 higher, current MP is 4 higher up to max. The ally at 0 HP stays at 0 HP.
-- Exercise the level routine with a level-3 ally at 0 XP and a 72 XP grant. Expect level 5 with 2 XP remaining and two growth increments. Keep the standard victory grant at 32.
+- A win adds 45 crowns and 32 experience to each of the four, including one at 0 HP. Fast and medium-fast allies at level 3 reach level 4. Medium-slow and slow allies stay at level 3 with 32 experience. A crossed level adds 3 max HP, 1 attack, and 4 current MP up to max. The ally at 0 HP stays at 0 HP.
+- Exercise the level routine with medium-fast Kael at level 3 and 0 XP and a 72 XP grant. Expect level 5 with 2 XP remaining and two growth increments. The same grant on fast Lyra keeps 16 XP. Keep the standard victory grant at 32.
 - A Fight already in the queue is dropped when that ally’s HP is set to 0 before it resolves. The enemy’s HP does not change. No MP and no item is spent.
 - Calling rest sets every ally, including one at 0 HP, to full HP and full MP. No map is loaded.
 
 ROM:
 
 - Before the first fight, Start shows Item and Status. Exercise both root exits, B and Start. Check the same map, tile, facing, camera and peon position, with field music continuing. Check that first battle entry preserves the field party and inventory.
-- Status shows level 3, the starting HP and MP, attack, armor defense, `0/30` experience, the four weapon and armor names, and 0 crowns.
+- Status shows level 3, the starting HP and MP, attack, armor defense, experience `0/24`, `0/30`, `0/42`, and `0/36` for Lyra, Kael, Theron, and Mira, the four weapon and armor names, and 0 crowns.
 - Using a Potion on a damaged living ally spends one and restores 25, capped at max. A fallen ally, a full ally, and a zero count each refuse without spending.
-- Win the peon fight. Crowns are 45. Each character’s experience is 2 and their level is 4. Max HP is 3 higher, attack is 1 higher, current MP is 4 higher up to max. A character who fell in the fight is still at 0 HP and still leveled.
-- Run the first win twice from identical starting state. Let one sequence finish on its own and verify the EXP line, four level lines in party order, gauge wraps and the crowns line. In the other run, skip with a fresh A press during the level lines. Compare the complete party and crown totals after returning to the field.
+- Win the peon fight. Crowns are 45. Lyra finishes at level 4 with 8 experience and Kael at level 4 with 2. Theron and Mira stay level 3 with 32 experience. A crossed level adds 3 max HP, 1 attack, and 4 current MP up to max. A character who fell in the fight is still at 0 HP.
+- Run the first win twice from identical starting state. Let one sequence finish on its own and verify the EXP line, the meters advancing together, a level indicator only for a character who crosses on that tick, and the crowns line. In the other run, press A repeatedly and verify each message still plays. Compare the complete party and crown totals after returning to the field.
 - A second win without a level-up still shows the experience and the crowns, and no level line.
 - A loss does not add experience or crowns and does not keep the damage from that fight.
 - From the forest, enter the village, face Kael’s house, press A. The screen fades, the rest line shows, and every character, including a fallen one, is at full HP and full MP. The recovery line is visible after the fade. Dismiss it and confirm the player is still on the same tile. Facing a neighboring tile and pressing A leaves HP and MP unchanged and plays no rest sequence.

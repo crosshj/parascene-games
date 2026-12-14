@@ -28,7 +28,7 @@ import pack_story_field as field
 # next line is a different region. Arrival is one step past that door.
 STOPS = [
     ("veyrwood", [(14, 23), (15, 20), (8, 15)]),
-    ("veyrwood-town", [(2, 14)]),
+    ("veyrwood-town", [(2, 12)]),
     ("well-chamber", [(8, 8), (8, 13)]),
     ("vault", [(8, 12), (8, 2)]),
     ("well-chamber", [(8, 2)]),

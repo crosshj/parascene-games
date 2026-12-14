@@ -1,0 +1,10 @@
+{
+  "id": "ether",
+  "name": "Ether",
+  "resource": "mp",
+  "field_amount": 12,
+  "battle_amount": 12,
+  "can_revive": false,
+  "buy_price": 55,
+  "starting_count": 2
+}

@@ -1,0 +1,18 @@
+{
+  "id": "rhydan",
+  "name": "Rhydan",
+  "race": "Dragonkin",
+  "role": "Heavy warrior",
+  "growth": "medium-slow",
+  "description": "An exiled dragonkin who distrusts the stories told about his people.",
+  "level": 2,
+  "experience": 0,
+  "hp": 58,
+  "max_hp": 58,
+  "mp": 12,
+  "max_mp": 12,
+  "attack": 15,
+  "defense": 11,
+  "weapon": "starter-weapon",
+  "armor": "travel-clothes"
+}

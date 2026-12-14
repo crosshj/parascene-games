@@ -153,7 +153,7 @@ SendBattleOam:
 	sta $4300
 	lda #(btl_oam & $ffff)
 	sta $4302
-	lda #96
+	lda #BATTLE_OAM_BYTES
 	sta $4305
 	sep #$20
 	.accu 8
@@ -177,7 +177,7 @@ BattleOam:
 	sta.l btl_ready
 	rep #$20
 	.accu 16
-	ldx #92
+	ldx #BATTLE_OAM_BYTES-4
 HideBattleSlots:
 	lda #$f000
 	sta.l btl_oam,x
@@ -524,6 +524,13 @@ MarkTile:
 	.db $ff, $ff, $7e, $7e, $3c, $3c, $18, $18
 	.db $00, $00, $00, $00, $00, $00, $00, $00
 
+; Upward gold arrow with a dark outline, using party palette indices 3 and 2.
+LevelArrowTile:
+	.db $00,$18,$18,$3c,$3c,$7e,$7e,$ff
+	.db $18,$ff,$18,$3c,$18,$3c,$00,$3c
+	.db $00,$00,$00,$00,$00,$00,$00,$00
+	.db $00,$00,$00,$00,$00,$00,$00,$00
+
 ; OBJ palette 4. Color 0 stays clear. Every other index is white, so whichever
 ; sprite points here turns into a solid flash without changing its tile.
 FlashPal:
@@ -545,6 +552,14 @@ BattleMark:
 	lda.l btl_mode
 	cmp #MODE_RESULT
 	bne MarkIdle
+	lda.l btl_outcome
+	cmp #OUT_WIN
+	bne MarkResultHide
+	lda.l victory_step
+	cmp #2
+	bne MarkResultHide
+	jmp DrawLevelOverlay
+MarkResultHide:
 	jmp MarkHide
 MarkIdle:
 	cmp #MODE_IDLE
@@ -637,6 +652,42 @@ MarkStoreY:
 	lda #$39
 	sta.l btl_oam+83
 MarkHide:
+	plp
+	rts
+
+; Slots 20-23 each belong to one party member during victory.
+DrawLevelOverlay:
+	ldx #0
+LevelIconEach:
+	lda.l VictoryBits,x
+	and.l victory_pending
+	beq LevelIconNext
+	phx
+	txa
+	asl a
+	asl a
+	tax
+	lda.l BattleActors+4,x
+	clc
+	adc #4
+	sta.l btl_oam+80,x
+	lda.l victory_tick
+	lsr a
+	lsr a
+	clc
+	adc.l BattleActors+5,x
+	sec
+	sbc #17
+	sta.l btl_oam+81,x
+	lda #$fd
+	sta.l btl_oam+82,x
+	lda #$3b
+	sta.l btl_oam+83,x
+	plx
+LevelIconNext:
+	inx
+	cpx #4
+	bne LevelIconEach
 	plp
 	rts
 

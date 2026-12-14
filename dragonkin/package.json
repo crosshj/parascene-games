@@ -3,7 +3,8 @@
   "private": true,
   "scripts": {
     "test": "node --test --test-concurrency=1 tests/battle/*.test.mjs",
-    "test:unit": "node --test tests/battle/battle-core.test.mjs",
-    "test:encounter": "node --test tests/battle/encounter.test.mjs"
+    "test:unit": "node --test --test-concurrency=1 tests/battle/battle-core.test.mjs tests/battle/data.test.mjs",
+    "test:encounter": "node --test tests/battle/encounter.test.mjs",
+    "test:game": "node --test --test-concurrency=1 tests/battle/encounter.test.mjs tests/battle/field-menu.test.mjs tests/battle/victory.test.mjs"
   }
 }

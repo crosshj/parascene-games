@@ -1,0 +1,11 @@
+{
+  "id": "aethernal-memory-warden",
+  "name": "Aethernal Memory Warden",
+  "hp": 426,
+  "attack": 29,
+  "defense": 13,
+  "speed": null,
+  "speed_source": null,
+  "encounter": "Vault center, quest `ready`",
+  "notes": "Quest reward. At half HP, attack +9 and defense −4, minimum 4."
+}

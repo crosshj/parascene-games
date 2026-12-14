@@ -1,0 +1,11 @@
+{
+  "id": "briarbound-stalker",
+  "name": "Briarbound Stalker",
+  "hp": 92,
+  "attack": 13,
+  "defense": 5,
+  "speed": null,
+  "speed_source": null,
+  "encounter": "Briarwild encounter",
+  "notes": "2 Ancient Root"
+}

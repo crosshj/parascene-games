@@ -1,0 +1,7 @@
+{
+  "id": "gale",
+  "name": "Gale Gem",
+  "kind": "Elemental",
+  "base_price": 40,
+  "description": "Wind magic and speed."
+}

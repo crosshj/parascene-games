@@ -33,7 +33,9 @@ export function captureRom(rom, commands, output = 'report.json') {
     writeFileSync(script, commands.join('\n') + '\n');
     execFileSync(process.env.PYTHON || 'python3', [join(game, 'tools/capture.py'),
       rom, '--out', dir, '--script', script, '--symbols', 'none']);
-    return readFileSync(join(dir, output));
+    return Array.isArray(output)
+      ? Object.fromEntries(output.map(name => [name, readFileSync(join(dir, name))]))
+      : readFileSync(join(dir, output));
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

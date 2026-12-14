@@ -1,0 +1,18 @@
+{
+  "id": "mira",
+  "name": "Mira",
+  "race": "Thalassi",
+  "role": "Healer",
+  "growth": "medium-slow",
+  "description": "A gentle healer who hears memories in flowing water.",
+  "level": 3,
+  "experience": 0,
+  "hp": 38,
+  "max_hp": 38,
+  "mp": 30,
+  "max_mp": 30,
+  "attack": 8,
+  "defense": 7,
+  "weapon": "tideglass-rod",
+  "armor": "seafarer-robe"
+}

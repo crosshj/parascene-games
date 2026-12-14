@@ -1,0 +1,25 @@
+{
+  "id": "travel-clothes",
+  "name": "Travel Clothes",
+  "kind": "armor",
+  "defense": 1,
+  "socket_count": 1,
+  "sockets": [
+    null
+  ],
+  "craft_cost": null,
+  "usable_by": [
+    "kael",
+    "lyra",
+    "theron",
+    "mira",
+    "bram",
+    "oren",
+    "seris",
+    "rhydan",
+    "pella",
+    "nyx",
+    "tavi",
+    "vesper"
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "id": "bram",
+  "name": "Bram",
+  "race": "Dwarrow",
+  "role": "Engineer",
+  "growth": "medium-fast",
+  "description": "A practical inventor whose business instincts are rarely practical.",
+  "level": 2,
+  "experience": 0,
+  "hp": 52,
+  "max_hp": 52,
+  "mp": 10,
+  "max_mp": 10,
+  "attack": 12,
+  "defense": 12,
+  "weapon": "starter-weapon",
+  "armor": "travel-clothes"
+}

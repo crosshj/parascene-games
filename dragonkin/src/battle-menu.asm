@@ -46,15 +46,13 @@
 
 .include "battle-core.asm"
 
-DefCut:
-	.db 3, 1, 1, 1
 SkillMp:
 	.db 0, 0, 4, 5
 SkillKind:
 	.db 0, 0, 1, 2
 ; Higher speed fills the gauge sooner. The enemy is last and is not shown.
 SpdTab:
-	.db 30, 34, 26, 28, 22
+	.db 30, 34, 26, 28, BRIARWOLF_SPEED
 GemWho:
 	.db 0, 2, 3
 CmdWords:
@@ -157,7 +155,7 @@ BootClr:
 	inx
 	cpx #21
 	bne BootClr
-	lda #58
+	lda #BRIARWOLF_HP
 	sta.l btl_enemy
 	lda #1
 	sta.l btl_canrun
@@ -189,64 +187,23 @@ BootMeet:
 	plp
 	rtl
 
+BattleNewGame:
+	php
+	sep #$30
+	.accu 8
+	.index 8
+	jsr CoreInit
+	lda #1
+	sta.l btl_init
+	plp
+	rtl
+
 InitParty:
-	.accu 8
-	.index 8
-	ldx #$00
-InitHp:
-	rep #$20
-	.accu 16
-	lda.l MaxHp,x
-	sta.l btl_hp,x
-	sep #$20
-	.accu 8
-	inx
-	inx
-	cpx #$08
-	bne InitHp
-	ldx #$00
-InitMp:
-	lda.l MaxMp,x
-	sta.l btl_mp,x
-	inx
-	cpx #$04
-	bne InitMp
-	lda #5
-	sta.l btl_pot
-	lda #3
-	sta.l btl_herb
-	lda #2
-	sta.l btl_ether
-	lda #$00
-	sta.l btl_gold
-	sta.l btl_gold+1
-	sta.l btl_xp
-	sta.l btl_xp+1
-	rts
-
+	jmp CoreInit
 SnapParty:
-	.accu 8
-	.index 8
-	ldx #$00
-SnapLoop:
-	lda.l btl_hp,x
-	sta.l btl_snap,x
-	inx
-	cpx #15
-	bne SnapLoop
-	rts
-
+	jmp CoreBeginBattle
 RestoreSnap:
-	.accu 8
-	.index 8
-	ldx #$00
-RestoreLoop:
-	lda.l btl_snap,x
-	sta.l btl_hp,x
-	inx
-	cpx #15
-	bne RestoreLoop
-	rts
+	jmp CoreRollback
 
 ; Pace 0 is Active: gauges advance during commands and swings. Pace 1 is Wait:
 ; gauges hold while a command menu is open. The two policies share AtbTick.
@@ -535,29 +492,16 @@ FinOut:
 Dequeue:
 	.accu 8
 	.index 8
-	lda.l btl_qtail
-	tax
-	lda.l btl_qwho,x
-	sta.l btl_busy
-	lda.l btl_qact,x
-	sta.l btl_action
+	jsr CoreDequeue
+	bcs DequeueReady
+	rts
+DequeueReady:
+	lda.l btl_action
 	sta.l btl_pend
-	lda.l btl_qarg,x
-	sta.l btl_arg
-	lda.l btl_qtgt,x
-	sta.l btl_victim
-	txa
-	inc a
-	and #$07
-	sta.l btl_qtail
-	lda.l btl_busy
-	tax
-	lda #3
-	sta.l btl_phase,x
 	lda #40
 	sta.l btl_hold
 	lda.l btl_busy
-	cmp #$04
+	cmp #4
 	bne DeqParty
 	rts
 DeqParty:
@@ -828,6 +772,9 @@ ExecWyrmLive:
 	rts
 
 ExecMarkWin:
+	; Store rewards at the finishing impact, before dissolve or presentation.
+	jsr CoreWin
+	.accu 8
 	lda #NEXT_WIN
 	sta.l btl_next
 	rts
@@ -1249,10 +1196,24 @@ DrawGauge:
 	tax
 	rep #$20
 	.accu 16
+	sep #$20
+	.accu 8
+	lda.l btl_mode
+	cmp #MODE_RESULT
+	bne GaugeUseAtb
+	lda.l btl_outcome
+	cmp #OUT_WIN
+	bne GaugeUseAtb
+	jsr VictoryGauge
+	bra GaugeValueReady
+GaugeUseAtb:
+	rep #$20
+	.accu 16
 	lda.l btl_atb,x
 	sta $0098
 	sep #$20
 	.accu 8
+GaugeValueReady:
 	lda $0098
 	and $0099
 	cmp #$ff
@@ -1332,6 +1293,11 @@ GaugePut:
 	clc
 	adc #12
 	tay
+	lda.l btl_mode
+	cmp #MODE_RESULT
+	bne GaugePutTile
+	iny
+GaugePutTile:
 	pla
 	sta [line_c],y
 	rts
@@ -1453,41 +1419,19 @@ InOut:
 	plp
 	rtl
 
-; Carry set keeps the result up. A win waits out the fanfare. Anything else
-; uses the short hold. Carry clear leaves the fight.
+; Carry set keeps the result up. Victory presents stored rewards; losses and
+; escapes use the short hold. Carry clear leaves the fight.
 ResultWait:
 	.accu 8
-	; Ignore early input. Only a new A/B press can shorten a victory.
 	lda.l btl_outcome
 	cmp #OUT_WIN
 	bne ResultInput
-	lda.l btl_fan
-	cmp #FANFARE_TICKS-VICTORY_MIN_TICKS+1
-	bcs FanTick
+	jmp VictoryWait
 ResultInput:
 	jsr PressedA
 	bcs ResultEnd
 	jsr PressedB
 	bcs ResultEnd
-	lda.l btl_outcome
-	cmp #OUT_WIN
-	bne ResultHold
-FanTick:
-	rep #$20
-	.accu 16
-	lda.l btl_fan
-	beq FanDone
-	dec a
-	sta.l btl_fan
-	sep #$20
-	.accu 8
-	sec
-	rts
-FanDone:
-	sep #$20
-	.accu 8
-	clc
-	rts
 ResultHold:
 	lda.l btl_hold
 	beq ResultEnd
@@ -2184,7 +2128,7 @@ AllyEther:
 	lda.l btl_row
 	tax
 	lda.l btl_mp,x
-	cmp.l MaxMp,x
+	cmp.l btl_maxmp,x
 	bcc EtherRoom
 	NoteMsg MsgFull
 	jmp Compose
@@ -2261,6 +2205,8 @@ FinishMsg:
 	.accu 8
 	rts
 FinishWin:
+	jsr VictoryStart
+	.accu 8
 	; The target has dissolved. Clear its number before the fanfare.
 	lda #0
 	sta.l btl_dtime
@@ -2270,8 +2216,7 @@ FinishWin:
 	sta.l btl_mode
 	rep #$20
 	.accu 16
-	; The fanfare is five seconds. The result screen runs about every other
-	; refresh, so 160 of these waits is that long.
+	; Keep the existing celebration beat; messages have their own timers.
 	lda #FANFARE_TICKS
 	sta.l btl_fan
 	sep #$20
@@ -2371,11 +2316,10 @@ EnemyHit:
 ApplyHit:
 	.accu 8
 	.index 8
-	lda.l btl_actor
-	tax
-	lda #8
+	jsr CoreStatus
+	lda #BRIARWOLF_ATTACK
 	sec
-	sbc.l DefCut,x
+	sbc.l core_defense
 	bcs HitDef
 	lda #$00
 HitDef:
@@ -2549,7 +2493,7 @@ HpFull:
 	rep #$20
 	.accu 16
 	lda.l btl_hp,x
-	cmp.l MaxHp,x
+	cmp.l btl_maxhp,x
 	sep #$20
 	.accu 8
 	php
@@ -2761,7 +2705,6 @@ LeaveFight:
 	lda.l btl_outcome
 	cmp #OUT_WIN
 	bne LeaveLoss
-	jsr CoreWin
 	bra LeaveGo
 LeaveLoss:
 	jsr RestoreSnap
@@ -2969,6 +2912,39 @@ PartyName:
 	plx
 	jsr TintName
 	.accu 8
+	lda.l btl_mode
+	cmp #MODE_RESULT
+	bne PartyShowHp
+	lda.l btl_outcome
+	cmp #OUT_WIN
+	bne PartyShowHp
+	; Leave one tile after a six-letter name.
+	ldy #8
+	lda #'L'
+	sta [line_c],y
+	iny
+	lda #'v'
+	sta [line_c],y
+	lda #10
+	sta $96
+	lda.l victory_step
+	cmp #2
+	bne PartyShowLevel
+	lda.l VictoryBits,x
+	and.l victory_pending
+	beq PartyShowLevel
+	ldy #0
+	lda #'>'
+	sta [line_c],y
+	lda.l victory_level,x
+	inc a
+	bra PartyPrintLevel
+PartyShowLevel:
+	lda.l victory_level,x
+PartyPrintLevel:
+	jsr Print3
+	bra PartyDrawGauge
+PartyShowHp:
 	phx
 	txa
 	asl a
@@ -2979,6 +2955,7 @@ PartyName:
 	jsr Print3
 	.accu 8
 	plx
+PartyDrawGauge:
 	jsr DrawGauge
 	.accu 8
 	inx
@@ -3304,40 +3281,7 @@ BannerRun:
 	.accu 8
 	jmp BannerPack
 BannerWin:
-	lda #$00
-	sta $0096
-	lda #45
-	jsr Print3
-	.accu 8
-	rep #$20
-	.accu 16
-	lda #MsgCrowns
-	sta src_c
-	sep #$20
-	.accu 8
-	lda #:MsgCrowns
-	sta src_c+2
-	lda #3
-	sta $0096
-	jsr BannerPut
-	.accu 8
-	lda #12
-	sta $0096
-	lda #32
-	jsr Print3
-	.accu 8
-	rep #$20
-	.accu 16
-	lda #MsgXp
-	sta src_c
-	sep #$20
-	.accu 8
-	lda #:MsgXp
-	sta src_c+2
-	lda #15
-	sta $0096
-	jsr BannerPut
-	.accu 8
+	jsr VictoryBanner
 BannerPack:
 	php
 	sep #$30

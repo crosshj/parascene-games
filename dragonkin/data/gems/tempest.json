@@ -1,0 +1,11 @@
+{
+  "id": "tempest",
+  "name": "Tempest Gem",
+  "kind": "Fusion",
+  "base_price": 110,
+  "description": "A combined elemental technique.",
+  "ingredients": [
+    "gale",
+    "storm"
+  ]
+}

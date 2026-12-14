@@ -121,13 +121,24 @@ FRAME = {
         "FFFFFFFF",
         "FFFFFFFF",
     ),
+    # Two-pixel party HP strip. Margins stay window fill; W is the tone color.
+    "hpbar": (
+        "FFFFFFFF",
+        "FFFFFFFF",
+        "FFFFFFFF",
+        "WWWWWWWW",
+        "WWWWWWWW",
+        "FFFFFFFF",
+        "FFFFFFFF",
+        "FFFFFFFF",
+    ),
 }
 
 INK = {" ": CLEAR, "D": DARK, "W": WHITE, "G": GRAY, "M": MID}
 FRAME_ORDER = ("fill", "tl", "tr", "bl", "br", "t", "b", "l", "r")
 # Capitals, small letters, and digits. A descender's hook shares the shadow
 # row, so g, j, p, q, and y still read inside the cell.
-CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.,-!?'"
+CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.,-!?'/"
 # 4x4 Bayer. A fade step clears every opaque pixel whose value is below the
 # threshold, so the holes stay put and the field reads through them.
 BAYER = (
@@ -460,6 +471,9 @@ def bake_window(first_tile):
     solid = list(tiles)
     for threshold in FADE_STEPS:
         tiles.extend(dither_tile(tile, threshold) for tile in solid)
+    # Thin HP bar sits after the fade copies so yellow/gauge VRAM slots stay put.
+    hpbar_id = first_tile + len(tiles)
+    tiles.append(paint_frame(FRAME["hpbar"]))
     last = first_tile + len(tiles) - 1
     if last > 511:
         raise ValueError(f"menu tile {last} does not fit in a sprite name")
@@ -477,6 +491,7 @@ def bake_window(first_tile):
         f".define MENU_B {names['b']}",
         f".define MENU_L {names['l']}",
         f".define MENU_R {names['r']}",
+        f".define MENU_HPBAR {hpbar_id}",
         f".define MENU_SET {len(solid)}",
     ]
     rows = []

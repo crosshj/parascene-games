@@ -1,0 +1,11 @@
+{
+  "id": "inferno",
+  "name": "Inferno Gem",
+  "kind": "Fusion",
+  "base_price": 110,
+  "description": "A combined elemental technique.",
+  "ingredients": [
+    "ember",
+    "gale"
+  ]
+}

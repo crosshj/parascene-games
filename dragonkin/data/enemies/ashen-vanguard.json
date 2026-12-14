@@ -1,0 +1,11 @@
+{
+  "id": "ashen-vanguard",
+  "name": "Ashen Vanguard",
+  "hp": 214,
+  "attack": 19,
+  "defense": 8,
+  "speed": null,
+  "speed_source": null,
+  "encounter": "Raid stage 1",
+  "notes": "+60 crowns. Stage 2."
+}

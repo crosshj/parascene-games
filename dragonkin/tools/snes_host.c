@@ -66,6 +66,13 @@ struct Expect {
 	uint32_t got;
 };
 
+/* Explicit preconditions for game-ROM integration tests. Never resolves a rule. */
+struct Seed {
+	struct When when;
+	uint32_t addr, value;
+	int bytes, applied;
+};
+
 struct Sample {
 	int frame;
 	struct SnesDebug cpu;
@@ -123,6 +130,8 @@ static struct Expect expects[MAX_EXPECT];
 static int nholds, nshots, nwatches, ndumps, nlogs, nexpects;
 static struct Sample samples[MAX_SAMPLES];
 static int nsamples;
+static struct Seed seeds[64];
+static int nseeds;
 static uint32_t *frame_insns;
 static struct Sym symbols[MAX_SYMBOLS];
 static int nsymbols;
@@ -445,6 +454,12 @@ static void parse_script(const char *path) {
 			if (!parse_when(tok[1], &shots[nshots].when)) die(err);
 			snprintf(shots[nshots].name, sizeof shots[nshots].name, "%s", tok[2]);
 			nshots++;
+		} else if (strcmp(tok[0], "seed") == 0 && n == 5) {
+			if (nseeds >= 64) die("too many fixture seeds");
+			struct Seed *seed = &seeds[nseeds++];
+			if (!parse_when(tok[1], &seed->when) || !parse_u32(tok[2], 16, &seed->addr) ||
+				!parse_type(tok[3], &seed->bytes) || !parse_u32(tok[4], 10, &seed->value) ||
+				seed->value > (seed->bytes == 1 ? 255u : 65535u)) die(err);
 		} else if (strcmp(tok[0], "watch") == 0 && n == 5) {
 			if (nwatches >= MAX_WATCH) die("too many watches");
 			struct Watch *w = &watches[nwatches];
@@ -1002,7 +1017,19 @@ int main(int argc, char **argv) {
 	for (int frame = 1; frame <= frames_max; frame++) {
 		set_frame((uint32_t)frame);
 		batch_this_frame = 0;
-		held_buttons = nactions ? movie_buttons() : buttons_at(frame);
+		for (int i = 0; i < nseeds; i++) {
+			struct Seed *seed = &seeds[i];
+			if (when_frame(seed->when) != frame) continue;
+			struct SnesMem mem;
+			debug_mem_p(&mem);
+			size_t off;
+			if (!wram_off(seed->addr, &off) || off + (size_t)seed->bytes > mem.wram_size)
+				die("fixture seed is outside WRAM");
+			mem.wram[off] = seed->value & 255;
+			if (seed->bytes == 2) mem.wram[off + 1] = seed->value >> 8;
+			seed->applied = 1;
+		}
+		held_buttons = (nactions ? movie_buttons() : 0) | buttons_at(frame);
 		retro_run_p();
 		if (movie_rgb && presented) {
 			fwrite(frame_rgb, 1, (size_t)frame_w * (size_t)frame_h * 3, movie_rgb);
@@ -1096,6 +1123,7 @@ int main(int argc, char **argv) {
 		fprintf(stderr, "snes_host: CPU halted at frame %d\n", halted);
 		code = 3;
 	}
+	for (int i = 0; i < nseeds; i++) if (!seeds[i].applied) code = code ? code : 1;
 	for (int i = 0; i < nshots; i++) if (!shots[i].taken) code = code ? code : 1;
 	for (int i = 0; i < ndumps; i++) if (!dumps[i].taken) code = code ? code : 1;
 	for (int i = 0; i < nexpects; i++) {

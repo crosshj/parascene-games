@@ -1,0 +1,11 @@
+{
+  "id": "sanctuary-sentinel",
+  "name": "Sanctuary Sentinel",
+  "hp": 286,
+  "attack": 23,
+  "defense": 10,
+  "speed": null,
+  "speed_source": null,
+  "encounter": "Old Well, mother’s quest `ready`",
+  "notes": "Quest reward. At half HP, attack +6 and defense −3, minimum 4."
+}

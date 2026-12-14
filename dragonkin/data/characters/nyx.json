@@ -1,0 +1,18 @@
+{
+  "id": "nyx",
+  "name": "Nyx",
+  "race": "Auralith",
+  "role": "Shadow specialist",
+  "growth": "fast",
+  "description": "A trained shadow operative learning to choose her own purpose.",
+  "level": 2,
+  "experience": 0,
+  "hp": 32,
+  "max_hp": 32,
+  "mp": 32,
+  "max_mp": 32,
+  "attack": 8,
+  "defense": 8,
+  "weapon": "starter-weapon",
+  "armor": "travel-clothes"
+}

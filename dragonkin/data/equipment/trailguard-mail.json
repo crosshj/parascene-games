@@ -1,0 +1,29 @@
+{
+  "id": "trailguard-mail",
+  "name": "Trailguard Mail",
+  "kind": "armor",
+  "defense": 6,
+  "socket_count": 2,
+  "sockets": [
+    null,
+    null
+  ],
+  "craft_cost": {
+    "iron-ore": 2,
+    "beast-hide": 2
+  },
+  "usable_by": [
+    "kael",
+    "lyra",
+    "theron",
+    "mira",
+    "bram",
+    "oren",
+    "seris",
+    "rhydan",
+    "pella",
+    "nyx",
+    "tavi",
+    "vesper"
+  ]
+}

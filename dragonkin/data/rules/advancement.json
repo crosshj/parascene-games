@@ -1,0 +1,17 @@
+{
+  "id": "advancement",
+  "profiles": {
+    "fast": 8,
+    "medium-fast": 10,
+    "medium-slow": 12,
+    "slow": 14
+  },
+  "victory_experience": 32,
+  "victory_crowns": 45,
+  "level_max_hp": 3,
+  "level_attack": 1,
+  "level_current_mp": 4,
+  "level_max_mp": 0,
+  "level_defense": 0,
+  "starting_crowns": 0
+}

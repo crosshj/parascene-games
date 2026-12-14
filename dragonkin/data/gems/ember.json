@@ -1,0 +1,7 @@
+{
+  "id": "ember",
+  "name": "Ember Gem",
+  "kind": "Elemental",
+  "base_price": 40,
+  "description": "Fire magic; grows toward Flame Burst."
+}

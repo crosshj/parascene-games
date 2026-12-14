@@ -1,0 +1,10 @@
+{
+  "id": "potion",
+  "name": "Potion",
+  "resource": "hp",
+  "field_amount": 25,
+  "battle_amount": 25,
+  "can_revive": false,
+  "buy_price": 35,
+  "starting_count": 5
+}

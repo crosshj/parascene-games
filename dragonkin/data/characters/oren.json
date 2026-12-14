@@ -1,0 +1,18 @@
+{
+  "id": "oren",
+  "name": "Oren",
+  "race": "Human",
+  "role": "Spellblade",
+  "growth": "medium-slow",
+  "description": "A spellblade whose family legacy was built on a political lie.",
+  "level": 2,
+  "experience": 0,
+  "hp": 50,
+  "max_hp": 50,
+  "mp": 16,
+  "max_mp": 16,
+  "attack": 10,
+  "defense": 13,
+  "weapon": "starter-weapon",
+  "armor": "travel-clothes"
+}

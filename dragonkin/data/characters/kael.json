@@ -1,0 +1,18 @@
+{
+  "id": "kael",
+  "name": "Kael",
+  "race": "Dragonkin",
+  "role": "Ancestral fighter",
+  "growth": "medium-fast",
+  "description": "A young survivor carrying a power he does not understand.",
+  "level": 3,
+  "experience": 0,
+  "hp": 48,
+  "max_hp": 48,
+  "mp": 18,
+  "max_mp": 18,
+  "attack": 12,
+  "defense": 8,
+  "weapon": "hearthfang",
+  "armor": "village-scale-vest"
+}

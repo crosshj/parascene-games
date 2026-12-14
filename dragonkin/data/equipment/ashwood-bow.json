@@ -1,0 +1,17 @@
+{
+  "id": "ashwood-bow",
+  "name": "Ashwood Bow",
+  "kind": "weapon",
+  "attack": 3,
+  "socket_count": 1,
+  "sockets": [
+    {
+      "gem": "tide",
+      "level": 1
+    }
+  ],
+  "craft_cost": null,
+  "usable_by": [
+    "theron"
+  ]
+}

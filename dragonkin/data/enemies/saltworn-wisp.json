@@ -1,0 +1,11 @@
+{
+  "id": "saltworn-wisp",
+  "name": "Saltworn Wisp",
+  "hp": 158,
+  "attack": 20,
+  "defense": 8,
+  "speed": null,
+  "speed_source": null,
+  "encounter": "Ashen Coast encounter",
+  "notes": "2 Pearl Shards"
+}

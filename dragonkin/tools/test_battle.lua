@@ -1,6 +1,5 @@
 -- Mesen --testRunner dragonkin/tools/test_battle.lua dragonkin/build/dragonkin.sfc
 -- Deterministic single-wolf encounter. No Lua file access required.
-local skipVictory = false -- set true to test a fresh press after the minimum
 local n, hits, duration = 0, 0, 0
 local function obj(i) return emu.read(i, emu.memType.snesSpriteRam) end
 local function ram(i) return emu.read(i, emu.memType.snesDebug) end
@@ -47,7 +46,7 @@ emu.addEventCallback(function()
     elseif n==948 then emu.write16(0x7f0206,0,emu.memType.snesDebug)
     elseif n>=950 and n<960 then emu.setInput({b=true},0)
     elseif n>=970 and n<1060 then emu.setInput({a=true},0)
-    elseif skipVictory and n>=1070 and n<1080 then emu.setInput({b=true},0)
+    elseif n>=1070 and n<1080 then emu.setInput({b=true},0)
     elseif n==960 or n==1060 or n==1080 then emu.setInput({},0)
     elseif n == 540 then
         emu.write16(0x7e0011, 260, emu.memType.snesDebug)
@@ -98,11 +97,7 @@ emu.addEventCallback(function()
         if song==1 and victoryStart then
             check(changes>=9, "swords stopped moving")
             for _,id in ipairs({0,1,2,3,4,5,6,7,8}) do check(effects[id], "missing effect "..id) end
-            if skipVictory then
-                check(n>=1070 and n<1100, "late press failed")
-            else
-                check(n-victoryStart>=300, "fanfare cut short")
-            end
+            check(n-victoryStart>=300, "fanfare cut short")
             check(songs[5] and songs[4], "missing battle music")
             emu.stop(0)
             return

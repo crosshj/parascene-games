@@ -1,0 +1,18 @@
+{
+  "id": "lyra",
+  "name": "Lyra",
+  "race": "Human",
+  "role": "Swordswoman",
+  "growth": "fast",
+  "description": "A sharp-tongued traveler who claims she only helps for the coin.",
+  "level": 3,
+  "experience": 0,
+  "hp": 43,
+  "max_hp": 43,
+  "mp": 12,
+  "max_mp": 12,
+  "attack": 13,
+  "defense": 7,
+  "weapon": "wayfarer-sword",
+  "armor": "leather-coat"
+}

@@ -186,6 +186,11 @@ for _tile_id in DUNGEON_WALL.values():
 # The village interior uses the plain castle wall and the clean dirt, not the
 # dotted pathway centers. Edge order is north, east, south, west. Plaza corners
 # are top-right, bottom-right, bottom-left, top-left, with 2 for dirt.
+# Road centers are the warm gold. The sheet's path rim is a greener olive, and
+# the sand path is a lighter yellow. Town roads use the warm gold for all three.
+# docs/veyrwood-town-plan.png and docs/veyrwood-town-puny.png use this same map.
+TOWN_ROAD = (196, 178, 83)
+TOWN_ROAD_FROM = {(157, 167, 71), (201, 178, 102), (198, 173, 90)}
 TOWN_PATH = {
     (0, 0, 1, 0): 3,
     (0, 1, 1, 0): 4,
@@ -1137,115 +1142,15 @@ def build_veyrwood():
 
 
 def build_veyrwood_town():
-    """The walled village. Roads are two tiles wide and meet on the map's center seam.
+    """The editor village. Picture, palette, and collision come from pack_veyrwood_town.
 
-    A field nametable is 64 characters across, so a map stops at 32 metatiles.
-    The drawn plan is 36 wide. The east and west roads each lose two tiles, and
-    the square stays on that seam.
+    A field nametable is 64 characters across, so the town stays 32 metatiles wide.
     """
-    path_n, path_e = 10, 8
-    path_s, path_w = path_n + 1, path_e + 3
-    width, height = 32, 30
-    grid = blank(width, height, "G")
+    import pack_veyrwood_town
 
-    def border(x, y):
-        north, south = y == 0, y == height - 1
-        west, east = x == 0, x == width - 1
-        if north and west:
-            return "keepnw"
-        if north and east:
-            return "keepne"
-        if south and west:
-            return "keepsw"
-        if south and east:
-            return "keepse"
-        if north:
-            return "keepn"
-        if south:
-            return "keeps"
-        if west:
-            return "keepw"
-        if east:
-            return "keepe"
-        return "G"
-
-    for y in range(height):
-        for x in range(width):
-            grid[y][x] = border(x, y)
-
-    path_w0 = 2
-    square_x0 = path_w0 + path_w
-    cols = (square_x0 + 2, square_x0 + 3)
-    path_e0 = square_x0 + 6
-    yard_x0 = path_e0 + path_e
-    path_n0 = 2
-    square_y0 = path_n0 + path_n
-    rows = (square_y0 + 2, square_y0 + 3)
-    path_s0 = square_y0 + 6
-    for x in cols:
-        grid[height - 1][x] = "P"
-    grid[1][cols[0]] = "kael"
-    grid[rows[0]][1] = "basin"
-    grid[rows[1]][1] = "cottage"
-    for y in range(path_n0, path_n0 + path_n):
-        for x in cols:
-            grid[y][x] = "P"
-    for y in range(path_s0, path_s0 + path_s):
-        for x in cols:
-            grid[y][x] = "P"
-    for x in range(path_w0, path_w0 + path_w):
-        for y in rows:
-            grid[y][x] = "P"
-    for x in range(path_e0, yard_x0):
-        for y in rows:
-            grid[y][x] = "P"
-    for y in range(square_y0, square_y0 + 6):
-        for x in range(square_x0, square_x0 + 6):
-            grid[y][x] = "Z"
-    for y in range(rows[0] - 1, rows[1] + 2):
-        for x in range(yard_x0, yard_x0 + 4):
-            grid[y][x] = "Z"
-
-    def is_dirt(x, y):
-        if not (0 <= x < width and 0 <= y < height):
-            return False
-        kind = grid[y][x]
-        if kind in ("P", "Z") or kind.startswith("path") or kind.startswith("plaza"):
-            return True
-        return x == width - 1 and rows[0] - 1 <= y <= rows[1] + 1
-
-    for y in range(height):
-        for x in range(width):
-            if grid[y][x] == "P":
-                edges = tuple(
-                    int(is_dirt(x + dx, y + dy))
-                    for dy, dx in ((-1, 0), (0, 1), (1, 0), (0, -1))
-                )
-                grid[y][x] = "path" + "".join(str(bit) for bit in edges)
-            elif grid[y][x] == "Z":
-                def block(cells, x=x, y=y):
-                    return all(is_dirt(cx, cy) for cx, cy in cells)
-                corners = (
-                    block(((x, y - 1), (x + 1, y - 1), (x, y), (x + 1, y))),
-                    block(((x, y), (x + 1, y), (x, y + 1), (x + 1, y + 1))),
-                    block(((x - 1, y), (x, y), (x - 1, y + 1), (x, y + 1))),
-                    block(((x - 1, y - 1), (x, y - 1), (x - 1, y), (x, y))),
-                )
-                grid[y][x] = "plaza" + "".join("2" if bit else "1" for bit in corners)
-    # The old well's stair is the path tile against the basin. The basin stays
-    # the well. Stepping on this tile goes down, and the chamber comes back here.
-    grid[rows[0]][path_w0] = "C"
-    return {
-        "name": "veyrwood-town",
-        "region": "woods",
-        "grid": grid,
-        "spawn": (cols[0], path_n0),
-        # The walker is 16 pixels wide. +8 from the west lane sits him on the
-        # seam of the two path tiles, one tile south of the house.
-        "spawn_at": (cols[0] * TILE + 8, path_n0 * TILE + 1),
-        "warps": [],
-        "signs": [],
-    }
+    town = pack_veyrwood_town.story_map()
+    town.pop("stamps", None)
+    return town
 
 
 def build_watchtower():
@@ -1571,21 +1476,24 @@ def build_maps():
     inside = gate_y - 1
     maps[0]["warps"].append((7, 15, town_index, 15, inside, 3))
     maps[0]["warps"].append((8, 15, town_index, 16, inside, 3))
-    # (2, 14) is the path tile east of the well. The chamber's north stair returns there.
+    # (2, 12) is the grass east of the well. The chamber's north stair returns there.
     town["warps"] = [
         (15, gate_y, 0, 7, 15, 4),
         (16, gate_y, 0, 8, 15, 4),
-        (2, 14, well_index, 8, 2, 1),
+        (2, 12, well_index, 8, 2, 1),
     ]
-    maps[well_index]["warps"][0] = (8, 2, town_index, 2, 14, 1)
+    maps[well_index]["warps"][0] = (8, 2, town_index, 2, 12, 1)
 
     for item in maps:
-        lone_trees(item["grid"])
-        terrace(item["grid"])
-        item["grid"] = resolve_floors(resolve_walls(item["grid"]))
-        item["grid"] = resolve_coast(resolve_river(resolve_bridges(item["grid"])))
-        item["grid"] = resolve_cliffs(resolve_paths(resolve_sand(item["grid"])))
-        item["grid"] = resolve_trees(item["grid"])
+        # The editor town is already walled. These passes would plant forest
+        # on its grass and erase the kael cell.
+        if item["name"] != "veyrwood-town":
+            lone_trees(item["grid"])
+            terrace(item["grid"])
+            item["grid"] = resolve_floors(resolve_walls(item["grid"]))
+            item["grid"] = resolve_coast(resolve_river(resolve_bridges(item["grid"])))
+            item["grid"] = resolve_cliffs(resolve_paths(resolve_sand(item["grid"])))
+            item["grid"] = resolve_trees(item["grid"])
         # A block can sit in a room, but not on a door, a stair, or the spawn.
         clear = {item["spawn"]}
         clear.update((entry[0], entry[1]) for entry in item["warps"])
@@ -2092,10 +2000,17 @@ def bake(out):
         ground = grounds["dun"] if key == "M" else grounds[source]
         # Transparent pixels stay the ground that tile sits on. Leaving them
         # empty paints black on the SNES, which is what split the cottage.
-        return [
+        painted = [
             pixel if pixel[3] >= 128 else ground[index]
             for index, pixel in enumerate(cell)
         ]
+        if key.startswith(("path", "plaza")):
+            painted = [
+                (TOWN_ROAD[0], TOWN_ROAD[1], TOWN_ROAD[2], pixel[3])
+                if pixel[:3] in TOWN_ROAD_FROM else pixel
+                for pixel in painted
+            ]
+        return painted
 
     def is_town(key):
         return key.startswith(("keep", "plaza", "path")) or key in {"kael", "basin", "cottage"}
@@ -2238,21 +2153,31 @@ def bake(out):
         grid = item["grid"]
         height = len(grid)
         width = len(grid[0])
-        tilemap = bytearray(64 * 64 * 2)
         collision = bytearray()
-        for map_y, line in enumerate(grid):
-            for map_x, key in enumerate(line):
+        for line in grid:
+            for key in line:
                 _source, _tile_id, solid = CELLS[key]
                 # Bit 0 is the wall. The high nibble is the ground, so a fight
                 # can pick a background from the cell the enemy is standing on.
                 collision.append((ground_of(key, solid) << 4) | (1 if solid else 0))
-                chars = cell_chars[key]
-                for dy, dx in ((0, 0), (0, 1), (1, 0), (1, 1)):
-                    word = snes_word_index(map_x * 2 + dx, map_y * 2 + dy)
-                    struct.pack_into("<H", tilemap, word * 2, chars[dy * 2 + dx])
         if len(collision) != width * height:
             raise ValueError(item["name"])
-        map_blobs.append(bytes(tilemap))
+        if "tilemap" in item:
+            # The editor town has its own characters. The shared forest
+            # tilemap would paint the wrong picture onto this collision.
+            tilemap = item["tilemap"]
+            if len(tilemap) != 64 * 64 * 2:
+                raise ValueError(f"{item['name']} tilemap is {len(tilemap)} bytes")
+        else:
+            tilemap = bytearray(64 * 64 * 2)
+            for map_y, line in enumerate(grid):
+                for map_x, key in enumerate(line):
+                    chars = cell_chars[key]
+                    for dy, dx in ((0, 0), (0, 1), (1, 0), (1, 1)):
+                        word = snes_word_index(map_x * 2 + dx, map_y * 2 + dy)
+                        struct.pack_into("<H", tilemap, word * 2, chars[dy * 2 + dx])
+            tilemap = bytes(tilemap)
+        map_blobs.append(tilemap if isinstance(tilemap, bytes) else bytes(tilemap))
         col_blobs.append(bytes(collision))
         warp_blobs.append(b"".join(bytes(warp) for warp in item["warps"]))
 
@@ -2289,6 +2214,31 @@ def bake(out):
         raise ValueError("damage digits are not at their advertised OBJ tile names 96-105")
     (out / "story.chr").write_bytes(chr_data)
     (out / "story.pix").write_bytes(pix)
+    town_item = next(item for item in maps if item["name"] == "veyrwood-town")
+    if town_item["index"] == 0:
+        raise ValueError("Veyrwood town is map 0; fights start on the forest")
+    if len(town_item["chr"]) % 64 or not 64 <= len(town_item["chr"]) <= 640 * 64:
+        raise ValueError(f"town characters are {len(town_item['chr'])} bytes")
+    if len(town_item["pal"]) != 512:
+        raise ValueError("town palette is not 512 bytes")
+    (out / "town.chr").write_bytes(town_item["chr"])
+    (out / "town.pal").write_bytes(town_item["pal"])
+    # One DMA. The town picture has to sit in a single bank with room to spare,
+    # after graphics that already own that bank. A short length here would
+    # read the next section into VRAM.
+    town_len = len(town_item["chr"]) + len(town_item["pal"])
+    col_len = sum(len(blob) for blob in col_blobs)
+    if len(chr_data) + town_len <= 0x8000:
+        town_slot = "chr"
+    elif len(pix) + town_len <= 0x8000:
+        town_slot = "pix"
+    elif col_len + town_len <= 0x8000:
+        town_slot = "col"
+    else:
+        raise ValueError(
+            f"town graphics are {town_len} bytes and do not fit beside story chr "
+            f"({len(chr_data)}), story pix ({len(pix)}), or collision ({col_len})"
+        )
     (out / "story-anim.chr").write_bytes(anim_blob)
     (out / "story.pal").write_bytes(b"".join(pal_blobs))
     (out / "story-actor.chr").write_bytes(actor_chr)
@@ -2323,6 +2273,16 @@ def bake(out):
     def source(name):
         return (out / name).resolve().as_posix()
 
+    def town_asm():
+        return [
+            "TownChr:",
+            f'\t.incbin "{source("town.chr")}"',
+            "TownChrEnd:",
+            "TownPal:",
+            f'\t.incbin "{source("town.pal")}"',
+            "TownPalEnd:",
+        ]
+
     lines = [
         "; Generated by tools/pack_story_field.py; do not edit.",
         f"StoryMapCount = {len(maps)}",
@@ -2333,6 +2293,10 @@ def bake(out):
         "StoryChr:",
         f'\t.incbin "{source("story.chr")}"',
         "StoryChrEnd:",
+    ]
+    if town_slot == "chr":
+        lines.extend(town_asm())
+    lines.extend([
         ".ends",
         "",
         ".bank 12 slot 0",
@@ -2341,6 +2305,10 @@ def bake(out):
         "StoryPix:",
         f'\t.incbin "{source("story.pix")}"',
         "StoryPixEnd:",
+    ])
+    if town_slot == "pix":
+        lines.extend(town_asm())
+    lines.extend([
         ".ends",
         "",
         ".bank 10 slot 0",
@@ -2365,7 +2333,7 @@ def bake(out):
         "WindowPal:",
         f'\t.incbin "{source("window.pal")}"',
         "WindowPalEnd:",
-    ]
+    ])
     for item in maps:
         lines.append(f"StoryWarp{item['index']}:")
         warp_path = source(f"story-{item['name']}.warps")
@@ -2391,6 +2359,27 @@ def bake(out):
         lines.append(f"\t.dw {spawn_px}, {spawn_py}")
         lines.append(f"\t.dw StorySign{item['index']}")
         lines.append(f"\t.db :StorySign{item['index']}, {len(item['signs'])}")
+    # 16 bytes per map, indexed by map_id << 4. LoadStoryMap uses that shift.
+    # size, pointer, bank, pad, palette pointer, palette bank, pad to 16.
+    lines.append("StoryGfx:")
+    for item in maps:
+        lines.append(f"\t; {item['index']} {item['name']}")
+        if item["name"] == "veyrwood-town":
+            lines.append("\t.dw TownChrEnd-TownChr")
+            lines.append("\t.dw TownChr")
+            lines.append("\t.db :TownChr, 0")
+            lines.append("\t.dw TownPal")
+            lines.append("\t.db :TownPal, 0")
+        else:
+            region = REGIONS.index(item["region"])
+            lines.append("\t.dw StoryChrEnd-StoryChr")
+            lines.append("\t.dw StoryChr")
+            lines.append("\t.db :StoryChr, 0")
+            lines.append(f"\t.dw StoryPal+{region * 512}")
+            lines.append("\t.db :StoryPal, 0")
+        lines.append("\t.dw 0, 0, 0")
+    lines.append("StoryGfxEnd:")
+    lines.append(".assert StoryGfxEnd-StoryGfx == StoryMapCount*16")
     lines.append("StoryGlyph:")
     for start in range(0, 128, 16):
         chunk = ", ".join(str(value) for value in glyph_table[start:start + 16])
@@ -2413,6 +2402,10 @@ def bake(out):
     vram = 0x1000 + water_base * 32
     open_map = next(item["index"] for item in maps if item["name"] == "veyrwood-town")
     lines.append(f".define STORY_OPEN_MAP {open_map}")
+    home = maps[open_map]['grid']
+    home_x, home_y = next((x, y) for y, row in enumerate(home) for x, cell in enumerate(row) if cell == 'kael')
+    lines.append(f".define KAEL_HOME_X {home_x}")
+    lines.append(f".define KAEL_HOME_Y {home_y}")
     lines.append(f".define FIELD_ANIM_HOLD {hold}")
     lines.append(f".define FIELD_ANIM_FRAMES {len(water_frames)}")
     lines.append(f".define FIELD_ANIM_BYTES {anim_bytes}")
@@ -2425,6 +2418,8 @@ def bake(out):
         lines.append(f"StoryCol{item['index']}:")
         col_path = source(f"story-{item['name']}.col")
         lines.append(f'\t.incbin "{col_path}"')
+    if town_slot == "col":
+        lines.extend(town_asm())
     lines.append(".ends")
     # The animation is too big for bank 4. Bank 3 is empty in the story ROM.
     lines.append("")

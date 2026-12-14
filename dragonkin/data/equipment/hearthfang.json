@@ -1,0 +1,18 @@
+{
+  "id": "hearthfang",
+  "name": "Hearthfang",
+  "kind": "weapon",
+  "attack": 4,
+  "socket_count": 2,
+  "sockets": [
+    {
+      "gem": "ember",
+      "level": 1
+    },
+    null
+  ],
+  "craft_cost": null,
+  "usable_by": [
+    "kael"
+  ]
+}

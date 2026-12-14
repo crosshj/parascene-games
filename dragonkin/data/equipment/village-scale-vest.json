@@ -1,0 +1,17 @@
+{
+  "id": "village-scale-vest",
+  "name": "Village Scale Vest",
+  "kind": "armor",
+  "defense": 3,
+  "socket_count": 1,
+  "sockets": [
+    {
+      "gem": "guardian",
+      "level": 1
+    }
+  ],
+  "craft_cost": null,
+  "usable_by": [
+    "kael"
+  ]
+}

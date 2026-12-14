@@ -1,0 +1,28 @@
+{
+  "id": "ironbound-blade",
+  "name": "Ironbound Blade",
+  "kind": "weapon",
+  "attack": 8,
+  "socket_count": 2,
+  "sockets": [
+    null,
+    null
+  ],
+  "craft_cost": {
+    "iron-ore": 3
+  },
+  "usable_by": [
+    "kael",
+    "lyra",
+    "theron",
+    "mira",
+    "bram",
+    "oren",
+    "seris",
+    "rhydan",
+    "pella",
+    "nyx",
+    "tavi",
+    "vesper"
+  ]
+}

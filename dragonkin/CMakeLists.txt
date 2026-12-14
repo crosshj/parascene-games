@@ -12,14 +12,22 @@ if(NOT WLA_65816 OR NOT WLALINK)
 	message(FATAL_ERROR "The battle ROMs require wla-65816 and wlalink. See docs/development-macos.md.")
 endif()
 
+file(GLOB_RECURSE RULE_DATA CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/data/*.json")
+set(RULES_INC "${CMAKE_CURRENT_BINARY_DIR}/rules.inc")
+add_custom_command(OUTPUT "${RULES_INC}"
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_rules.py"
+        "${CMAKE_CURRENT_SOURCE_DIR}/data" "${RULES_INC}"
+    DEPENDS ${RULE_DATA} tools/pack_rules.py
+    VERBATIM)
+
 set(HARNESS_ROM "${CMAKE_CURRENT_BINARY_DIR}/battle-harness.sfc")
 file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/battle-harness.link" CONTENT "[objects]\nbattle-harness.o\n")
 add_custom_command(
 	OUTPUT "${HARNESS_ROM}"
-	COMMAND "${WLA_65816}" -I "${CMAKE_CURRENT_SOURCE_DIR}/src" -o battle-harness.o
+	COMMAND "${WLA_65816}" -I "${CMAKE_CURRENT_SOURCE_DIR}/src" -I "${CMAKE_CURRENT_BINARY_DIR}" -o battle-harness.o
 		"${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/battle/harness.asm"
 	COMMAND "${WLALINK}" battle-harness.link "${HARNESS_ROM}"
-	DEPENDS tests/fixtures/battle/harness.asm src/battle-core.asm src/battle-core-ram.inc
+	DEPENDS "${RULES_INC}" tests/fixtures/battle/harness.asm src/battle-core.asm src/battle-core-ram.inc
 	VERBATIM)
 add_custom_target(battle-harness DEPENDS "${HARNESS_ROM}")
 
@@ -28,7 +36,9 @@ function(add_battle_test_target target)
 	add_custom_target(${target}
 		COMMAND "${CMAKE_COMMAND}" -E env
 			"DRAGONKIN_HARNESS_ROM=${HARNESS_ROM}" "PYTHON=${Python3_EXECUTABLE}"
-			node --test ${ARGN} "${CMAKE_CURRENT_SOURCE_DIR}/tests/battle/battle-core.test.mjs"
+			node --test --test-concurrency=1 ${ARGN}
+                "${CMAKE_CURRENT_SOURCE_DIR}/tests/battle/battle-core.test.mjs"
+                "${CMAKE_CURRENT_SOURCE_DIR}/tests/battle/data.test.mjs"
 		DEPENDS battle-harness
 		USES_TERMINAL
 		VERBATIM)
@@ -198,10 +208,13 @@ add_custom_command(
 		--actor-pal "${PACK_DIR}/story-actor.pal"
 	COMMAND "${CMAKE_COMMAND}" -E copy_if_different
 		"${DEV_ROM}" "${DISC_DIR}/dragonkin-dev.sfc"
-	DEPENDS
+	DEPENDS "${RULES_INC}"
 		"${CMAKE_CURRENT_SOURCE_DIR}/src/main.asm"
 		"${CMAKE_CURRENT_SOURCE_DIR}/src/battle.asm"
 		"${CMAKE_CURRENT_SOURCE_DIR}/src/battle-menu.asm"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/field-menu.asm"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/field-ui-ram.inc"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/victory.asm"
 		"${CMAKE_CURRENT_SOURCE_DIR}/src/battle-core.asm"
 		"${CMAKE_CURRENT_SOURCE_DIR}/src/battle-core-ram.inc"
 		"${CMAKE_CURRENT_SOURCE_DIR}/src/window.asm"
@@ -232,6 +245,8 @@ add_custom_command(
 		"${PACK_DIR}/battle.pal"
 		"${PACK_DIR}/story.chr"
 		"${PACK_DIR}/story.pal"
+		"${PACK_DIR}/town.chr"
+		"${PACK_DIR}/town.pal"
 		"${PACK_DIR}/story-actor.chr"
 		"${PACK_DIR}/story-actor.pal"
 		"${PACK_DIR}/story-anim.chr"
@@ -246,11 +261,18 @@ add_custom_command(
 	VERBATIM
 )
 
+file(GLOB TOWN_SHEETS CONFIGURE_DEPENDS
+	"${CMAKE_CURRENT_SOURCE_DIR}/docs/ff1-town/building-cottage*.png"
+	"${CMAKE_CURRENT_SOURCE_DIR}/docs/ff1-town/building-inn.png"
+	"${CMAKE_CURRENT_SOURCE_DIR}/docs/ff1-town/building-inn-red.png"
+)
 add_custom_command(
 	OUTPUT
 		"${PACK_DIR}/story-field.inc"
 		"${PACK_DIR}/story.chr"
 		"${PACK_DIR}/story.pal"
+		"${PACK_DIR}/town.chr"
+		"${PACK_DIR}/town.pal"
 		"${PACK_DIR}/story-actor.chr"
 		"${PACK_DIR}/story-actor.pal"
 		"${PACK_DIR}/whirlpool.bin"
@@ -262,6 +284,10 @@ add_custom_command(
 		"${PACK_DIR}"
 	DEPENDS
 		"${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_story_field.py"
+		"${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_veyrwood_town.py"
+		"${CMAKE_CURRENT_SOURCE_DIR}/docs/veyrwood-town-plan.png"
+		"${CMAKE_CURRENT_SOURCE_DIR}/docs/veyrwood-town-puny.png"
+		${TOWN_SHEETS}
 		"${CMAKE_CURRENT_SOURCE_DIR}/assets/briarwolf.png"
 		"${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_window.py"
 		"${CMAKE_CURRENT_SOURCE_DIR}/../web/brand/m5x7.ttf"

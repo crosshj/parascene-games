@@ -1,0 +1,32 @@
+{
+  "id": "wardenbreaker",
+  "name": "Wardenbreaker",
+  "kind": "weapon",
+  "attack": 13,
+  "socket_count": 3,
+  "sockets": [
+    null,
+    null,
+    null
+  ],
+  "craft_cost": {
+    "iron-ore": 5,
+    "beast-hide": 1,
+    "ancient-root": 1
+  },
+  "usable_by": [
+    "kael",
+    "lyra",
+    "theron",
+    "mira",
+    "bram",
+    "oren",
+    "seris",
+    "rhydan",
+    "pella",
+    "nyx",
+    "tavi",
+    "vesper"
+  ],
+  "craft_requirement": "Watchtower Warden defeated"
+}

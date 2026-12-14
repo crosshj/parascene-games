@@ -1,0 +1,14 @@
+{
+  "id": "leather-coat",
+  "name": "Leather Coat",
+  "kind": "armor",
+  "defense": 2,
+  "socket_count": 1,
+  "sockets": [
+    null
+  ],
+  "craft_cost": null,
+  "usable_by": [
+    "lyra"
+  ]
+}

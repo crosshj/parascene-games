@@ -1,0 +1,11 @@
+{
+  "id": "briarwolf",
+  "name": "Wild Briarwolf",
+  "hp": 58,
+  "attack": 8,
+  "defense": 2,
+  "speed": 22,
+  "speed_source": "Existing ROM ATB",
+  "encounter": "From the story, until the fall",
+  "notes": "2 Beast Hide and 1 Iron Ore. Completes the wolf quest if it is active."
+}

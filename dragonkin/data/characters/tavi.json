@@ -1,0 +1,18 @@
+{
+  "id": "tavi",
+  "name": "Tavi",
+  "race": "Sylvan",
+  "role": "Martial artist",
+  "growth": "fast",
+  "description": "A martial artist whose humor hides a fear of disappointing the people he loves.",
+  "level": 2,
+  "experience": 0,
+  "hp": 40,
+  "max_hp": 40,
+  "mp": 20,
+  "max_mp": 20,
+  "attack": 11,
+  "defense": 8,
+  "weapon": "starter-weapon",
+  "armor": "travel-clothes"
+}

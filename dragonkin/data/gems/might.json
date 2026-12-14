@@ -1,0 +1,7 @@
+{
+  "id": "might",
+  "name": "Might Gem",
+  "kind": "Support",
+  "base_price": 55,
+  "description": "Raises physical attack."
+}

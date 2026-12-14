@@ -1,0 +1,17 @@
+{
+  "id": "tideglass-rod",
+  "name": "Tideglass Rod",
+  "kind": "weapon",
+  "attack": 2,
+  "socket_count": 1,
+  "sockets": [
+    {
+      "gem": "gale",
+      "level": 1
+    }
+  ],
+  "craft_cost": null,
+  "usable_by": [
+    "mira"
+  ]
+}

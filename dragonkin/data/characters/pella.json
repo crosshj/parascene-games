@@ -1,0 +1,18 @@
+{
+  "id": "pella",
+  "name": "Pella",
+  "race": "Veyari",
+  "role": "Beast tamer",
+  "growth": "fast",
+  "description": "A beast tamer whose curiosity leads her to creatures other people overlook.",
+  "level": 2,
+  "experience": 0,
+  "hp": 36,
+  "max_hp": 36,
+  "mp": 22,
+  "max_mp": 22,
+  "attack": 10,
+  "defense": 7,
+  "weapon": "starter-weapon",
+  "armor": "travel-clothes"
+}

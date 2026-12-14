@@ -50,24 +50,33 @@ LoadState:
 	inx
 	cpx #$2000
 	bne LoadState
-	lda.l RoutineIndex
-	asl a
-	tax
 	sep #$30
 	.accu 8
 	.index 8
+	stz $e0
+CallNext:
+	ldx $e0
+	lda.l RoutineIndex,x
+	cmp #$ff
+	beq Finished
+	asl a
+	tax
 	jsr (BattleRoutines,x)
+	inc $e0
+	bra CallNext
 Finished:
 	bra Finished
 
 BattleRoutines:
-	.dw CoreFight, CoreItem, CoreWin
+	.dw CoreFight, CoreItem, CoreWin, CoreInit, CoreBeginBattle, CoreRollback
+	.dw CoreStatus, CoreEquip, CoreDequeue, CoreGrantExperience, CoreRest, CoreChooseTarget
 
+.include "rules.inc"
 .include "battle-core.asm"
 
 .bank 1 slot 0
 .org 0
 RoutineIndex:
-	.dw 0
+	.dsb 32, $ff
 InitialState:
 	.dsb $2000, 0
