@@ -91,7 +91,13 @@ def validate(data):
     size_code(len(data))
     if data[HEADER:HEADER + 21] != TITLE:
         raise ValueError('ROM title is not The Last Dragonkin')
-    if data[0x7FD5] != 0x20 or data[0x7FD6] != 0x00 or data[0x7FD7] != size_code(len(data)) or data[0x7FD9] != 0x01:
+    cartridge = data[0x7FD6], data[0x7FD8]
+    if (
+        data[0x7FD5] != 0x20
+        or cartridge not in {(0x00, 0x00), (0x02, 0x03)}
+        or data[0x7FD7] != size_code(len(data))
+        or data[0x7FD9] != 0x01
+    ):
         raise ValueError(f'ROM header is not a {len(data) // 1024}KB LoROM NTSC cartridge')
     stored = data[CHECKSUM + 2] | (data[CHECKSUM + 3] << 8)
     comp = data[CHECKSUM] | (data[CHECKSUM + 1] << 8)

@@ -505,6 +505,10 @@ function seed() {
   [[16, 11], [19, 11], [16, 18], [19, 18], [14, 13], [14, 16], [21, 13], [21, 16]].forEach(function (cell) {
     put(1, 26, cell[0], cell[1]);
   });
+  // The west farm road joins the path directly south of Kael's door.
+  for (let col = 2; col < 5; col++) put(5, 3, col, 3);
+  put(10, 30, 4, 4); // Shipping bin, west of Kael's front path.
+  put(7, 30, 15, 14); // Quest board, west edge of the square.
 }
 function loadStored() {
   const current = localStorage.getItem(KEY);

@@ -39,6 +39,10 @@ WELL = (1, 12)
 WELL_RETURN = (2, 12)
 GATE = ((15, 29), (16, 29))
 GATE_INSIDE = ((15, 28), (16, 28))
+FARM_ROAD = (0, 3)
+FARM_ROAD_RETURN = (1, 3)
+SHIPPING_BIN = (2, 4)
+QUEST_BOARD = (13, 14)
 # Stair check walks off the well warp onto these town cells.
 STAIR_LANDINGS = ((2, 11), (2, 13), (3, 12))
 BG_COLORS = 160
@@ -299,6 +303,10 @@ def seed_stamps(sheets):
         (16, 11), (19, 11), (16, 18), (19, 18), (14, 13), (14, 16), (21, 13), (21, 16),
     ):
         put(1, 26, col, row)
+    for x in range(FARM_ROAD[0], SPAWN[0]):
+        put(5, 3, x + 2, FARM_ROAD[1])
+    put(10, 30, SHIPPING_BIN[0] + 2, SHIPPING_BIN[1])
+    put(7, 30, QUEST_BOARD[0] + 2, QUEST_BOARD[1])
     return stamps
 
 
@@ -408,6 +416,10 @@ def collision_grid(stamps):
                     well_ok = True
     if not well_ok:
         raise ValueError("the well is not a solid cell at (1, 12)")
+    for x, y in (SHIPPING_BIN, QUEST_BOARD):
+        if solid[y][x]:
+            raise ValueError(f"town service at {(x, y)} overlaps a building or wall")
+        solid[y][x] = True
     kael_x, kael_y = KAEL
     if not solid[kael_y][kael_x]:
         raise ValueError("Kael's house does not cover its door cell")
@@ -427,7 +439,7 @@ def _open(grid, x, y):
     return 0 <= x < WIDTH and 0 <= y < HEIGHT and grid[y][x] not in ("keepn", "kael")
 
 
-def _connected(grid):
+def _connected(grid, doors=()):
     start = SPAWN
     if not _open(grid, *start):
         raise ValueError("spawn is walled in")
@@ -440,7 +452,7 @@ def _connected(grid):
                 continue
             seen.add((nx, ny))
             wave.append((nx, ny))
-    needed = GATE + GATE_INSIDE + (WELL_RETURN,) + STAIR_LANDINGS
+    needed = GATE + GATE_INSIDE + (WELL_RETURN, FARM_ROAD, FARM_ROAD_RETURN) + STAIR_LANDINGS + tuple(doors)
     missing = [cell for cell in needed if cell not in seen]
     if missing:
         raise ValueError(f"town path does not reach {missing}")
@@ -565,6 +577,21 @@ def story_map():
         raise ValueError("town seed produced no stamps")
     image, building = composite(stamps, sheets)
     grid = collision_grid(stamps)
+    doors = {}
+    for stamp in stamps:
+        sheet = stamp["sheet"]
+        # Sign fragments and fortifications are separate stamps. Only full
+        # cottage and inn stamps depict doors on the building's south face.
+        if stamp["sx"] or not sheet.startswith(("ff1-cottage", "ff1-inn")):
+            continue
+        inn = sheet.startswith("ff1-inn")
+        x = (stamp["x"] + (56 if inn else 24)) // TILE
+        y = (stamp["y"] + stamp["h"]) // TILE
+        if (x, y) in doors or _open(grid, x, y - 1):
+            raise ValueError(f"invalid Veyrwood building face at {(x, y - 1)}")
+        role = "inn" if inn else "kael" if (x, y) == SPAWN else "house"
+        doors[x, y] = (role, sheet)
+    _connected(grid, doors)
     tilemap, chr_bytes, pal, tiles, colors = pack_graphics(image, building)
     if grid[KAEL[1]][KAEL[0]] != "kael":
         raise ValueError("town is missing the kael cell")
@@ -584,6 +611,7 @@ def story_map():
         "tiles": tiles,
         "colors": colors,
         "stamps": stamps,
+        "doors": doors,
     }
 
 

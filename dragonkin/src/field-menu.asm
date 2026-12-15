@@ -66,12 +66,24 @@ FieldControls:
 FieldNotResting:
 	lda.l field_ui
 	beq FieldTryOpen
+	cmp #TOWN_UI
+	beq FieldTownInput
 	jsr FieldMenuInput
+	sec
+	rtl
+FieldTownInput:
+	jsl TownInput
 	sec
 	rtl
 FieldTryOpen:
 	lda sign_open
 	bne FieldControlsFree
+	jsr PressedA
+	bcc FieldTryQuick
+	jsr FrontTile
+	jsl TownInteract
+	bcs FieldControlsUsed
+FieldTryQuick:
 	lda edge+1
 	and #$10
 	beq FieldControlsFree
@@ -86,6 +98,7 @@ FieldTryOpen:
 	sta.l ui_ally
 	sta.l ui_reason
 	jsl FieldMenuCompose
+FieldControlsUsed:
 	sec
 	rtl
 FieldControlsFree:
@@ -350,6 +363,11 @@ UiClearText:
 	plp
 	rtl
 UiComposeFull:
+	cmp #TOWN_UI
+	bne UiComposeStandard
+	jsl TownCompose
+	jmp UiComposeFinish
+UiComposeStandard:
 	cmp #4
 	bne UiComposeOther
 	jsr UiStatus
@@ -941,6 +959,10 @@ UiWriteDone:
 	rts
 
 ; Five columns, a full 16-bit number, leading spaces and at least one digit.
+TownDiaryNumber:
+	jsr UiNumber
+	rtl
+
 UiNumber:
 	.accu 16
 	stz $a4

@@ -17,9 +17,9 @@
 
 .ifdef STORY_ATLAS
 .rombankmap
-	bankstotal 16
+	bankstotal 32
 	banksize $8000
-	banks 16
+	banks 32
 .endro
 .else
 .rombankmap
@@ -36,13 +36,15 @@
 	name "THE LAST DRAGONKIN   "
 	slowrom
 	lorom
-	cartridgetype $00
 .ifdef STORY_ATLAS
-	romsize $09
+	cartridgetype $02 ; ROM, RAM, battery
+	romsize $0a
+	sramsize $03 ; 8 KiB of LoROM battery SRAM
 .else
+	cartridgetype $00
 	romsize $07
-.endif
 	sramsize $00
+.endif
 	country $01
 	licenseecode $00
 	version $00
@@ -2701,75 +2703,6 @@ UploadTitle:
 	sta $212c
 	rts
 
-; Copy the next water frame into the characters the river cells use.
-; Frame list and timing come from the tileset. Tiles without an animation stay put.
-AdvanceFieldAnim:
-	php
-	rep #$30
-	.accu 16
-	.index 16
-	phx
-	phy
-	sep #$20
-	.accu 8
-	inc anim_time
-	lda anim_time
-	cmp #FIELD_ANIM_HOLD
-	bcc AnimWait
-	stz anim_time
-	inc anim_frame
-	lda anim_frame
-	cmp #FIELD_ANIM_FRAMES
-	bcc AnimShow
-	stz anim_frame
-AnimShow:
-	rep #$20
-	.accu 16
-	lda anim_frame
-	and #$00ff
-	pha
-	asl a
-	clc
-	adc 1,s
-	tax
-	pla
-	lda.l FieldAnimSrc,x
-	sta $4302
-	sep #$20
-	.accu 8
-	lda.l FieldAnimSrc+2,x
-	sta $4304
-	rep #$20
-	.accu 16
-	lda #FIELD_ANIM_BYTES
-	sta $4305
-	lda #FIELD_ANIM_VRAM
-	sta $2116
-	sep #$20
-	.accu 8
-	lda #$01
-	sta $4300
-	lda #$18
-	sta $4301
-	lda #$80
-	sta $2115
-	; A transfer that starts after vblank writes the river while the PPU is
-	; reading those same characters. Leave the previous frame up instead.
-	lda $4212
-	bpl AnimWait
-	lda #$01
-	sta $420b
-	lda anim_frame
-	sta shown_anim
-AnimWait:
-	rep #$30
-	.accu 16
-	.index 16
-	ply
-	plx
-	plp
-	rts
-
 Empty:
 	rti
 
@@ -2820,7 +2753,7 @@ FieldVBlank:
 	jsl BattleVBlank
 	bra StoreLevel
 ReturnFade:
-	jsr AdvanceFieldAnim
+	jsl AdvanceFieldAnim
 	.accu 16
 	jsr FlushFieldPpu
 	.accu 8
@@ -2839,7 +2772,7 @@ FieldDraw:
 	bra StoreLevel
 FieldDrawWorld:
 .endif
-	jsr AdvanceFieldAnim
+	jsl AdvanceFieldAnim
 	.accu 16
 	jsr FlushFieldPpu
 	.accu 8
@@ -3253,8 +3186,7 @@ StoryGfxReady:
 	sta name_ptr+2
 	lda.l StoryHeads+31,x
 	sta sign_count
-	lda #180
-	sta toast_time
+	jsl SetStoryToast
 	stz sign_open
 	stz sign_fade
 	lda #MENU_TONE_BLUE
@@ -3271,6 +3203,7 @@ StoryGfxReady:
 	.accu 8
 	.index 8
 	jsr UploadStoryActorPal
+	jsl DrawFarmPlots
 	plp
 	rts
 
@@ -3373,9 +3306,6 @@ HaveWarps:
 	.accu 8
 	lda warp_left
 	sta $5a
-	bne StartScan
-	jmp WarpNone
-StartScan:
 	ldy #$0000
 WarpScan:
 	lda [warp_ptr],y
@@ -3413,6 +3343,8 @@ WarpYOk:
 	beq WarpPlace
 	cmp #$03
 	beq WarpOverlap
+	cmp #WARP_NORTH_DOOR
+	beq WarpDoor
 	cmp #$04
 	bne WarpStair
 	; Side 4: the bottom pixel of the sprite has reached the bottom of this tile.
@@ -3429,6 +3361,13 @@ WarpYOk:
 	.accu 8
 	bcc WarpPlace
 	beq WarpPlace
+	jmp WarpMore
+WarpDoor:
+	; A town door shares its return tile. Only walking north into the
+	; facade may enter it, so standing at the return point is safe.
+	lda move_dy
+	inc a
+	beq WarpOverlap
 	jmp WarpMore
 WarpOverlap:
 	; Side 3: the sprite top is four pixels into the tile above, over the graphic.
@@ -3479,8 +3418,7 @@ WarpByFacing:
 WarpUp:
 	dec $64
 WarpPlace:
-	lda $62
-	sta map_id
+	jsl SetWarpDestination
 	rep #$20
 	.accu 16
 	lda $63
@@ -3505,7 +3443,7 @@ WarpPlace:
 	.accu 8
 	.index 8
 	plp
-	jsr StoryTransition
+	jsl StoryTransition
 	.accu 8
 	rts
 WarpMore:
@@ -3537,7 +3475,7 @@ StoryTransition:
 	lda #$81
 	sta $4200
 	cli
-	rts
+	rtl
 .endif
 
 .ifdef STORY_ATLAS
@@ -3903,6 +3841,121 @@ FrontOut:
 
 .ends
 .include "party-assets.inc"
+.include "town.asm"
+
+.bank 16 slot 0
+.section "StoryTransitionHelpers" free
+; Copy the next water frame into the characters the river cells use.
+; Frame list and timing come from the tileset. Tiles without an animation stay put.
+AdvanceFieldAnim:
+	php
+	sep #$20
+	.accu 8
+	lda map_id
+	cmp #STORY_OPEN_MAP
+	bcc AnimSharedField
+	plp
+	rtl
+AnimSharedField:
+	rep #$30
+	.accu 16
+	.index 16
+	phx
+	phy
+	sep #$20
+	.accu 8
+	inc anim_time
+	lda anim_time
+	cmp #FIELD_ANIM_HOLD
+	bcc AnimWait
+	stz anim_time
+	inc anim_frame
+	lda anim_frame
+	cmp #FIELD_ANIM_FRAMES
+	bcc AnimShow
+	stz anim_frame
+AnimShow:
+	rep #$20
+	.accu 16
+	lda anim_frame
+	and #$00ff
+	pha
+	asl a
+	clc
+	adc 1,s
+	tax
+	pla
+	lda.l FieldAnimSrc,x
+	sta $4302
+	sep #$20
+	.accu 8
+	lda.l FieldAnimSrc+2,x
+	sta $4304
+	rep #$20
+	.accu 16
+	lda #FIELD_ANIM_BYTES
+	sta $4305
+	lda #FIELD_ANIM_VRAM
+	sta $2116
+	sep #$20
+	.accu 8
+	lda #$01
+	sta $4300
+	lda #$18
+	sta $4301
+	lda #$80
+	sta $2115
+	; A transfer that starts after vblank writes the river while the PPU is
+	; reading those same characters. Leave the previous frame up instead.
+	lda $4212
+	bpl AnimWait
+	lda #$01
+	sta $420b
+	lda anim_frame
+	sta shown_anim
+AnimWait:
+	rep #$30
+	.accu 16
+	.index 16
+	ply
+	plx
+	plp
+	rtl
+
+SetStoryToast:
+	.accu 8
+	lda phase
+	cmp #3
+	beq StoryToastMap
+	jsl TownNewGame
+StoryToastMap:
+	lda map_id
+	cmp #FIRST_TOWN_INTERIOR
+	bcs NoStoryToast
+	lda #180
+	sta toast_time
+	rtl
+NoStoryToast:
+	stz toast_time
+	rtl
+
+SetWarpDestination:
+	.accu 8
+	lda $65
+	cmp #WARP_NORTH_DOOR
+	bne WarpFaceSouth
+	lda #$01
+	sta facing
+	bra WarpSetMap
+WarpFaceSouth:
+	cmp #$04
+	bne WarpSetMap
+	stz facing
+WarpSetMap:
+	lda $62
+	sta map_id
+	rtl
+.ends
 .endif
 
 .include "tad-audio.asm"
