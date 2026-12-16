@@ -40,10 +40,6 @@ WELL = (1, 12)
 WELL_RETURN = (2, 12)
 GATE = ((15, 29), (16, 29))
 GATE_INSIDE = ((15, 28), (16, 28))
-FARM_ROAD = (0, 3)
-FARM_ROAD_RETURN = (1, 3)
-SHIPPING_BIN = (2, 4)
-QUEST_BOARD = (13, 14)
 # Stair check walks off the well warp onto these town cells.
 STAIR_LANDINGS = ((2, 11), (2, 13), (3, 12))
 BG_COLORS = 160
@@ -139,7 +135,7 @@ def _covers_center(stamp, cx, cy):
     return stamp["x"] <= px < stamp["x"] + stamp["w"] and stamp["y"] <= py < stamp["y"] + stamp["h"]
 
 
-def collision_grid(stamps, buildings):
+def collision_grid(stamps, buildings, services):
     solid = plan_walls()
     for cy in range(HEIGHT):
         for cx in range(WIDTH):
@@ -150,12 +146,19 @@ def collision_grid(stamps, buildings):
                 if tile in PATH_TILES and _covers_center(stamp, cx, cy):
                     solid[cy][cx] = False
                     break
+    # Painted roads can remain underneath a repaired wall. Only the south
+    # gate connects town to the outside, regardless of buried path stamps.
+    for y in range(HEIGHT):
+        for x in range(WIDTH):
+            if x in (0, WIDTH - 1) or y in (0, HEIGHT - 1):
+                solid[y][x] = (x, y) not in GATE
     for stamp in buildings:
         # The right 8px is the ground shadow. That cell stays walkable.
-        box_w = stamp["w"] - 8
+        box_w = stamp["w"] if stamp["style"] == "garden" else stamp["w"] - 8
         for cy in range(HEIGHT):
             for cx in range(WIDTH):
-                if _cell_covered(stamp["x"], stamp["y"], box_w, stamp["h"], cx, cy):
+                overlaps_x = stamp["x"] < (cx + 1) * TILE and stamp["x"] + box_w > cx * TILE
+                if overlaps_x and _cell_covered(stamp["x"], stamp["y"], box_w, stamp["h"], cx, cy):
                     solid[cy][cx] = True
     well_ok = False
     for cy in range(HEIGHT):
@@ -174,7 +177,7 @@ def collision_grid(stamps, buildings):
                     well_ok = True
     if not well_ok:
         raise ValueError("the well is not a solid cell at (1, 12)")
-    for x, y in (SHIPPING_BIN, QUEST_BOARD):
+    for x, y in services.values():
         if solid[y][x]:
             raise ValueError(f"town service at {(x, y)} overlaps a building or wall")
         solid[y][x] = True
@@ -210,7 +213,7 @@ def _connected(grid, doors=()):
                 continue
             seen.add((nx, ny))
             wave.append((nx, ny))
-    needed = GATE + GATE_INSIDE + (WELL_RETURN, FARM_ROAD, FARM_ROAD_RETURN) + STAIR_LANDINGS + tuple(doors)
+    needed = GATE + GATE_INSIDE + (WELL_RETURN,) + STAIR_LANDINGS + tuple(doors)
     missing = [cell for cell in needed if cell not in seen]
     if missing:
         raise ValueError(f"town path does not reach {missing}")
@@ -363,7 +366,13 @@ def story_map(layout=None, definitions=None):
     library = {obj["id"]: obj for obj in definitions if "id" in obj}
     layers = []
     buildings = list(layout.get("buildings", []))
-    for entry in layout["stamps"]:
+    garden_door = None
+    services = {}
+    # Match the editor's mapLayers order, preserving paint order within each layer.
+    def foreground(stamp):
+        return "object" in stamp or (stamp.get("sheet") == "FF1" and "cells" in stamp)
+
+    for entry in sorted(layout["stamps"], key=foreground):
         if "object" not in entry:
             layers.append(entry)
             continue
@@ -376,6 +385,16 @@ def story_map(layout=None, definitions=None):
         if type(x) is not int or type(y) is not int or min(x,y) < 0 or x+w > MAP_W or y+h > MAP_H:
             raise ValueError(f"{obj['name']} is outside the town")
         layers.append(dict(obj, x=x, y=y))
+        if entry["object"] in ("shipping-bin", "job-board"):
+            if entry["object"] in services or x % TILE or y % TILE or (w, h) != (TILE, TILE):
+                raise ValueError(f"Place one {obj['name']} aligned to the 16px grid")
+            services[entry["object"]] = (x // TILE, y // TILE)
+        if entry["object"] == "garden":
+            # The arch straddles two columns. Store the left approach cell.
+            if garden_door is not None or (x + w // 2) % TILE or (y + h) % TILE:
+                raise ValueError("Place one garden aligned to the 16px grid")
+            garden_door = ((x + w // 2) // TILE - 1, (y + h) // TILE)
+            buildings.append(dict(style="garden", x=x, y=y, w=w, h=h))
         if "buildingStyle" in obj:
             buildings.append(dict(style=obj["buildingStyle"], x=x, y=y, w=w, h=h))
     stamps = list(town_stamps({"stamps": layers}, sheets))
@@ -385,10 +404,14 @@ def story_map(layout=None, definitions=None):
         if min(sx, sy) < 0 or min(w, h) < 1 or sx + w > width or sy + h > height:
             raise ValueError(f"stamp outside {stamp['sheet']} at {(sx, sy, w, h)}")
     image, building = composite(stamps, sheets)
-    grid = collision_grid([s for s in stamps if s["sheet"] == "puny"], buildings)
+    if len(services) != 2:
+        raise ValueError("Veyrwood needs a shipping bin and a job board")
+    grid = collision_grid([s for s in stamps if s["sheet"] == "puny"], buildings, services)
     doors = {}
     for stamp in buildings:
         sheet = stamp["style"]
+        if sheet == "garden":
+            continue
         inn = sheet.startswith("ff1-inn")
         x = (stamp["x"] + (56 if inn else 24)) // TILE
         y = (stamp["y"] + stamp["h"]) // TILE
@@ -396,7 +419,10 @@ def story_map(layout=None, definitions=None):
             raise ValueError(f"invalid Veyrwood building face at {(x, y - 1)}")
         role = "inn" if inn else "kael" if (x, y) == SPAWN else "house"
         doors[x, y] = (role, sheet)
-    _connected(grid, doors)
+    if garden_door is None:
+        raise ValueError("Veyrwood needs a garden entrance")
+    gx, gy = garden_door
+    _connected(grid, (*doors, garden_door, (gx + 1, gy)))
     tilemap, chr_bytes, pal, tiles, colors = pack_graphics(image, building)
     if grid[KAEL[1]][KAEL[0]] != "kael":
         raise ValueError("town is missing the kael cell")
@@ -404,6 +430,8 @@ def story_map(layout=None, definitions=None):
         raise ValueError("town spawn is solid")
     return {
         "name": "veyrwood-town",
+        "garden_door": garden_door,
+        "services": services,
         "region": "woods",
         "grid": grid,
         "spawn": SPAWN,

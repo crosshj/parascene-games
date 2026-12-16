@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { buildRom, captureRom } from '../fixtures/battle/snes-runner.mjs';
 import { playGame } from '../fixtures/battle/play-game.mjs';
 import { walkToPeon } from '../fixtures/battle/play-peon-encounter.mjs';
-import { party, world, text, value, seed } from '../fixtures/battle/game-state.mjs';
+import { address, party, world, text, value, seed } from '../fixtures/battle/game-state.mjs';
 
 const openMenu = ['pause 120', 'press 3 start'];
 const tap = button => ['pause 20', `press 3 ${button}`];
@@ -22,6 +23,25 @@ test('Field root exits with B and Start, preserving party, map, position, facing
     // TAD's public runtime record: currently playing, same selected song.
     assert.equal(state[0x102], 0x82);
     assert.equal(state[0x10c], open[0x10c]);
+  }
+});
+
+test('Closing the Start overlay shows the field without any blank or partial frames', () => {
+  const frames = [720, 799, 800, 801, 802, 803, 859, 860, 861, 862, 863];
+  const shots = captureRom(buildRom('dragonkin'), [
+    'frames 870', 'pause 870', 'hold 730 3 start', 'hold 800 3 b',
+    'hold 830 3 start', 'hold 860 3 start',
+    ...frames.map(f => `shot ${f} ${f}.png`),
+  ], frames.map(f => `${f}.png`));
+  const field = shots['720.png'];
+  for (const close of [800, 860]) {
+    const menu = shots[`${close - 1}.png`];
+    assert.ok(!menu.equals(field));
+    for (let f = close; f <= close + 3; f++) {
+      const frame = shots[`${f}.png`];
+      assert.ok(frame.equals(menu) || frame.equals(field), `Unexpected frame ${f}`);
+    }
+    assert.ok(shots[`${close + 3}.png`].equals(field));
   }
 });
 
@@ -170,13 +190,23 @@ test('Field Ether uses the character who opened Use Item', () => {
   assert.equal(party(restored).ethers, 1);
 });
 
-test('Kael’s house fades out, revives and refills at black, shows recovery after fade-in, and waits for fresh input', () => {
+test('Kael’s bed rests the party directly, advances one day and waits for fresh input', () => {
   const r = playGame({
-    until: ['phase', 3], holds: ['hold until+138 3 start'],
-    actions: ['pause 120', 'press 2 up', 'pause 10', 'press 65 a', 'pause 40', 'press 3 start', 'pause 30', 'press 3 b', 'pause 10', 'press 3 start', 'pause 80'],
-    seeds: [seed('until+60', 'btl_hp', 0, 2), seed('until+60', 'btl_hp', 7, 2, 1), seed('until+60', 'btl_mp', 0), seed('until+60', 'btl_gold', 90, 2)],
+    until: ['phase', 3], actions: ['pause 400'],
+    holds: ['hold until+50 4 up', 'hold until+120 3 up', 'hold until+132 65 a',
+      'hold until+138 3 start', 'hold until+235 3 start', 'hold until+270 3 b', 'hold until+295 3 start'],
+    seeds: [
+      `seed until+110 ${(address('player_x') + 1).toString(16)} u16 48`,
+      `seed until+110 ${(address('player_y') + 1).toString(16)} u16 97`,
+      seed('until+110', 'btl_hp', 0, 2), seed('until+110', 'btl_hp', 7, 2, 1),
+      seed('until+110', 'btl_mp', 0), seed('until+110', 'btl_gold', 90, 2),
+      seed('until+110', 'farm_plots', 1),
+    ],
     snapshots: { before: 130, black: 149, message: 180, held: 260, dismissed: 280, menu: 310 },
   });
+  assert.equal(value(r.black, 'field_ui'), 0);
+  assert.equal(value(r.dismissed, 'town_day', 2), value(r.before, 'town_day', 2) + 1);
+  assert.ok(value(r.dismissed, 'farm_plots') > 1);
   assert.equal(party(r.before).members[0].hp, 0);
   assert.equal(value(r.black, 'rest_phase'), 2);
   for (const person of party(r.black).members) {

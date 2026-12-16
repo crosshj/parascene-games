@@ -1528,5 +1528,58 @@
       20,
       21
     ]
+  },
+  {
+    "id": "garden",
+    "name": "Garden",
+    "sheet": "Garden",
+    "cells": [
+      [
+        0,
+        1,
+        2,
+        3
+      ],
+      [
+        4,
+        5,
+        6,
+        7
+      ],
+      [
+        8,
+        9,
+        10,
+        11
+      ],
+      [
+        12,
+        13,
+        14,
+        15
+      ]
+    ]
+  },
+  {
+    "id": "shipping-bin",
+    "name": "Shipping bin",
+    "sheet": "puny",
+    "tileSize": 16,
+    "cells": [
+      [
+        785
+      ]
+    ]
+  },
+  {
+    "id": "job-board",
+    "name": "Job board",
+    "sheet": "puny",
+    "tileSize": 16,
+    "cells": [
+      [
+        817
+      ]
+    ]
   }
 ]

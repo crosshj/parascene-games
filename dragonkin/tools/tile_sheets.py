@@ -15,6 +15,7 @@ def catalog():
     add("Farm", ROOT / "assets/farm-tiles.png", 16, "farm")
     add("Overworld", ROOT / "assets/punyworld-overworld-tileset.png", 16, "field")
     add("puny", ROOT / "docs/veyrwood-town-puny.png", 8, "town")
+    add("Garden", ROOT / "assets/garden.png", 16, "town")
     add("FF1", ROOT / "assets/ff1-town-tiles.png", 16, "town")
     add("Dungeon", ROOT / "assets/PUNY_DUNGEON_v1/punyworld-dungeon-tileset.png", 16, "library")
     for path in sorted((ROOT / "assets/Kenney/Spritesheet").glob("*.png")):

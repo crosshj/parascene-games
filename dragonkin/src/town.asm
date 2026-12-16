@@ -4,29 +4,24 @@
 .org $0000
 .section "Town" force
 
-.define TOWN_DUNGEON 1
-.define TOWN_SLEEP 2
-.define TOWN_PLANT_CROP 3
-.define TOWN_PLANT_TREE 4
-.define TOWN_HARVEST 5
-.define TOWN_GROWING 6
-.define TOWN_COOK 7
-.define TOWN_EAT 8
-.define TOWN_SHIPPING 9
-.define TOWN_PAID_REST 10
-.define TOWN_POTION 11
-.define TOWN_HERB 12
-.define TOWN_QUEST_OFFER 13
-.define TOWN_QUEST_DELIVERY 14
-.define TOWN_QUEST_FINISHED 15
-.define TOWN_NEED_PRODUCE 16
-.define TOWN_NO_CAPACITY 17
-.define TOWN_NEED_GOLD 18
-.define TOWN_NO_MEAL 19
-.define TOWN_FULL_HP 20
-.define TOWN_CALENDAR 21
-.define TOWN_PLANT_WEATHER 22
-.define TOWN_PLANT_SEASON 23
+.define TOWN_PLANT_CROP 1
+.define TOWN_PLANT_TREE 2
+.define TOWN_HARVEST 3
+.define TOWN_GROWING 4
+.define TOWN_COOK 5
+.define TOWN_EAT 6
+.define TOWN_SHIPPING 7
+.define TOWN_PAID_REST 8
+.define TOWN_POTION 9
+.define TOWN_HERB 10
+.define TOWN_NEED_PRODUCE 11
+.define TOWN_NO_CAPACITY 12
+.define TOWN_NEED_GOLD 13
+.define TOWN_NO_MEAL 14
+.define TOWN_FULL_HP 15
+.define TOWN_CALENDAR 16
+.define TOWN_PLANT_WEATHER 17
+.define TOWN_PLANT_SEASON 18
 .define TOWN_DIARY 32
 .define TOWN_DIARY_SLOTS 33
 .define TOWN_DIARY_CONFIRM 34
@@ -73,8 +68,7 @@ TownCheckWell:
 	lda tile_y
 	cmp #TOWN_WELL_Y
 	bne TownAdditionalObject
-	lda #TOWN_DUNGEON
-	bra TownOpenChoice
+	jmp TownEnterWell
 TownCheckHome:
 	lda tile_x
 	cmp #9
@@ -95,8 +89,7 @@ TownHomeFurniture:
 	cmp #5
 	bne TownAdditionalObject
 TownCheckBed:
-	lda #TOWN_SLEEP
-	bra TownOpenChoice
+	jmp TownSleep
 TownCheckDiary:
 	lda tile_y
 	cmp #4
@@ -170,7 +163,7 @@ TownChoiceInput:
 	lda.l town_dialog
 	cmp #TOWN_GROWING
 	beq TownInputDone
-	cmp #TOWN_QUEST_FINISHED
+	cmp #TOWN_NEED_PRODUCE
 	bcs TownInputDone
 	lda.l ui_row
 	eor #1
@@ -183,15 +176,11 @@ TownConfirm:
 	lda.l town_dialog
 	cmp #TOWN_GROWING
 	beq TownCancelInput
-	cmp #TOWN_QUEST_FINISHED
+	cmp #TOWN_NEED_PRODUCE
 	bcs TownCancelInput
 	lda.l ui_row
 	bne TownCancelInput
 	lda.l town_dialog
-	cmp #TOWN_DUNGEON
-	beq TownEnterWell
-	cmp #TOWN_SLEEP
-	beq TownSleep
 	cmp #TOWN_HARVEST
 	beq TownHarvest
 	cmp #TOWN_COOK
@@ -205,7 +194,6 @@ TownApplyPlant:
 TownCancelInput:
 	jmp TownCancel
 TownEnterWell:
-	jsr TownClose
 	lda #STORY_WELL_MAP
 	sta map_id
 	stz facing
@@ -219,6 +207,7 @@ TownEnterWell:
 	sep #$20
 	.accu 8
 	jsl StoryTransition
+	sec
 TownInputDone:
 	rtl
 TownHarvest:
@@ -244,7 +233,6 @@ TownPickFruit:
 	jsr FarmWriteStage
 	bra TownCancel
 TownSleep:
-	jsr TownClose
 	rep #$20
 	.accu 16
 	lda.l town_day
@@ -254,11 +242,14 @@ TownSleep:
 	sta.l town_day
 TownDayMax:
 	jsr TownPayShipments
+	sep #$20
+	.accu 8
 	jsr FarmAdvanceGrowth
 	lda #1
 	sta.l rest_phase
 	lda #0
 	sta.l rest_tick
+	sec
 	rtl
 TownCancel:
 	jsr TownClose
@@ -282,6 +273,7 @@ TownClose:
 .endm
 
 TownCompose:
+	.accu 8
 	lda.l town_dialog
 	cmp #TOWN_STORAGE_MODE
 	bcc TownComposeOther
@@ -321,7 +313,7 @@ TownComposePrompt:
 	lda.l town_dialog
 	cmp #TOWN_GROWING
 	beq TownComposeInfo
-	cmp #TOWN_QUEST_FINISHED
+	cmp #TOWN_NEED_PRODUCE
 	bcs TownComposeInfo
 	TownText 14, 7, TownYes
 	TownText 14, 19, TownNo
@@ -354,10 +346,7 @@ TownCopyDone:
 	rts
 
 TownTextStart:
-TownWellTitle: .db "VEYRWOOD WELL", 0
-TownWellPrompt: .db "ENTER THE DUNGEON?", 0
 TownHomeTitle: .db "KAEL'S HOUSE", 0
-TownBedPrompt: .db "SLEEP UNTIL TOMORROW?", 0
 TownFarmTitle: .db "KAEL'S FARM", 0
 TownSeedPrompt: .db "PLANT A VEGETABLE SEED?", 0
 TownTreePrompt: .db "PLANT A TREE SAPLING?", 0
@@ -367,8 +356,6 @@ TownYes: .db "YES", 0
 TownNo: .db "NO", 0
 TownOkay: .db "> CLOSE", 0
 TownPrompts:
-	.dw TownWellTitle-TownTextStart, TownWellPrompt-TownTextStart
-	.dw TownHomeTitle-TownTextStart, TownBedPrompt-TownTextStart
 	.dw TownFarmTitle-TownTextStart, TownSeedPrompt-TownTextStart
 	.dw TownFarmTitle-TownTextStart, TownTreePrompt-TownTextStart
 	.dw TownFarmTitle-TownTextStart, TownHarvestPromptText-TownTextStart
@@ -379,9 +366,6 @@ TownPrompts:
 	.dw TownInnTitle-TownTextStart, TownInnPrompt-TownTextStart
 	.dw TownPotionTitle-TownTextStart, TownPotionPrompt-TownTextStart
 	.dw TownStoreTitle-TownTextStart, TownHerbPrompt-TownTextStart
-	.dw TownBoardTitle-TownTextStart, TownOfferPrompt-TownTextStart
-	.dw TownBoardTitle-TownTextStart, TownTurnInPrompt-TownTextStart
-	.dw TownBoardTitle-TownTextStart, TownQuestDone-TownTextStart
 	.dw TownNoticeTitle-TownTextStart, TownProduceNeeded-TownTextStart
 	.dw TownNoticeTitle-TownTextStart, TownNoSpace-TownTextStart
 	.dw TownNoticeTitle-TownTextStart, TownMoneyNeeded-TownTextStart

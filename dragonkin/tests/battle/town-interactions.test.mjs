@@ -1,0 +1,86 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { buildRom, captureRom } from '../fixtures/battle/snes-runner.mjs';
+import { address, seed, value } from '../fixtures/battle/game-state.mjs';
+
+function position(frame, x, y) {
+  return ['player_x', 'player_y'].map((key, i) =>
+    `seed ${frame} ${(address(key) + 1).toString(16)} u16 ${[x, y][i]}`);
+}
+
+function run(commands, snapshots) {
+  const count = Math.max(...Object.values(snapshots)) + 10;
+  return captureRom(buildRom('dragonkin'), [
+    `frames ${count}`, `pause ${count}`, ...commands,
+    ...Object.entries(snapshots).map(([name, frame]) => `dump ${frame} wram 0 131072 ${name}`),
+  ], Object.keys(snapshots));
+}
+
+test('The outside of Kael’s house does not rest the party and the well leads directly to the dungeon', () => {
+  const { house, well, back } = run([
+    'hold 720 1 up', 'hold 725 3 a',
+    ...position(750, 32, 193), 'hold 760 3 left', 'hold 770 3 a',
+    'hold 820 12 up',
+  ], { house: 740, well: 810, back: 870 });
+  const story = readFileSync(new URL('../../build/story-field.inc', import.meta.url), 'utf8');
+  assert.equal(value(house, 'facing'), 1);
+  assert.equal(value(house, 'rest_phase'), 0);
+  assert.equal(value(house, 'town_day', 2), 1);
+  assert.equal(value(well, 'map_id'), Number(story.match(/STORY_WELL_MAP (\d+)/)[1]));
+  assert.equal(value(well, 'field_ui'), 0);
+  assert.equal(value(back, 'map_id'), value(house, 'map_id'));
+  assert.equal(value(back, 'player_x', 3) / 256, 36);
+});
+
+test('Board accepts a job, waits for deliberate delivery and pays exactly once', () => {
+  const layout = JSON.parse(readFileSync(new URL('../../assets/veyrwood-town.json', import.meta.url)));
+  const board = layout.stamps.find(s => s.object === 'job-board');
+  const { need, ready, cancel, paid, repeat, away } = run([
+    ...position(730, board.x, board.y + 17), 'hold 740 3 up', seed(740, 'btl_gold', 50, 2),
+    'hold 750 3 a', 'hold 775 3 b', seed(790, 'farm_vegetables', 3),
+    'hold 800 12 a', 'hold 820 3 b',
+    'hold 850 3 a', 'hold 870 15 a', 'hold 900 3 a',
+    'hold 930 3 a', 'hold 960 14 down',
+  ], { need: 770, ready: 815, cancel: 840, paid: 890, repeat: 950, away: 980 });
+  assert.equal(value(need, 'town_quest'), 1);
+  assert.equal(value(need, 'field_ui'), 0);
+  assert.ok(value(ready, 'sign_open'));
+  assert.equal(value(cancel, 'sign_open'), 0);
+  assert.equal(value(cancel, 'farm_vegetables'), 3);
+  assert.equal(value(cancel, 'btl_gold', 2), 50);
+  for (const state of [paid, repeat]) {
+    assert.equal(value(state, 'town_quest'), 2);
+    assert.equal(value(state, 'farm_vegetables'), 1);
+    assert.equal(value(state, 'btl_gold', 2), 70);
+  }
+  assert.equal(value(away, 'sign_open'), 0);
+});
+
+test('The gate fades both ways and resets enemy position without reviving a defeated enemy', () => {
+  const { start, shifted, leaving, arriving, forest, fadingOut, fadingIn, town, again } = run([
+    seed(730, 'peon_wx', 180, 2), seed(730, 'peon_wy', 300, 2),
+    ...position(740, 240, 449), 'hold 750 13 down',
+    'hold 820 5 up',
+    seed(880, 'btl_gone', 1), seed(880, 'peon_wx', 190, 2),
+    ...position(890, 256, 449), 'hold 900 13 down',
+  ], { start: 720, shifted: 745, leaving: 765, arriving: 773, forest: 800, fadingOut: 827, fadingIn: 835, town: 860, again: 950 });
+  const enemy = s => [value(s, 'peon_wx', 2), value(s, 'peon_wy', 2)];
+  assert.deepEqual(enemy(shifted), [180, 300]);
+  assert.equal(value(leaving, 'map_id'), value(start, 'map_id'));
+  assert.equal(value(arriving, 'map_id'), 0);
+  assert.equal(value(leaving, 'warp_effect'), 2);
+  assert.equal(value(arriving, 'warp_effect'), 2);
+  assert.equal(value(forest, 'warp_effect'), 0);
+  assert.equal(value(forest, 'map_id'), 0);
+  assert.deepEqual(enemy(forest), enemy(start));
+  assert.equal(value(fadingOut, 'map_id'), 0);
+  assert.equal(value(fadingIn, 'map_id'), value(start, 'map_id'));
+  assert.equal(value(fadingOut, 'warp_effect'), 2);
+  assert.equal(value(fadingIn, 'warp_effect'), 2);
+  assert.equal(value(town, 'warp_effect'), 0);
+  assert.equal(value(town, 'map_id'), value(start, 'map_id'));
+  assert.equal(value(again, 'map_id'), 0);
+  assert.deepEqual(enemy(again), enemy(start));
+  assert.equal(value(again, 'btl_gone'), 1);
+});

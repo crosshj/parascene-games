@@ -6,7 +6,7 @@ from tile_sheets import ROOT, object_library, resolve_grid
 
 from PIL import Image, ImageDraw
 
-from pack_field_assets import encode_8bpp_tile, snes_color
+from pack_field_assets import encode_8bpp_tile, snes_color, snes_word_index
 
 WIDTH, HEIGHT = 16, 14
 CELL = 16
@@ -38,8 +38,9 @@ FACILITIES = {
 }
 COUNTERS = {"guild", "carpenter", "smithy", "clinic", "clothier", "farm supply",
             "general store", "apothecary", "fish shop", "market"}
-FARM_ENTRANCE = (15, 10)
-FARM_SPAWN = (14, 10)
+FARM_WIDTH, FARM_HEIGHT = 31, 30
+FARM_ENTRANCE = (FARM_WIDTH // 2, FARM_HEIGHT - 1)
+FARM_SPAWN = (FARM_ENTRANCE[0], FARM_ENTRANCE[1] - 1)
 FARM_LAYOUT = ROOT / "assets/veyrwood-farm.json"
 ENTER_NORTH = 5
 EXIT_SOUTH = 4
@@ -249,11 +250,13 @@ def farm_tile(sheet, tile):
 def draw_farm(layout=None, definitions=None):
     layout = farm_source() if layout is None else layout
     definitions = object_library() if definitions is None else definitions
+    if (layout["width"], layout["height"]) != (FARM_WIDTH, FARM_HEIGHT):
+        raise ValueError("Garden dimensions do not match the entrance layout")
     resolved = resolve_grid(layout, "Farm", definitions)
     tiles = resolved["tiles"]
     plots, _ = farm_plots(layout, definitions)
     sheet = Image.open(ROOT / "assets/farm-tiles.png").convert("RGB")
-    image = Image.new("RGB", (WIDTH*CELL, HEIGHT*CELL))
+    image = Image.new("RGB", (FARM_WIDTH*CELL, FARM_HEIGHT*CELL))
     grid = []
     for y, row in enumerate(tiles):
         grid.append([])
@@ -262,7 +265,7 @@ def draw_farm(layout=None, definitions=None):
             if fx: art = art.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
             if fy: art = art.transpose(Image.Transpose.FLIP_TOP_BOTTOM)
             image.paste(art, (x*CELL,y*CELL))
-            inside = 0 < x < WIDTH-1 and 0 < y < HEIGHT-1
+            inside = 0 < x < FARM_WIDTH-1 and 0 < y < FARM_HEIGHT-1
             if (x,y) in plots and (not inside or (x,y) == FARM_SPAWN):
                 raise ValueError("Place growing plots inside the fence and clear of the entrance")
             grid[-1].append("G" if (inside or (x,y) == FARM_ENTRANCE) and (x,y) not in plots else "keepn")
@@ -285,9 +288,9 @@ class InteriorAtlas:
 
     def add(self, image):
         tilemap = bytearray(8192)
-        for y in range(HEIGHT * 2):
-            for x in range(WIDTH * 2):
-                struct.pack_into("<H", tilemap, 2 * (y * 32 + x), self.tile(image, x, y))
+        for y in range(image.height // 8):
+            for x in range(image.width // 8):
+                struct.pack_into("<H", tilemap, 2 * snes_word_index(x, y), self.tile(image, x, y))
         return tilemap
 
     def tile(self, image, x, y):
@@ -333,17 +336,17 @@ def add_rooms(maps, town, town_index):
     return atlas
 
 
-def add_farm(maps, town, town_index, town_road, town_landing):
+def add_farm(maps, town, town_index):
     image, grid = draw_farm()
     check_room(grid, FARM_SPAWN, FARM_ENTRANCE)
-    town["warps"].append((*town_road, len(maps), *FARM_SPAWN, 2))
+    town["warps"].append((*town["garden_door"], len(maps), *FARM_SPAWN, ENTER_NORTH))
     maps.append({
         "name": "veyrwood-farm",
         "title": "KAEL'S FARM",
         "region": town["region"],
         "grid": grid,
         "spawn": FARM_SPAWN,
-        "warps": [(*FARM_ENTRANCE, town_index, *town_landing, 2)],
+        "warps": [(*FARM_ENTRANCE, town_index, *town["garden_door"], EXIT_SOUTH)],
         "tilemap": town["interior_atlas"].add(image),
         "veyrwood_atlas": True,
         "role": "farm",
@@ -360,7 +363,7 @@ def farm_asm(atlas):
         lines.append(f"\t.db {x}, {y}")
     lines.append("FarmPlotVram:")
     for x, y in plots:
-        lines.append(f"\t.dw {y * 64 + x * 2}")
+        lines.append(f"\t.dw {snes_word_index(x * 2, y * 2)}")
     lines.append("FarmPlotTiles:")
     for key in ("farm-crop", "farm-orchard"):
         obj = next(obj for obj in definitions if obj["id"] == key)

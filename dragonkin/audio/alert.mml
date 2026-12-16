@@ -1,7 +1,7 @@
 #Title Into the Rift
 #Tempo 144
 #ZenLen 192
-#MainVolume 84
+#MainVolume 120
 #EchoLength 112
 #EchoFeedback 28
 #EchoVolume 28
@@ -16,11 +16,11 @@
 @glint chime
 @grind guitar adsr 15 4 4 8
 
-A @impact v16 p64 s1,4. s0,8 s0,4 r8 s2,8
-B @roll v12 p52 s1,8 r4 s2,16 s0,16 p66 v8 s1,8 v9 s0,8 v10 s0,16 v11 s0,16 v12 s2,16 v13 s2,16
-C @splash v13 p80 E s0,2 @air v9 p101 ps-74,84 s0,2 E0
-D @air v13 p20 ps+92,88 E s0,2 E0 @drop p64 v12 o1 a4 a8 >c+8
-E @brass v11 p37 E o4 a16 b-16 {a <d}4 r8 E0 @grind v11 o1 a4. a16 a16
-F @drop v12 p64 o2 {d <d}4. a8 @brass v10 p57 E o3 a4 >c+4
-G @air v9 p110 ps-96,86 s1,2 @brass p90 v8 E o3 e2
-H @glint v9 p93 E o5 d32 a32 >d32 <a32 e32 d32 <a32 e32 d16 r16 r8 E0 @grind o2 a4 r8 c+8
+A @impact V96 p64 s1,4. s0,8 s0,4 r8 s2,8
+B @roll V72 p52 s1,8 r4 s2,16 s0,16 p66 V48 s1,8 V54 s0,8 V60 s0,16 V66 s0,16 V72 s2,16 V78 s2,16
+C @splash V78 p80 E s0,2 @air V54 p101 ps-74,84 s0,2 E0
+D @air V78 p20 ps+92,88 E s0,2 E0 @drop p64 V72 o1 a4 a8 >c+8
+E @brass V66 p37 E o4 a16 b-16 {a <d}4 r8 E0 @grind V66 o1 a4. a16 a16
+F @drop V72 p64 o2 {d <d}4. a8 @brass V60 p57 E o3 a4 >c+4
+G @air V54 p110 ps-96,86 s1,2 @brass p90 V48 E o3 e2
+H @glint V54 p93 E o5 d32 a32 >d32 <a32 e32 d32 <a32 e32 d16 r16 r8 E0 @grind o2 a4 r8 c+8

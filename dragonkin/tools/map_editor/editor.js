@@ -96,13 +96,23 @@ function definition(stamp) {
   if (!obj) throw Error("Missing object definition: " + stamp.object);
   return obj;
 }
+// Linked objects and FF1 building details share the foreground in paint order.
+function mapLayers() {
+  if (!town()) return doc.stamps;
+  const terrain = [], foreground = [];
+  for (const s of doc.stamps) {
+    if (s.object || (s.sheet === "FF1" && s.cells)) foreground.push(s);
+    else terrain.push(s);
+  }
+  return terrain.concat(foreground);
+}
 function renderMap() {
   $("ghost").hidden = true;
   const w = doc.width*16, h = doc.height*16, z = Number($("zoom").value);
   const ctx = context(map, w, h, z);
   if (town()) {
     ctx.drawImage(images.get(doc.ground), 0, 0, w, h);
-    for (const s of doc.stamps) {
+    for (const s of mapLayers()) {
       const obj = definition(s);
       const img = images.get(catalog[obj.sheet].path);
       if (obj.cells) drawObject(ctx, obj, s.x, s.y);
@@ -160,7 +170,7 @@ async function openScene(key) {
   $("flips").hidden = town();
   $("sheet").replaceChildren();
   for (const [name,s] of Object.entries(catalog)) {
-    const label = s.group === key || name===response.map.sheet ? name : name + (key === "town" ? " · objects" : " · browse");
+    const label = canPlaceSheet(name) ? name : name + " · browse";
     $("sheet").add(new Option(label,name));
   }
   $("cellSize").value=String(doc.baseSize || 16);
@@ -220,7 +230,7 @@ function paint(x,y) {
     if(tool==="pick"){const obj=definition(doc.stamps[i]);selectSheet(obj.sheet);activateObject(obj);return;}
     doc.stamps.splice(i,1);
   } else if(tool==="paint") {
-    if(!(town()?sheet().group==="town":$("sheet").value===terrainSheet())) {message("Choose a tilesheet used by this map.");return;}
+    if(!canPlaceSheet($("sheet").value)) {message("Choose a tilesheet used by this map.");return;}
     const obj=atlasTiles(), size=obj.tileSize;
     if(x+obj.cells[0].length*size>doc.width*16 || y+obj.cells.length*size>doc.height*16)return;
     if(!town() && !doc.baseSize && size===16 && obj.cells.length===1 && obj.cells[0].length===1 && x%16===0 && y%16===0) {
@@ -269,7 +279,7 @@ function mapPointer(e) {
   }
   if (!stroke) {
     const ghost = $("ghost"), zoom = Number($("zoom").value);
-    ghost.hidden = tool !== "paint" || (activeObject ? !canPlace(activeObject) : !(town()?sheet().group==="town":$("sheet").value===terrainSheet()));
+    ghost.hidden = tool !== "paint" || !canPlaceSheet(activeObject?.sheet ?? $("sheet").value);
     if (!ghost.hidden) {
       if (activeObject) {
         const size = objectSize(activeObject);
@@ -433,8 +443,8 @@ busy(async()=>{catalog=await(await request("catalog")).json();const scenes=await
   }
   const library=await(await request("map/objects")).json();objects=library.map;objectRevision=library.revision;setTool("paint");await openScene("town");});
 
-function canPlace(obj) {
-  return town() ? !catalog[obj.sheet].packed : obj.sheet === terrainSheet();
+function canPlaceSheet(name) {
+  return town() ? !catalog[name].packed : name === terrainSheet();
 }
 function refreshObjects() {
   const list = $("objectList");
@@ -450,7 +460,7 @@ function activateObject(obj) {
   $("mode").value="object"; mapSelection=null; activeObject = obj;
   refreshObjects();
   setTool("paint");
-  message(canPlace(obj) ? "Click the map to place " + obj.name : "Choose a map using this tilesheet.");
+  message(canPlaceSheet(obj.sheet) ? "Click the map to place " + obj.name : "Choose a map using this tilesheet.");
 }
 $("objectList").onchange = () => {
   const obj = objects.find(o => o.sheet === $("sheet").value && o.name === $("objectList").value);
@@ -477,7 +487,7 @@ function objectHit(stamp,x,y) {
   return obj.cells[cy]?.[cx]>=0;
 }
 function placeObject(obj,x,y) {
-  if (!canPlace(obj)) { message("Choose an object made from the " + terrainSheet() + " sheet."); return; }
+  if (!canPlaceSheet(obj.sheet)) { message("Choose an object made from the " + terrainSheet() + " sheet."); return; }
   const size = objectSize(obj);
   if (x + obj.cells[0].length*size > doc.width*16 || y + obj.cells.length*size > doc.height*16) {
     message("Object extends beyond the map."); return;
@@ -583,8 +593,9 @@ $("cellSize").onchange=()=>{
 
 // Resolve the visible source tile while retaining its atlas coordinates and flips.
 function sampleMap(x,y) {
-  for(let i=doc.stamps.length-1;i>=0;i--){
-    const item=doc.stamps[i],obj=definition(item);
+  const layers=mapLayers();
+  for(let i=layers.length-1;i>=0;i--){
+    const item=layers[i],obj=definition(item);
     if(obj.cells){
       if(!objectHit(item,x,y))continue;
       const size=objectSize(obj),m=metrics(obj.sheet,size);
