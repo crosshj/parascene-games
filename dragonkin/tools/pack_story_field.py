@@ -2245,6 +2245,9 @@ def bake(out):
         )
     (out / "story-anim.chr").write_bytes(anim_blob)
     farm_asm = pack_town_interiors.farm_asm(town_item["interior_atlas"])
+    from story_editor_maps import export_maps
+    editor_palettes = {region: [quantize(shift_color(color, region)) for color in palette] for region in REGIONS}
+    export_maps(out, maps, map_blobs, chr_tiles, editor_palettes, snes_word_index)
     town_item["interior_atlas"].write(out)
     (out / "story.pal").write_bytes(b"".join(pal_blobs))
     (out / "story-actor.chr").write_bytes(actor_chr)
@@ -2439,9 +2442,10 @@ def bake(out):
     lines.append(f".define FIELD_ANIM_VRAM ${vram:04X}")
     for item in maps:
         if item.get("veyrwood_atlas"):
+            col_path = source(f"story-{item['name']}.col")
             lines.extend([
                 f"StoryCol{item['index']}:",
-                f'\t.incbin "{source(f"story-{item["name"]}.col")}"',
+                f'\t.incbin "{col_path}"',
             ])
     lines.extend([
         "InteriorPal:",

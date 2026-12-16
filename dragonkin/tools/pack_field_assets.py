@@ -10,6 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "runner" / "tools")
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pack_sprites
 import pack_logo
+from tile_sheets import resolve_grid
 
 
 TILE = 16
@@ -28,12 +29,12 @@ def tile_image(pixels, tile_id, columns, atlas, width, spacing, margin):
     return [atlas[(y0 + y) * width + x0 + x] for y in range(TILE) for x in range(TILE)]
 
 
-def compose_overworld(source_atlas, source_map=SOURCE_MAP):
+def compose_overworld(source_atlas, source_map=SOURCE_MAP, definitions=None):
     atlas_w, atlas_h, atlas = pack_sprites.read_png(source_atlas)
     if atlas_w % TILE or atlas_h % TILE:
         raise ValueError("Puny World atlas dimensions must align to 16x16 cells")
     columns = atlas_w // TILE
-    map_data = json.loads(source_map.read_text(encoding="utf-8"))
+    map_data = resolve_grid(json.loads(source_map.read_text(encoding="utf-8")), "Overworld", definitions)
     width, height = map_data["width"], map_data["height"]
     if len(map_data["tiles"]) != height or any(len(row) != width for row in map_data["tiles"]):
         raise ValueError("Puny example map dimensions do not match its tile data")
@@ -58,6 +59,15 @@ def compose_overworld(source_atlas, source_map=SOURCE_MAP):
         for map_x, (tile_id, hflip, vflip) in enumerate(row):
             stamp(map_x, map_y, tile_id, bool(hflip), bool(vflip))
 
+    animations = load_animations() if map_data["patches"] else {}
+    for (x,y),(sx,sy,fx,fy) in map_data["patches"].items():
+        if map_data["tiles"][y//16][x//16][0] in animations:
+            raise ValueError("A partial tile overlaps animated terrain")
+        for dy in range(8):
+            for dx in range(8):
+                pixel = atlas[(sy+(7-dy if fy else dy))*atlas_w + sx+(7-dx if fx else dx)]
+                if pixel[3] >= 128:
+                    canvas[(y+dy)*out_w+x+dx] = pixel
     return out_w, out_h, canvas, source_atlas
 
 
@@ -555,14 +565,11 @@ def write_asm(path, out, map_width, map_height, chr_count, color_count, anim):
     )
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("out", type=Path)
-    args = parser.parse_args()
-    args.out.mkdir(parents=True, exist_ok=True)
-    width, height, rgba, atlas_path = compose_overworld(SOURCE_ATLAS)
+def pack_field(out, source_map=SOURCE_MAP, definitions=None):
+    out.mkdir(parents=True, exist_ok=True)
+    width, height, rgba, atlas_path = compose_overworld(SOURCE_ATLAS, source_map, definitions)
     map_w, map_h = width // TILE, height // TILE
-    map_json = json.loads(SOURCE_MAP.read_text(encoding="utf-8"))
+    map_json = resolve_grid(json.loads(source_map.read_text(encoding="utf-8")), "Overworld", definitions)
     atlas_w, _atlas_h, atlas = pack_sprites.read_png(SOURCE_ATLAS)
     terrain, frame_base = load_terrain()
     collision = collision_bytes(atlas, atlas_w, map_json, terrain, frame_base)
@@ -642,20 +649,20 @@ def main():
     if 0x1000 + len(chr_data) // 2 > 0x4000:
         raise ValueError("field characters would overwrite the sprite characters at VRAM $4000")
 
-    (args.out / "field.chr").write_bytes(chr_data)
-    (args.out / "field.map").write_bytes(map_data)
-    (args.out / "field.pal").write_bytes(pal_data)
-    (args.out / "field.col").write_bytes(collision)
-    (args.out / "field-anim.chr").write_bytes(anim_blob)
+    (out / "field.chr").write_bytes(chr_data)
+    (out / "field.map").write_bytes(map_data)
+    (out / "field.pal").write_bytes(pal_data)
+    (out / "field.col").write_bytes(collision)
+    (out / "field-anim.chr").write_bytes(anim_blob)
     actor_chr, actor_pal, actor_preview, actor_colors, _actor_list = bake_actor(SOURCE_ACTOR)
-    (args.out / "field-actor.chr").write_bytes(actor_chr)
-    (args.out / "field-actor.pal").write_bytes(actor_pal)
-    pack_logo.write_png(args.out / "field-actor-preview.png", 16, 16, actor_preview)
-    write_asm(args.out / "field-assets.inc", args.out, map_w, map_h, chr_count, color_count, anim)
+    (out / "field-actor.chr").write_bytes(actor_chr)
+    (out / "field-actor.pal").write_bytes(actor_pal)
+    pack_logo.write_png(out / "field-actor-preview.png", 16, 16, actor_preview)
+    write_asm(out / "field-assets.inc", out, map_w, map_h, chr_count, color_count, anim)
     rgb = bytearray()
     for r, g, b, a in rgba:
         rgb.extend((r, g, b) if a >= 128 else (0, 0, 0))
-    pack_logo.write_png(args.out / "field-preview.png", width, height, bytes(rgb))
+    pack_logo.write_png(out / "field-preview.png", width, height, bytes(rgb))
     report = {
         "source_atlas": str(atlas_path.relative_to(Path(__file__).resolve().parents[2])) if atlas_path.is_relative_to(Path(__file__).resolve().parents[2]) else str(atlas_path),
         "logical_map": {"width": map_w, "height": map_h, "tile_pixels": TILE},
@@ -677,8 +684,14 @@ def main():
             "bytes_per_frame": anim["bytes"],
         },
     }
-    (args.out / "field-assets.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    (out / "field-assets.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(f"field chunk {width}x{height}px, {chr_count} unique 8x8 tiles, {color_count} colors, {len(chr_data)} CHR bytes")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("out", type=Path)
+    pack_field(parser.parse_args().out)
 
 
 if __name__ == "__main__":

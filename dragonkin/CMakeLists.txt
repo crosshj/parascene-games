@@ -142,6 +142,8 @@ add_custom_command(
 		"${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_logo.py"
 		"${FIELD_ATLAS}"
 		"${CMAKE_CURRENT_SOURCE_DIR}/assets/puny_example_usage/g1-map.json"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/tile_sheets.py"
+        "${CMAKE_CURRENT_SOURCE_DIR}/assets/tile-objects.json"
 		"${CMAKE_CURRENT_SOURCE_DIR}/assets/PUNY_WORLD_v1/Tiled/punyworld-overworld-tiles.tsx"
 		"${CMAKE_CURRENT_SOURCE_DIR}/assets/Puny-Characters/Human-Worker-Cyan.png"
 	VERBATIM
@@ -268,10 +270,9 @@ add_custom_command(
 	VERBATIM
 )
 
-file(GLOB TOWN_SHEETS CONFIGURE_DEPENDS
-	"${CMAKE_CURRENT_SOURCE_DIR}/docs/ff1-town/building-cottage*.png"
-	"${CMAKE_CURRENT_SOURCE_DIR}/docs/ff1-town/building-inn.png"
-	"${CMAKE_CURRENT_SOURCE_DIR}/docs/ff1-town/building-inn-red.png"
+file(GLOB TOWN_OBJECT_SHEETS CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/assets/Puny-Characters/*.png"
+    "${CMAKE_CURRENT_SOURCE_DIR}/assets/Kenney/Spritesheet/*.png"
 )
 add_custom_command(
 	OUTPUT
@@ -294,10 +295,19 @@ add_custom_command(
 	DEPENDS
 		"${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_story_field.py"
 		"${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_veyrwood_town.py"
+		"${CMAKE_CURRENT_SOURCE_DIR}/assets/veyrwood-town.json"
 		"${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_town_interiors.py"
 		"${CMAKE_CURRENT_SOURCE_DIR}/docs/veyrwood-town-plan.png"
 		"${CMAKE_CURRENT_SOURCE_DIR}/docs/veyrwood-town-puny.png"
-		${TOWN_SHEETS}
+		"${CMAKE_CURRENT_SOURCE_DIR}/assets/ff1-town-tiles.png"
+        "${CMAKE_CURRENT_SOURCE_DIR}/assets/farm-tiles.png"
+        "${CMAKE_CURRENT_SOURCE_DIR}/assets/veyrwood-farm.json"
+        "${CMAKE_CURRENT_SOURCE_DIR}/assets/story-map-edits.json"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/story_editor_maps.py"
+		"${CMAKE_CURRENT_SOURCE_DIR}/assets/tile-objects.json"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/tile_sheets.py"
+        "${CMAKE_CURRENT_SOURCE_DIR}/assets/PUNY_DUNGEON_v1/Tiled/sample-characters.png"
+        ${TOWN_OBJECT_SHEETS}
 		"${CMAKE_CURRENT_SOURCE_DIR}/assets/briarwolf.png"
 		"${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_window.py"
 		"${CMAKE_CURRENT_SOURCE_DIR}/../web/brand/m5x7.ttf"

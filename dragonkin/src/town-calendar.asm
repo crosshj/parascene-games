@@ -101,12 +101,12 @@ FarmAdvanceGrowth:
 	bcs FarmGrowthDone
 	ldx #FARM_PLOT_COUNT-1
 FarmGrowPlot:
-	lda.l farm_plots,x
+	jsr FarmReadStage
 	beq FarmGrowNext
 	cmp #3
 	bcs FarmGrowNext
 	inc a
-	sta.l farm_plots,x
+	jsr FarmWriteStage
 	cpx #FARM_FIRST_TREE
 	bcs FarmGrowNext
 	cmp #3
@@ -115,28 +115,14 @@ FarmGrowPlot:
 	cmp #WEATHER_RAIN
 	bne FarmGrowNext
 	lda #3
-	sta.l farm_plots,x
+	jsr FarmWriteStage
 FarmGrowNext:
 	dex
 	bpl FarmGrowPlot
 FarmGrowthDone:
 	rts
 
-.macro CalendarWord args row, column, index, table
-	rep #$30
-	.accu 16
-	.index 16
-	lda.l index
-	and #$00ff
-	asl a
-	tax
-	lda.l table,x
-	tay
-	ldx #row*32+column
-	sep #$20
-	.accu 8
-	jsr TownCopyText
-.endm
+
 
 CalendarCompose:
 	php

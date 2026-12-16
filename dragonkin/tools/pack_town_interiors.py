@@ -1,6 +1,8 @@
 """Draw and pack Veyrwood's cutaway rooms into one shared SNES character set."""
 
 import struct
+import json
+from tile_sheets import ROOT, object_library, resolve_grid
 
 from PIL import Image, ImageDraw
 
@@ -38,7 +40,7 @@ COUNTERS = {"guild", "carpenter", "smithy", "clinic", "clothier", "farm supply",
             "general store", "apothecary", "fish shop", "market"}
 FARM_ENTRANCE = (15, 10)
 FARM_SPAWN = (14, 10)
-FARM_PLOTS = ((4, 5), (6, 5), (8, 5), (10, 5), (4, 8), (6, 8), (8, 8), (10, 8))
+FARM_LAYOUT = ROOT / "assets/veyrwood-farm.json"
 ENTER_NORTH = 5
 EXIT_SOUTH = 4
 
@@ -215,51 +217,65 @@ def draw_room(role, number, sheet):
     return image, grid, (door, bottom - 1), (door, bottom)
 
 
-def draw_farm():
-    image = Image.new("RGB", (WIDTH * CELL, HEIGHT * CELL), "#58783e")
-    draw = ImageDraw.Draw(image)
-    grid = [["G" if 0 < x < WIDTH - 1 and 0 < y < HEIGHT - 1 else "keepn"
-             for x in range(WIDTH)] for y in range(HEIGHT)]
-    for y in range(0, HEIGHT * CELL, 8):
-        for x in range(0, WIDTH * CELL, 8):
-            if (x * 3 + y * 7) % 40 in (0, 8):
-                draw.line((x + 1, y + 5, x + 3, y + 4), "#75904b")
-                draw.point((x + 6, y + 2), "#405a35")
-    for y in range(HEIGHT):
-        for x in range(WIDTH):
-            if grid[y][x] == "G" or (x, y) == FARM_ENTRANCE:
-                continue
-            px, py = x * CELL, y * CELL
-            draw.rectangle((px, py + 5, px + 15, py + 7), fill=DARK)
-            draw.rectangle((px, py + 11, px + 15, py + 13), fill=DARK)
-            draw.rectangle((px + 2, py + 3, px + 5, py + 15), fill=WOOD)
-            draw.line((px + 3, py + 4, px + 3, py + 12), GOLD)
-    draw.rectangle((4 * CELL, 10 * CELL + 4, WIDTH * CELL - 1, 11 * CELL - 2), fill="#b69a55")
-    draw.rectangle((16, 10 * CELL + 6, 4 * CELL, 11 * CELL - 4), fill="#b69a55")
-    grid[FARM_ENTRANCE[1]][FARM_ENTRANCE[0]] = "G"
-    for index, (x, y) in enumerate(FARM_PLOTS):
-        image.paste(draw_plot(index >= 6, 0), (x * CELL, y * CELL))
-        grid[y][x] = "keepn"
+def farm_source():
+    return json.loads(FARM_LAYOUT.read_text(encoding="utf-8"))
+
+
+def farm_plots(layout, definitions):
+    by_id = {obj["id"]: obj for obj in definitions}
+    crops, trees = [], []
+    for instance in layout["stamps"]:
+        obj = instance if "cells" in instance else by_id[instance["object"]]
+        if "plotType" in obj:
+            if obj.get("tileSize", 16) != 16 or instance["x"] % 16 or instance["y"] % 16 or len(obj["cells"]) != 1 or len(obj["cells"][0]) != 1:
+                raise ValueError("A growing plot occupies one farm cell")
+            (trees if obj["plotType"] == "orchard" else crops).append((instance["x"]//16, instance["y"]//16))
+    plots = crops + trees
+    if not 1 <= len(plots) <= 32:
+        raise ValueError("The farm save format supports one to 32 growing plots")
+    if len(set(plots)) != len(plots):
+        raise ValueError("Growing plots overlap")
+    return plots, len(crops)
+
+
+def farm_tile(sheet, tile):
+    cols = sheet.width // CELL
+    if not 0 <= tile < cols * (sheet.height // CELL):
+        raise ValueError("Invalid farm tile")
+    x, y = tile % cols * CELL, tile // cols * CELL
+    return sheet.crop((x, y, x+CELL, y+CELL))
+
+
+def draw_farm(layout=None, definitions=None):
+    layout = farm_source() if layout is None else layout
+    definitions = object_library() if definitions is None else definitions
+    resolved = resolve_grid(layout, "Farm", definitions)
+    tiles = resolved["tiles"]
+    plots, _ = farm_plots(layout, definitions)
+    sheet = Image.open(ROOT / "assets/farm-tiles.png").convert("RGB")
+    image = Image.new("RGB", (WIDTH*CELL, HEIGHT*CELL))
+    grid = []
+    for y, row in enumerate(tiles):
+        grid.append([])
+        for x, (tile, fx, fy) in enumerate(row):
+            art = farm_tile(sheet, tile)
+            if fx: art = art.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+            if fy: art = art.transpose(Image.Transpose.FLIP_TOP_BOTTOM)
+            image.paste(art, (x*CELL,y*CELL))
+            inside = 0 < x < WIDTH-1 and 0 < y < HEIGHT-1
+            if (x,y) in plots and (not inside or (x,y) == FARM_SPAWN):
+                raise ValueError("Place growing plots inside the fence and clear of the entrance")
+            grid[-1].append("G" if (inside or (x,y) == FARM_ENTRANCE) and (x,y) not in plots else "keepn")
+    for (x,y),(sx,sy,fx,fy) in resolved["patches"].items():
+        art = sheet.crop((sx,sy,sx+8,sy+8))
+        if fx: art = art.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+        if fy: art = art.transpose(Image.Transpose.FLIP_TOP_BOTTOM)
+        image.paste(art,(x,y))
+    check_room(grid, FARM_SPAWN, FARM_ENTRANCE)
+    for x,y in plots:
+        if not any(grid[cy][cx] == "G" for cx,cy in ((x-1,y),(x+1,y),(x,y-1),(x,y+1))):
+            raise ValueError("Every growing plot needs an adjacent walkable cell")
     return image, grid
-
-
-def draw_plot(orchard, stage):
-    image = Image.new("RGB", (CELL, CELL), "#658447")
-    draw = ImageDraw.Draw(image)
-    draw.rounded_rectangle((0, 1, 15, 14), radius=3, fill=DARK, outline=WOOD)
-    for y in (4, 8, 12):
-        draw.line((2, y, 13, y), HONEY if orchard else WOOD)
-    if stage == 1:
-        draw.point((7, 9), GOLD)
-        draw.point((8, 8), GOLD)
-    elif stage >= 2:
-        draw.line((7, 12, 7, 5), WOOD if orchard else "#a9bd59", 2)
-        draw.ellipse((3, 4, 12, 8), "#779957")
-        if stage >= 3:
-            draw.ellipse((2, 2, 13, 9), "#547245")
-            for x, y in ((4, 5), (8, 3), (10, 6)):
-                draw.rectangle((x, y, x + 1, y + 1), fill="#c8624c" if orchard else GOLD)
-    return image
 
 
 class InteriorAtlas:
@@ -335,17 +351,21 @@ def add_farm(maps, town, town_index, town_road, town_landing):
 
 
 def farm_asm(atlas):
-    lines = [f".define FARM_PLOT_COUNT {len(FARM_PLOTS)}", ".define FARM_FIRST_TREE 6",
+    definitions = object_library()
+    plots, first_tree = farm_plots(farm_source(), definitions)
+    sheet = Image.open(ROOT / "assets/farm-tiles.png").convert("RGB")
+    lines = [f".define FARM_PLOT_COUNT {len(plots)}", f".define FARM_FIRST_TREE {first_tree}",
              "FarmPlotCoords:"]
-    for x, y in FARM_PLOTS:
+    for x, y in plots:
         lines.append(f"\t.db {x}, {y}")
     lines.append("FarmPlotVram:")
-    for x, y in FARM_PLOTS:
+    for x, y in plots:
         lines.append(f"\t.dw {y * 64 + x * 2}")
     lines.append("FarmPlotTiles:")
-    for orchard in (False, True):
-        for stage in range(4):
-            art = draw_plot(orchard, stage)
+    for key in ("farm-crop", "farm-orchard"):
+        obj = next(obj for obj in definitions if obj["id"] == key)
+        for tile in [obj["cells"][0][0], *obj["growthTiles"]]:
+            art = farm_tile(sheet, tile)
             words = [str(atlas.tile(art, x, y)) for y in range(2) for x in range(2)]
             lines.append("\t.dw " + ", ".join(words))
     return lines

@@ -126,7 +126,7 @@ TownHavePlot:
 	lsr a
 	tax
 	sta.l farm_selected
-	lda.l farm_plots,x
+	jsr FarmReadStage
 	beq TownPlantPrompt
 	cmp #3
 	beq TownHarvestPrompt
@@ -201,7 +201,7 @@ TownApplyPlant:
 	lda.l farm_selected
 	tax
 	lda #1
-	sta.l farm_plots,x
+	jsr FarmWriteStage
 TownCancelInput:
 	jmp TownCancel
 TownEnterWell:
@@ -232,7 +232,7 @@ TownHarvest:
 	inc a
 	sta.l farm_vegetables
 	lda #0
-	sta.l farm_plots,x
+	jsr FarmWriteStage
 	bra TownCancel
 TownPickFruit:
 	lda.l farm_fruit
@@ -241,7 +241,7 @@ TownPickFruit:
 	inc a
 	sta.l farm_fruit
 	lda #2
-	sta.l farm_plots,x
+	jsr FarmWriteStage
 	bra TownCancel
 TownSleep:
 	jsr TownClose
@@ -406,7 +406,7 @@ FarmDrawBegin:
 	.index 16
 	ldx #0
 FarmDrawPlot:
-	lda.l farm_plots,x
+	jsr FarmReadStage
 	beq FarmDrawNext
 	cpx #FARM_FIRST_TREE
 	bcc FarmDrawCrop
@@ -449,7 +449,92 @@ FarmDrawNext:
 	bcc FarmDrawPlot
 	plp
 	rtl
+; Four 2-bit stages per saved byte. Slots 0..7 retain their original low bits.
+; Call with 8-bit A. Preserve X and Y for both the interaction and VRAM loops.
+FarmReadStage:
+    phx
+    phy
+    php
+    sep #$10
+    .index 8
+    txa
+    lsr a
+    lsr a
+    lsr a
+    tay
+    txa
+    and #7
+    tax
+    lda.l farm_plots,x
+    cpy #0
+    beq FarmReadDone
+FarmReadShift:
+    lsr a
+    lsr a
+    dey
+    bne FarmReadShift
+FarmReadDone:
+    plp
+    ply
+    plx
+    and #3
+    rts
+
+FarmWriteStage:
+    .accu 8
+    .index 8
+    ; All writers use 8-bit indices. $90 and $91 are local scratch.
+    pha
+    sta $90
+    phx
+    phy
+    txa
+    lsr a
+    lsr a
+    lsr a
+    tay
+    lda #3
+    cpy #0
+    beq FarmWriteMask
+FarmWriteShift:
+    asl a
+    asl a
+    asl $90
+    asl $90
+    dey
+    bne FarmWriteShift
+FarmWriteMask:
+    eor #$ff
+    sta $91
+    txa
+    and #7
+    tax
+    lda.l farm_plots,x
+    and $91
+    ora $90
+    sta.l farm_plots,x
+    ply
+    plx
+    pla
+    rts
+
 .include "town-save.asm"
+.macro CalendarWord args row, column, index, table
+	rep #$30
+	.accu 16
+	.index 16
+	lda.l index
+	and #$00ff
+	asl a
+	tax
+	lda.l table,x
+	tay
+	ldx #row*32+column
+	sep #$20
+	.accu 8
+	jsr TownCopyText
+.endm
+
 .include "town-services.asm"
 .include "town-storage.asm"
 .include "town-calendar.asm"
