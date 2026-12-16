@@ -77,7 +77,12 @@ FieldTownInput:
 	rtl
 FieldTryOpen:
 	lda sign_open
+	beq FieldCheckObject
+	cmp #JOB_BOARD_OPEN
 	bne FieldControlsFree
+	jsl TownBoardInput
+	rtl
+FieldCheckObject:
 	jsr PressedA
 	bcc FieldTryQuick
 	jsr FrontTile
@@ -333,9 +338,10 @@ UiBackQuick:
 	jsl FieldMenuCompose
 	rts
 UiClose:
+	; The quick menu only uses sprites. The next VBlank removes them
+	; without blanking the screen or reloading the field graphics.
 	lda #0
 	sta.l field_ui
-	jsl CloseFieldScreen
 	rts
 
 FieldMenuCompose:

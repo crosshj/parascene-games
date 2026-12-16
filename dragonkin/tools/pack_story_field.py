@@ -1483,8 +1483,7 @@ def build_maps():
     ]
     maps[well_index]["warps"][0] = (8, 2, town_index, 2, 12, 2)
     town["interior_atlas"] = pack_town_interiors.add_rooms(maps, town, town_index)
-    pack_town_interiors.add_farm(maps, town, town_index, pack_veyrwood_town.FARM_ROAD,
-                                pack_veyrwood_town.FARM_ROAD_RETURN)
+    pack_town_interiors.add_farm(maps, town, town_index)
 
     for item in maps:
         # The editor town is already walled. These passes would plant forest
@@ -2273,7 +2272,8 @@ def bake(out):
     for item, blob, collision, warps in zip(maps, map_blobs, col_blobs, warp_blobs):
         # Zero is reserved for the border. Every field tile must have a
         # distinct byte-sized Mode 7 name, including the zoom-out margin.
-        if not item.get("veyrwood_atlas") and len(set(struct.unpack("<4096H", blob))) > 255:
+        # Town and its interiors never enter BattleTouch's Mode 7 capture.
+        if item is not town_item and not item.get("veyrwood_atlas") and len(set(struct.unpack("<4096H", blob))) > 255:
             raise ValueError(f"{item['name']} exceeds the Mode 7 tile budget")
         (out / f"story-{item['name']}.map").write_bytes(blob)
         (out / f"story-{item['name']}.col").write_bytes(collision)
@@ -2425,17 +2425,13 @@ def bake(out):
     lines.append(f".define STORY_WELL_MAP {well_map}")
     lines.append(f".define TOWN_WELL_X {pack_veyrwood_town.WELL[0]}")
     lines.append(f".define TOWN_WELL_Y {pack_veyrwood_town.WELL[1]}")
-    for name, (x, y) in (("SHIP", pack_veyrwood_town.SHIPPING_BIN),
-                        ("BOARD", pack_veyrwood_town.QUEST_BOARD)):
+    for name, (x, y) in (("SHIP", town_item["services"]["shipping-bin"]),
+                        ("BOARD", town_item["services"]["job-board"])):
         lines.append(f".define TOWN_{name}_X {x}")
         lines.append(f".define TOWN_{name}_Y {y}")
     for role in ("inn", "apothecary", "general store"):
         item = next(item for item in maps if item.get("role") == role)
         lines.append(f".define TOWN_{role.replace(' ', '_').upper()}_MAP {item['index']}")
-    home = maps[open_map]['grid']
-    home_x, home_y = next((x, y) for y, row in enumerate(home) for x, cell in enumerate(row) if cell == 'kael')
-    lines.append(f".define KAEL_HOME_X {home_x}")
-    lines.append(f".define KAEL_HOME_Y {home_y}")
     lines.append(f".define FIELD_ANIM_HOLD {hold}")
     lines.append(f".define FIELD_ANIM_FRAMES {len(water_frames)}")
     lines.append(f".define FIELD_ANIM_BYTES {anim_bytes}")

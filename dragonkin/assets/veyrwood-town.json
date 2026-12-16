@@ -241,7 +241,7 @@
       "sy": 48,
       "w": 8,
       "h": 8,
-      "x": 136,
+      "x": 152,
       "y": 64
     },
     {
@@ -261,47 +261,47 @@
       "sy": 56,
       "w": 8,
       "h": 8,
+      "x": 152,
+      "y": 72
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 176,
+      "sy": 32,
+      "w": 8,
+      "h": 8,
+      "x": 136,
+      "y": 64
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 184,
+      "sy": 32,
+      "w": 8,
+      "h": 8,
+      "x": 144,
+      "y": 64
+    },
+    {
+      "sheet": "puny",
+      "file": "docs/veyrwood-town-puny.png",
+      "sx": 176,
+      "sy": 40,
+      "w": 8,
+      "h": 8,
       "x": 136,
       "y": 72
     },
     {
       "sheet": "puny",
       "file": "docs/veyrwood-town-puny.png",
-      "sx": 176,
-      "sy": 32,
-      "w": 8,
-      "h": 8,
-      "x": 144,
-      "y": 64
-    },
-    {
-      "sheet": "puny",
-      "file": "docs/veyrwood-town-puny.png",
-      "sx": 184,
-      "sy": 32,
-      "w": 8,
-      "h": 8,
-      "x": 152,
-      "y": 64
-    },
-    {
-      "sheet": "puny",
-      "file": "docs/veyrwood-town-puny.png",
-      "sx": 176,
-      "sy": 40,
-      "w": 8,
-      "h": 8,
-      "x": 144,
-      "y": 72
-    },
-    {
-      "sheet": "puny",
-      "file": "docs/veyrwood-town-puny.png",
       "sx": 184,
       "sy": 40,
       "w": 8,
       "h": 8,
-      "x": 152,
+      "x": 144,
       "y": 72
     },
     {
@@ -1066,12 +1066,23 @@
     },
     {
       "sheet": "puny",
+      "tileSize": 16,
+      "cells": [
+        [
+          1
+        ]
+      ],
+      "x": 144,
+      "y": 48
+    },
+    {
+      "sheet": "puny",
       "file": "docs/veyrwood-town-puny.png",
       "sx": 256,
       "sy": 16,
       "w": 8,
       "h": 8,
-      "x": 144,
+      "x": 136,
       "y": 48
     },
     {
@@ -1081,7 +1092,7 @@
       "sy": 16,
       "w": 8,
       "h": 8,
-      "x": 152,
+      "x": 144,
       "y": 48
     },
     {
@@ -1091,7 +1102,7 @@
       "sy": 24,
       "w": 8,
       "h": 8,
-      "x": 144,
+      "x": 136,
       "y": 56
     },
     {
@@ -1101,7 +1112,7 @@
       "sy": 24,
       "w": 8,
       "h": 8,
-      "x": 152,
+      "x": 144,
       "y": 56
     },
     {
@@ -10272,12 +10283,7 @@
     {
       "object": "ff1-cottage-wn",
       "x": 32,
-      "y": 0
-    },
-    {
-      "object": "ff1-cottage-np",
-      "x": 128,
-      "y": 0
+      "y": 8
     },
     {
       "object": "ff1-cottage-cc",
@@ -11782,86 +11788,6 @@
       "w": 8,
       "h": 8,
       "x": 224,
-      "y": 176
-    },
-    {
-      "sheet": "puny",
-      "file": "docs/veyrwood-town-puny.png",
-      "sx": 24,
-      "sy": 416,
-      "w": 8,
-      "h": 8,
-      "x": 232,
-      "y": 176
-    },
-    {
-      "sheet": "puny",
-      "file": "docs/veyrwood-town-puny.png",
-      "sx": 16,
-      "sy": 424,
-      "w": 8,
-      "h": 8,
-      "x": 224,
-      "y": 184
-    },
-    {
-      "sheet": "puny",
-      "file": "docs/veyrwood-town-puny.png",
-      "sx": 24,
-      "sy": 424,
-      "w": 8,
-      "h": 8,
-      "x": 232,
-      "y": 184
-    },
-    {
-      "sheet": "puny",
-      "file": "docs/veyrwood-town-puny.png",
-      "sx": 16,
-      "sy": 416,
-      "w": 8,
-      "h": 8,
-      "x": 272,
-      "y": 176
-    },
-    {
-      "sheet": "puny",
-      "file": "docs/veyrwood-town-puny.png",
-      "sx": 24,
-      "sy": 416,
-      "w": 8,
-      "h": 8,
-      "x": 280,
-      "y": 176
-    },
-    {
-      "sheet": "puny",
-      "file": "docs/veyrwood-town-puny.png",
-      "sx": 16,
-      "sy": 424,
-      "w": 8,
-      "h": 8,
-      "x": 272,
-      "y": 184
-    },
-    {
-      "sheet": "puny",
-      "file": "docs/veyrwood-town-puny.png",
-      "sx": 24,
-      "sy": 424,
-      "w": 8,
-      "h": 8,
-      "x": 280,
-      "y": 184
-    },
-    {
-      "sheet": "puny",
-      "file": "docs/veyrwood-town-puny.png",
-      "sx": 16,
-      "sy": 416,
-      "w": 8,
-      "h": 8,
-      "x": 224,
       "y": 288
     },
     {
@@ -12213,86 +12139,6 @@
       "h": 8,
       "x": 40,
       "y": 56
-    },
-    {
-      "sheet": "puny",
-      "file": "docs/veyrwood-town-puny.png",
-      "sx": 160,
-      "sy": 480,
-      "w": 8,
-      "h": 8,
-      "x": 32,
-      "y": 64
-    },
-    {
-      "sheet": "puny",
-      "file": "docs/veyrwood-town-puny.png",
-      "sx": 168,
-      "sy": 480,
-      "w": 8,
-      "h": 8,
-      "x": 40,
-      "y": 64
-    },
-    {
-      "sheet": "puny",
-      "file": "docs/veyrwood-town-puny.png",
-      "sx": 160,
-      "sy": 488,
-      "w": 8,
-      "h": 8,
-      "x": 32,
-      "y": 72
-    },
-    {
-      "sheet": "puny",
-      "file": "docs/veyrwood-town-puny.png",
-      "sx": 168,
-      "sy": 488,
-      "w": 8,
-      "h": 8,
-      "x": 40,
-      "y": 72
-    },
-    {
-      "sheet": "puny",
-      "file": "docs/veyrwood-town-puny.png",
-      "sx": 112,
-      "sy": 480,
-      "w": 8,
-      "h": 8,
-      "x": 208,
-      "y": 224
-    },
-    {
-      "sheet": "puny",
-      "file": "docs/veyrwood-town-puny.png",
-      "sx": 120,
-      "sy": 480,
-      "w": 8,
-      "h": 8,
-      "x": 216,
-      "y": 224
-    },
-    {
-      "sheet": "puny",
-      "file": "docs/veyrwood-town-puny.png",
-      "sx": 112,
-      "sy": 488,
-      "w": 8,
-      "h": 8,
-      "x": 208,
-      "y": 232
-    },
-    {
-      "sheet": "puny",
-      "file": "docs/veyrwood-town-puny.png",
-      "sx": 120,
-      "sy": 488,
-      "w": 8,
-      "h": 8,
-      "x": 216,
-      "y": 232
     },
     {
       "sheet": "puny",
@@ -13215,7 +13061,7 @@
           30
         ]
       ],
-      "x": 144,
+      "x": 136,
       "y": 48
     },
     {
@@ -13349,6 +13195,208 @@
       ],
       "x": 144,
       "y": 384
+    },
+    {
+      "object": "garden",
+      "x": 112,
+      "y": 0
+    },
+    {
+      "sheet": "Overworld",
+      "tileSize": 16,
+      "cells": [
+        [
+          721
+        ]
+      ],
+      "x": 96,
+      "y": 0
+    },
+    {
+      "sheet": "Overworld",
+      "tileSize": 16,
+      "cells": [
+        [
+          775
+        ]
+      ],
+      "x": 96,
+      "y": 0
+    },
+    {
+      "sheet": "Overworld",
+      "tileSize": 16,
+      "cells": [
+        [
+          799
+        ]
+      ],
+      "x": 96,
+      "y": 0
+    },
+    {
+      "sheet": "Overworld",
+      "tileSize": 16,
+      "cells": [
+        [
+          799
+        ]
+      ],
+      "x": 80,
+      "y": 0
+    },
+    {
+      "sheet": "Overworld",
+      "tileSize": 16,
+      "cells": [
+        [
+          799
+        ]
+      ],
+      "x": 80,
+      "y": 0
+    },
+    {
+      "sheet": "Overworld",
+      "tileSize": 16,
+      "cells": [
+        [
+          0
+        ]
+      ],
+      "x": 96,
+      "y": 0
+    },
+    {
+      "sheet": "Overworld",
+      "tileSize": 16,
+      "cells": [
+        [
+          721
+        ]
+      ],
+      "x": 96,
+      "y": 0
+    },
+    {
+      "sheet": "Overworld",
+      "tileSize": 16,
+      "cells": [
+        [
+          0
+        ]
+      ],
+      "x": 16,
+      "y": 48
+    },
+    {
+      "sheet": "Overworld",
+      "tileSize": 16,
+      "cells": [
+        [
+          0
+        ]
+      ],
+      "x": 32,
+      "y": 48
+    },
+    {
+      "sheet": "Overworld",
+      "tileSize": 16,
+      "cells": [
+        [
+          0
+        ]
+      ],
+      "x": 0,
+      "y": 48
+    },
+    {
+      "sheet": "Overworld",
+      "tileSize": 16,
+      "cells": [
+        [
+          747
+        ]
+      ],
+      "x": 0,
+      "y": 48
+    },
+    {
+      "sheet": "Overworld",
+      "tileSize": 16,
+      "cells": [
+        [
+          703
+        ]
+      ],
+      "x": 96,
+      "y": 16
+    },
+    {
+      "sheet": "Overworld",
+      "tileSize": 16,
+      "cells": [
+        [
+          703
+        ]
+      ],
+      "x": 176,
+      "y": 16
+    },
+    {
+      "sheet": "Overworld",
+      "tileSize": 16,
+      "cells": [
+        [
+          757
+        ]
+      ],
+      "x": 96,
+      "y": 32
+    },
+    {
+      "sheet": "Overworld",
+      "tileSize": 16,
+      "cells": [
+        [
+          757
+        ]
+      ],
+      "x": 176,
+      "y": 32
+    },
+    {
+      "sheet": "Overworld",
+      "tileSize": 16,
+      "cells": [
+        [
+          30
+        ]
+      ],
+      "x": 48,
+      "y": 48
+    },
+    {
+      "sheet": "Overworld",
+      "tileSize": 16,
+      "cells": [
+        [
+          58
+        ]
+      ],
+      "x": 48,
+      "y": 64
+    },
+    {
+      "object": "shipping-bin",
+      "x": 272,
+      "y": 160
+    },
+    {
+      "object": "job-board",
+      "x": 224,
+      "y": 160
     }
   ]
 }

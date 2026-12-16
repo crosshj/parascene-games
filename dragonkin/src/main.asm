@@ -120,6 +120,10 @@
 .define peon_sx $0068
 .define peon_sy $006a
 .define step_side $006c
+.define garden_exit_held $006d
+.define warp_effect $006e
+.define WARP_WIPE 1
+.define WARP_FADE 2
 .define toast_time $0070
 ; Past the direct page and past the audio driver's RAM at $0100-$0117.
 ; $005a-$0065 is warp scratch, so the peon and the battle state live above both.
@@ -206,6 +210,7 @@
 .define sign_ptr $0074
 .define sign_count $0077
 .define sign_open $0078
+.define JOB_BOARD_OPEN 2
 ; Zero while a sign is held. Once the walker moves, the window counts down
 ; through the stippled tiles. The two light copies hold for two frames.
 ; The two sparse copies hold for one, so the dissolve speeds up as it goes.
@@ -495,6 +500,7 @@ EnterField:
 	stz walk_time
 	stz walk_frame
 	stz step_side
+	stz garden_exit_held
 	jsr UpdateFieldCamera
 	.accu 8
 	jsr UpdateFieldPlayer
@@ -659,6 +665,14 @@ FieldStep:
 	lda #$ff
 	sta move_dy
 StepDown:
+	; Consume the south gate press until release, but allow immediate turns.
+	lda garden_exit_held
+	beq StepReadDown
+	lda held+1
+	and #$04
+	bne StepLeft
+	stz garden_exit_held
+StepReadDown:
 	lda held+1
 	and #$04
 	beq StepLeft
@@ -2920,18 +2934,19 @@ EnterStory:
 	sta $2100
 	jsr UploadStoryGfx
 	.accu 8
-	; Kael starts on the path south of his door, facing the house.
+	; Kael starts on the path south of his door, facing the camera.
 	lda #STORY_OPEN_MAP
 	sta map_id
 	jsr LoadStorySpawn
 	.accu 8
 	jsr LoadStoryMap
 	.accu 8
-	lda #1
-	sta facing
+	stz facing
 	stz walk_time
 	stz walk_frame
 	stz step_side
+	stz garden_exit_held
+	stz warp_effect
 	stz idle_time
 	stz peon_xh
 	stz battle
@@ -2948,14 +2963,7 @@ EnterStory:
 	sta.l field_ui
 	sta.l rest_phase
 	.accu 8
-	rep #$20
-	.accu 16
-	lda #PEON_X
-	sta peon_wx
-	lda #PEON_Y
-	sta peon_wy
-	sep #$20
-	.accu 8
+	jsl ResetPeonPosition
 	jsr UpdateFieldCamera
 	.accu 8
 	jsr UpdateFieldPlayer
@@ -3326,6 +3334,24 @@ WarpScan:
 	lda [warp_ptr],y
 	sta $65
 	iny
+	; The garden arch is centered on a tile boundary. Match the player's
+	; left edge against the left approach cell for a centered 16px opening.
+	lda $62
+	cmp #TOWN_FARM_MAP
+	bne WarpNormalX
+	rep #$20
+	.accu 16
+	lda player_x+1
+	lsr a
+	lsr a
+	lsr a
+	lsr a
+	sep #$20
+	.accu 8
+	cmp $60
+	beq WarpXOk
+	jmp WarpMore
+WarpNormalX:
 	lda $60
 	cmp tile_x
 	beq WarpXOk
@@ -3337,10 +3363,13 @@ WarpXOk:
 	jmp WarpMore
 WarpYOk:
 	lda $65
-	beq WarpPlace
+	beq WarpDirect
 	; Side 2 lands on the named tile. Side 1 steps one tile past it.
 	cmp #$02
-	beq WarpPlace
+	bne WarpCheckSide
+WarpDirect:
+	jmp WarpPlace
+WarpCheckSide:
 	cmp #$03
 	beq WarpOverlap
 	cmp #WARP_NORTH_DOOR
@@ -3367,7 +3396,19 @@ WarpDoor:
 	; facade may enter it, so standing at the return point is safe.
 	lda move_dy
 	inc a
-	beq WarpOverlap
+	bne WarpDoorMiss
+	lda $62
+	cmp #TOWN_FARM_MAP
+	bne WarpOverlap
+	; At the garden, walk up to the fence. Allow one pixel of
+	; tolerance because movement can skip over the last pixel.
+	lda player_y+1
+	clc
+	adc #FEET_Y
+	and #$0f
+	cmp #2
+	bcc WarpPlace
+WarpDoorMiss:
 	jmp WarpMore
 WarpOverlap:
 	; Side 3: the sprite top is four pixels into the tile above, over the graphic.
@@ -3418,7 +3459,7 @@ WarpByFacing:
 WarpUp:
 	dec $64
 WarpPlace:
-	jsl SetWarpDestination
+	stz garden_exit_held
 	rep #$20
 	.accu 16
 	lda $63
@@ -3427,9 +3468,38 @@ WarpPlace:
 	asl a
 	asl a
 	asl a
-	clc
-	adc #$0004
 	sta land_px
+	sep #$20
+	.accu 8
+	; Room doors and the garden gate are one tile wide. Center the
+	; 16px player in that tile in both directions, except at the town arch.
+	lda $65
+	cmp #WARP_NORTH_DOOR
+	beq WarpDestinationReady
+	lda map_id
+	cmp #TOWN_FARM_MAP
+	beq WarpTownArch
+	cmp #FIRST_TOWN_INTERIOR
+	bcs WarpDestinationReady
+	lda #4
+	bra WarpOffset
+WarpTownArch:
+	lda #1
+	sta garden_exit_held
+	lda #8
+WarpOffset:
+	rep #$20
+	.accu 16
+	and #$00ff
+	clc
+	adc land_px
+	sta land_px
+	sep #$20
+	.accu 8
+WarpDestinationReady:
+	jsl SetWarpDestination
+	rep #$20
+	.accu 16
 	lda $64
 	and #$00ff
 	asl a
@@ -3439,11 +3509,39 @@ WarpPlace:
 	clc
 	adc #$0001
 	sta land_py
+	sep #$20
+	.accu 8
+	lda $65
+	cmp #WARP_NORTH_DOOR
+	bne WarpCheckGardenReturn
+	lda map_id
+	cmp #TOWN_FARM_MAP
+	beq WarpLandingReady
+	; Stand just above the threshold, clear of the south exit trigger.
+	rep #$20
+	.accu 16
+	lda land_py
+	clc
+	adc #9
+	sta land_py
+	bra WarpLandingReady
+WarpCheckGardenReturn:
+	.accu 8
+	lda garden_exit_held
+	beq WarpLandingReady
+	; Center the feet (origin + 13) on the path (tile top + 8).
+	rep #$20
+	.accu 16
+	lda land_py
+	sec
+	sbc #6
+	sta land_py
+WarpLandingReady:
 	sep #$30
 	.accu 8
 	.index 8
 	plp
-	jsl StoryTransition
+	jsl WarpTransition
 	.accu 8
 	rts
 WarpMore:
@@ -3470,7 +3568,15 @@ StoryTransition:
 	.accu 8
 	jsr FlushFieldPpu
 	.accu 8
+	; Keep the destination dark through the first frame of a town arrival.
+	lda warp_effect
+	cmp #WARP_FADE
+	bne StoryFullBrightness
+	lda #0
+	bra StoryShowMap
+StoryFullBrightness:
 	lda #$0f
+StoryShowMap:
 	sta $2100
 	lda #$81
 	sta $4200
@@ -3706,30 +3812,10 @@ StoryTalk:
 	.index 8
 	lda edge
 	and #$80
-	bne TalkButton
+	bne TalkSigns
 	lda edge+1
 	and #$80
 	beq TalkDone
-TalkButton:
-	; Only fresh A at the packed solid house tile starts rest. B still talks.
-	lda edge
-	and #$80
-	beq TalkSigns
-	lda map_id
-	cmp #STORY_OPEN_MAP
-	bne TalkSigns
-	jsr FrontTile
-	lda tile_x
-	cmp #KAEL_HOME_X
-	bne TalkSigns
-	lda tile_y
-	cmp #KAEL_HOME_Y
-	bne TalkSigns
-	lda #1
-	sta.l rest_phase
-	lda #0
-	sta.l rest_tick
-	rtl
 TalkSigns:
 	lda sign_count
 	beq TalkDone
@@ -3939,7 +4025,113 @@ NoStoryToast:
 	stz toast_time
 	rtl
 
+; Clip the whole screen (including objects) outside color window 1.
+; The normal field NMI keeps the music and display running between steps.
+DoorWipeEdges:
+	.db 0, 6, 20, 40, 64, 88, 108, 122
+DoorWipeStep:
+	.accu 8
+	.index 8
+	wai
+	lda.l DoorWipeEdges,x
+	sta $2126
+	eor #$ff
+	sta $2127
+	lda #$20
+	sta $2125
+	lda #$40
+	sta $2130
+	rts
+
+; Wait for the field NMI before setting brightness for the next frame.
+TownFadeLevels:
+	.db 15, 14, 12, 9, 6, 3, 1, 0
+TownFadeStep:
+	wai
+	lda.l TownFadeLevels,x
+	sta $2100
+	rts
+
+WarpTransition:
+	.accu 8
+	.index 8
+	jsl StoryTransition
+	lda warp_effect
+	beq WarpEffectDone
+	ldx #7
+	cmp #WARP_FADE
+	beq TownFadeIn
+DoorWipeOpen:
+	jsr DoorWipeStep
+	dex
+	bpl DoorWipeOpen
+	stz $2130
+	stz $2125
+	bra WarpEffectClear
+TownFadeIn:
+	dex
+	jsr TownFadeStep
+	cpx #0
+	bne TownFadeIn
+WarpEffectClear:
+	stz warp_effect
+WarpEffectDone:
+	rtl
+
 SetWarpDestination:
+	.accu 8
+	stz warp_effect
+	; Fade through black in both directions between Veyrwood and forest map 0.
+	lda map_id
+	beq CheckTownArrival
+	cmp #STORY_OPEN_MAP
+	bne CheckDoorWipe
+	lda $62
+	bne CheckDoorWipe
+	bra TownFadeBegin
+CheckTownArrival:
+	lda $62
+	cmp #STORY_OPEN_MAP
+	bne WarpFacing
+TownFadeBegin:
+	php
+	sep #$10
+	.index 8
+	lda #WARP_FADE
+	sta warp_effect
+	ldx #1
+TownFadeOut:
+	jsr TownFadeStep
+	inx
+	cpx #8
+	bcc TownFadeOut
+	plp
+	bra WarpFacing
+CheckDoorWipe:
+	; Only Veyrwood rooms and the garden occupy the interior map range.
+	lda map_id
+	cmp #FIRST_TOWN_INTERIOR
+	bcs DoorWipeBegin
+	lda $62
+	cmp #FIRST_TOWN_INTERIOR
+	bcc WarpFacing
+DoorWipeBegin:
+	php
+	sep #$10
+	.index 8
+	ldx #WARP_WIPE
+	stx warp_effect
+DoorWipeClose:
+	jsr DoorWipeStep
+	inx
+	cpx #8
+	bcc DoorWipeClose
+	wai
+	; Keep the map upload hidden until the next field VBlank.
+	lda #$c0
+	sta $2130
+	plp
+WarpFacing:
 	.accu 8
 	lda $65
 	cmp #WARP_NORTH_DOOR
@@ -3952,8 +4144,27 @@ WarpFaceSouth:
 	bne WarpSetMap
 	stz facing
 WarpSetMap:
+	; Only the town gate resets the position chosen after fleeing.
+	lda map_id
+	cmp #STORY_OPEN_MAP
+	bne WarpStoreMap
+	lda $62
+	bne WarpStoreMap
+	jsl ResetPeonPosition
+WarpStoreMap:
 	lda $62
 	sta map_id
+	rtl
+
+ResetPeonPosition:
+	rep #$20
+	.accu 16
+	lda #PEON_X
+	sta peon_wx
+	lda #PEON_Y
+	sta peon_wy
+	sep #$20
+	.accu 8
 	rtl
 .ends
 .endif

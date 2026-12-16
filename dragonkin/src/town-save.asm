@@ -264,6 +264,11 @@ DiaryReadByte:
 	DiaryCopy diary_record+DIARY_LEVEL_OFFSET, btl_level, 36
 	DiaryCopy diary_record+DIARY_DAY_OFFSET, town_day, TOWN_STATE_BYTES
 	plb
+	sep #$20
+	.accu 8
+	stz facing
+	rep #$20
+	.accu 16
 	lda #3
 	rts
 DiaryReadFailed:

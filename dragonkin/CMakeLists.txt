@@ -299,6 +299,7 @@ add_custom_command(
 		"${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_town_interiors.py"
 		"${CMAKE_CURRENT_SOURCE_DIR}/docs/veyrwood-town-plan.png"
 		"${CMAKE_CURRENT_SOURCE_DIR}/docs/veyrwood-town-puny.png"
+		"${CMAKE_CURRENT_SOURCE_DIR}/assets/garden.png"
 		"${CMAKE_CURRENT_SOURCE_DIR}/assets/ff1-town-tiles.png"
         "${CMAKE_CURRENT_SOURCE_DIR}/assets/farm-tiles.png"
         "${CMAKE_CURRENT_SOURCE_DIR}/assets/veyrwood-farm.json"

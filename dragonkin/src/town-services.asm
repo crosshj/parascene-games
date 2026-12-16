@@ -1,5 +1,4 @@
-; Food, simple counter services, and the first quest use the same deliberate
-; facing and confirmation UI as the well and the farm.
+; Town services and the delivery board.
 .define TOWN_SHIPMENT_PAY 5
 .define TOWN_INN_PRICE 10
 .define TOWN_POTION_PRICE 8
@@ -64,19 +63,17 @@ TownExteriorService:
 	bne TownBoardCheck
 	lda tile_y
 	cmp #TOWN_SHIP_Y
-	bne TownServiceMiss
+	bne TownBoardCheck
 	lda #TOWN_SHIPPING
 	jmp TownOpenChoice
 TownBoardCheck:
+	lda tile_x
 	cmp #TOWN_BOARD_X
 	bne TownServiceMiss
 	lda tile_y
 	cmp #TOWN_BOARD_Y
 	bne TownServiceMiss
-	lda.l town_quest
-	clc
-	adc #TOWN_QUEST_OFFER
-	jmp TownOpenChoice
+	jmp TownReadBoard
 TownServiceMiss:
 	clc
 	rtl
@@ -98,18 +95,7 @@ TownServiceShop:
 	bne TownServiceHerb
 	jmp TownBuyPotion
 TownServiceHerb:
-	cmp #TOWN_HERB
-	bne TownServiceQuest
 	jmp TownBuyHerb
-TownServiceQuest:
-	cmp #TOWN_QUEST_OFFER
-	bne TownDeliver
-	lda #1
-	sta.l town_quest
-	lda #TOWN_QUEST_DELIVERY
-	jmp TownServiceNotice
-TownDeliver:
-	jmp TownQuestDelivery
 
 TownCook:
 	lda.l town_meals
@@ -294,18 +280,61 @@ TownSpendDone:
 	.accu 8
 	rts
 
-TownQuestDelivery:
+; Use the field sign window. Reading the job never spends vegetables.
+TownReadBoard:
+	.accu 8
+	lda.l town_quest
+	cmp #2
+	bcs BoardDone
+	lda #1
+	sta.l town_quest
 	lda.l farm_vegetables
 	cmp #2
-	bcs TownHaveDelivery
-	jmp TownServiceProduce
-TownHaveDelivery:
+	bcc BoardNeedsFood
 	rep #$20
 	.accu 16
+	lda #BoardReadyText
+	bra BoardShow
+BoardNeedsFood:
+	rep #$20
+	.accu 16
+	lda #BoardNeedText
+	bra BoardShow
+BoardDone:
+	rep #$20
+	.accu 16
+	lda #BoardDoneText
+BoardShow:
+	sta text_ptr
+	sep #$20
+	.accu 8
+	lda #:BoardReadyText
+	sta text_ptr+2
+	lda #MENU_TONE_GOLD
+	sta.l menu_tone
+	stz sign_fade
+	lda #JOB_BOARD_OPEN
+	sta sign_open
+	sec
+	rtl
+
+TownBoardInput:
+	.accu 8
+	lda sign_fade
+	bne BoardWalkAway
+	lda edge+1
+	bmi BoardClose
+	lda edge
+	bpl BoardWalkAway
+	rep #$20
+	.accu 16
+	lda text_ptr
+	cmp #BoardReadyText
+	bne BoardDismiss
 	lda.l btl_gold
 	clc
 	adc #TOWN_QUEST_REWARD
-	bcs TownQuestCapacity
+	bcs BoardFull
 	sta.l btl_gold
 	sep #$20
 	.accu 8
@@ -315,12 +344,31 @@ TownHaveDelivery:
 	sta.l farm_vegetables
 	lda #2
 	sta.l town_quest
-	lda #TOWN_QUEST_FINISHED
-	jmp TownServiceNotice
-TownQuestCapacity:
+	rep #$20
+	.accu 16
+	lda #BoardPaidText
+	bra BoardShow
+BoardFull:
+	lda #BoardFullText
+	bra BoardShow
+BoardDismiss:
 	sep #$20
 	.accu 8
-	jmp TownServiceFull
+BoardClose:
+	stz sign_open
+	lda #MENU_TONE_BLUE
+	sta.l menu_tone
+	sec
+	rtl
+BoardWalkAway:
+	clc
+	rtl
+
+BoardNeedText: .db "Farm delivery - 20G", 1, "Bring 2 vegetables.", 0
+BoardReadyText: .db "2 vegetables for 20G", 1, "A: Deliver   B: Cancel", 0
+BoardPaidText: .db "Delivery complete!", 1, "Received 20G.", 0
+BoardDoneText: .db "Farm delivery complete.", 1, "No open jobs.", 0
+BoardFullText: .db "No room for 20G.", 1, "Keep the vegetables.", 0
 
 TownServiceDetails:
 	cmp #TOWN_PLANT_CROP
@@ -332,19 +380,12 @@ TownNonCropDetail:
 	beq TownRecipeDetail
 	cmp #TOWN_SHIPPING
 	beq TownShippingDetail
-	cmp #TOWN_QUEST_OFFER
-	beq TownRewardDetail
-	cmp #TOWN_QUEST_DELIVERY
-	beq TownRewardDetail
 	rts
 TownRecipeDetail:
 	TownText 11, 5, TownRecipeCost
 	rts
 TownShippingDetail:
 	TownText 11, 5, TownShipPay
-	rts
-TownRewardDetail:
-	TownText 11, 5, TownQuestReward
 	rts
 
 TownCookPrompt: .db "COOK VEGETABLE STEW?", 0
@@ -359,11 +400,6 @@ TownPotionTitle: .db "APOTHECARY", 0
 TownPotionPrompt: .db "BUY ONE POTION FOR 8G?", 0
 TownStoreTitle: .db "GENERAL STORE", 0
 TownHerbPrompt: .db "BUY ONE HERB FOR 4G?", 0
-TownBoardTitle: .db "TOWN QUEST BOARD", 0
-TownOfferPrompt: .db "AVAILABLE: FARM DELIVERY", 0
-TownTurnInPrompt: .db "ACCEPTED: MAKE DELIVERY?", 0
-TownQuestDone: .db "COMPLETED: FARM DELIVERY", 0
-TownQuestReward: .db "2 VEGETABLES - REWARD 20G", 0
 TownNoticeTitle: .db "VEYRWOOD", 0
 TownProduceNeeded: .db "NOT ENOUGH PRODUCE", 0
 TownNoSpace: .db "NO ROOM FOR THIS", 0
