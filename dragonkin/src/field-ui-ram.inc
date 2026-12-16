@@ -6,6 +6,27 @@
 .define ui_reason $7F0804
 .define ui_dirty $7F0805
 .define ui_toast $7F0806
+.define town_dialog $7F0809 ; Current deliberate town interaction
+.define farm_selected $7F080A
+.define diary_action $7F080B
+.define diary_slot $7F080C
+.define diary_notice $7F080D
+.define town_day $7F0840
+.define farm_vegetables $7F0842
+.define farm_fruit $7F0843
+.define farm_plots $7F0844 ; 0 bare, 1 planted, 2 sprout, 3 ripe
+.define town_meals $7F084C
+.define town_shipments $7F084D
+.define town_quest $7F084E ; 0 available, 1 accepted, 2 completed
+.define chest_stock $7F0850 ; six 16-bit item totals
+.define fridge_stock $7F085C
+.define cabinet_stock $7F0868
+.define TOWN_STATE_BYTES cabinet_stock+12-town_day
+.define diary_record $7F0880
+.define storage_kind $7F080E
+.define storage_direction $7F080F
+.define storage_quantity $7F0828
+.define TOWN_UI 7
 .define rest_phase $7F0807 ; 1 fade out, 2 fade in, 3 visible recovery line
 .define rest_tick $7F0808
 .define victory_step $7F0810 ; 0 EXP hold, 1 gauges, 2 threshold hold, 3 crowns

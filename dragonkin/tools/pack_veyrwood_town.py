@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Veyrwood town from the editor seed in docs/veyrwood-town-buildings.html.
+"""Veyrwood town from the authored layout in assets/veyrwood-town.json.
 
 The picture is the plan, nearest-neighbor down to the 32x30 field, with the
-seed stamps blitted on top. Collision is the 16x16 grid: plan walls are solid,
+saved stamps blitted on top. Collision is the 16x16 grid: plan walls are solid,
 path stamps reopen the gates, a building's full cells are solid, and the right
 8px shadow stays open. Props stay open. Kael's house is the far upper-left
 cottage. He stands on the path cell south of its door.
@@ -12,6 +12,7 @@ It still has to fit in the field's 640 characters and the 160 BG colors.
 """
 import json
 import struct
+from tile_sheets import SHEETS, object_cells
 import sys
 from collections import Counter
 from pathlib import Path
@@ -39,6 +40,10 @@ WELL = (1, 12)
 WELL_RETURN = (2, 12)
 GATE = ((15, 29), (16, 29))
 GATE_INSIDE = ((15, 28), (16, 28))
+FARM_ROAD = (0, 3)
+FARM_ROAD_RETURN = (1, 3)
+SHIPPING_BIN = (2, 4)
+QUEST_BOARD = (13, 14)
 # Stair check walks off the well warp onto these town cells.
 STAIR_LANDINGS = ((2, 11), (2, 13), (3, 12))
 BG_COLORS = 160
@@ -48,27 +53,8 @@ BG_TILES = 640
 PATH_TILES = {(8, 1), (10, 2), (12, 2), (11, 2), (5, 3), (16, 1), (10, 0), (12, 0), (10, 1), (12, 1)}
 WELL_TILE = (4, 30)
 
-OUTER = [2, 6, 10, 14, 19, 23, 27, 31]
-INNER = [2, 6, 10, 23, 27]
-
-
 def quantize(rgb):
     return tuple(channel & 0xF8 for channel in rgb[:3])
-
-
-def sheet_path(sheet):
-    docs = ROOT / "docs"
-    if sheet == "puny":
-        return docs / "veyrwood-town-puny.png"
-    if sheet == "ff1-cottage":
-        return docs / "ff1-town" / "building-cottage.png"
-    if sheet.startswith("ff1-cottage-"):
-        return docs / "ff1-town" / f"building-cottage-{sheet[len('ff1-cottage-'):]}.png"
-    if sheet == "ff1-inn":
-        return docs / "ff1-town" / "building-inn.png"
-    if sheet == "ff1-inn-red":
-        return docs / "ff1-town" / "building-inn-red.png"
-    raise ValueError(f"unknown town sheet {sheet}")
 
 
 class Sheets:
@@ -78,228 +64,10 @@ class Sheets:
     def get(self, sheet):
         image = self._cache.get(sheet)
         if image is None:
-            width, height, pixels = pack_sprites.read_png(sheet_path(sheet))
+            width, height, pixels = pack_sprites.read_png(ROOT / SHEETS[sheet]["path"])
             image = (width, height, pixels)
             self._cache[sheet] = image
         return image
-
-
-def cottage_sheet(index, row, col):
-    """Same color pins as the editor. The column is the original one, before shifts."""
-    pinned = {
-        23: {2: "wn", 6: "nc", 10: "cw", 14: "wc", 19: "cn", 23: "np", 27: "nn", 31: "cc"},
-        17: {2: "nw", 6: "cn", 10: "wc", 23: "nn", 27: "np"},
-        10: {6: "np", 23: "cn", 27: "nc"},
-        5: {31: "np"},
-        0: {10: "np"},
-    }.get(row)
-    pair = pinned.get(col) if pinned else None
-    if pair:
-        sheet = "ff1-cottage" if pair == "nn" else "ff1-cottage-" + pair
-    else:
-        wall = "wnc"[(index + row) % 3]
-        roof = "ncw"[(index * 2 + row) % 3]
-        sheet = "ff1-cottage" if wall == "n" and roof == "n" else "ff1-cottage-" + wall + roof
-    plain = {
-        (0, 14): "l", (0, 27): "r", (5, 6): "r", (5, 19): "l", (10, 10): "l",
-        (10, 27): "l", (17, 2): "r", (17, 23): "l", (23, 6): "l", (23, 14): "r",
-        (23, 31): "l",
-    }
-    side = plain.get((row, col))
-    if side:
-        sheet = "ff1-cottage-plain" if sheet == "ff1-cottage" else sheet + "-plain"
-        if side == "r":
-            sheet += "-r"
-    return sheet
-
-
-def seed_stamps(sheets):
-    """Editor seed(), including the two-cell crop that makes the map 32 wide."""
-    stamps = []
-    crop = 2 * TILE
-
-    def place(fields):
-        fields["x"] -= crop
-        if fields["x"] + fields["w"] <= 0 or fields["x"] >= MAP_W:
-            return
-        stamps.append(fields)
-
-    def put(pcol, prow, col, row):
-        for qy in range(2):
-            for qx in range(2):
-                place({
-                    "sheet": "puny",
-                    "sx": pcol * TILE + qx * 8,
-                    "sy": prow * TILE + qy * 8,
-                    "w": 8,
-                    "h": 8,
-                    "x": col * TILE + qx * 8,
-                    "y": row * TILE + qy * 8,
-                })
-
-    def lane(row, doors):
-        west = east = doors[0]
-        opening = set()
-        for door in doors:
-            opening.add(door)
-            west = min(west, door)
-            east = max(east, door)
-        for col in range(west, east + 1):
-            if col in (17, 18):
-                put(8, 1, col, row)
-            elif col == west:
-                put(10, 2, col, row)
-            elif col == east:
-                put(12, 2, col, row)
-            elif col in opening:
-                put(11, 2, col, row)
-            else:
-                put(5, 3, col, row)
-        for door in doors:
-            put(16, 1, door, row - 1)
-
-    def kept_doors(cols, skip, shift):
-        doors = []
-        for col in cols:
-            if skip and col in skip:
-                continue
-            at = col + shift[col] if shift and col in shift else col
-            doors.append(at + 1)
-        return doors
-
-    def with_left(shift):
-        # Kael's house, one more cell right of the inner wall.
-        merged = {2: 2}
-        if shift:
-            merged.update(shift)
-        return merged
-
-    def slide_door(door):
-        return {3: 4, 28: 27, 32: 31}.get(door, door)
-
-    def slide_bottom(door):
-        return {3: 5, 7: 8, 28: 27, 32: 30}.get(door, door)
-
-    def with_right(shift):
-        merged = {31: -1}
-        if shift:
-            merged.update(shift)
-        return merged
-
-    def cottages(cols, rows, drop, skip, shift):
-        for index, col in enumerate(cols):
-            if skip and col in skip:
-                continue
-            at = col + shift[col] if shift and col in shift else col
-            for row in rows:
-                sheet = cottage_sheet(index, row, col)
-                _width, height, _pixels = sheets.get(sheet)
-                width = _width
-                nudge = drop[col] if drop and col in drop else 0
-                place({
-                    "sheet": sheet,
-                    "sx": 0,
-                    "sy": 0,
-                    "w": width,
-                    "h": height,
-                    "x": at * TILE,
-                    "y": row * TILE + nudge,
-                })
-
-    def extend_path(cols, row, which):
-        for col in cols:
-            if col not in which:
-                continue
-            extra = 0
-            if col == 2:
-                extra = 2
-            elif col == 27:
-                extra = -1
-            elif col == 31:
-                extra = -2
-            put(16, 1, col + 1 + extra, row)
-
-    skip_top = {6, 14, 19, 31}
-    skip_under = {2, 23}
-    upper_right = {27: 1}
-    lane(4, kept_doors(OUTER, skip_top, with_left(upper_right)))
-    joined = with_right({6: -1, 10: -1, 14: -1, 19: 1, 27: -1, 31: -2})
-    lane(9, kept_doors(OUTER, skip_under, joined))
-    lane(21, [slide_door(col + 1) for col in INNER])
-    lane(27, [slide_bottom(col + 1) for col in OUTER])
-    for door in (col + 1 for col in INNER):
-        at = slide_door(door)
-        put(16, 1, at, 13)
-        put(8, 1, at, 14)
-    put(10, 0, 17, 2)
-    put(12, 0, 18, 2)
-    put(10, 1, 17, 29)
-    put(12, 1, 18, 29)
-
-    def tower(pcol, prow, cells):
-        for col, row in cells:
-            put(pcol, prow, col, row)
-
-    tower(20, 28, [(16, 29)])
-    tower(18, 28, [(19, 29)])
-    tower(20, 28, [(4, 29), (13, 29), (23, 29), (33, 29)])
-    tower(18, 28, [(9, 29), (28, 29)])
-    tower(18, 26, [(8, 0), (2, 4), (2, 14), (2, 24)])
-    tower(20, 26, [(32, 0), (33, 6), (33, 17), (33, 27)])
-    tower(18, 28, [(2, 9), (2, 19)])
-    tower(20, 28, [(33, 11), (33, 22)])
-    cottages(OUTER, [0], None, skip_top, with_left(upper_right))
-    _inn_w, inn_h, _inn = sheets.get("ff1-inn-red")
-    inn_w = _inn_w
-    place({"sheet": "ff1-inn-red", "sx": 0, "sy": 0, "w": inn_w, "h": inn_h, "x": 232, "y": 0})
-    place({"sheet": "ff1-inn", "sx": 112, "sy": 24, "w": 8, "h": 8, "x": 344, "y": 8})
-    place({"sheet": "ff1-inn", "sx": 112, "sy": 24, "w": 8, "h": 8, "x": 344, "y": 16})
-    cottages(OUTER, [5], None, skip_under, joined)
-    cottages(INNER, [10], {2: -32}, None, {2: 1, 27: -1})
-    risen = {2: -16, 10: -16, 23: -16, 31: -48}
-    risen_above = {6: -16, 27: -16}
-    cottages(OUTER, [23], risen, None, with_right({2: 2, 6: 1, 27: -1, 31: -2}))
-    cottages(INNER, [17], risen_above, None, {2: 1, 27: -1})
-    extend_path(OUTER, 25, risen)
-    extend_path(INNER, 19, risen_above)
-    put(16, 1, 30, 23)
-    put(16, 1, 30, 24)
-    put(16, 1, 4, 11)
-    put(16, 1, 4, 12)
-    for qx, qy in ((0, 0), (8, 0), (0, 8), (8, 8)):
-        place({
-            "sheet": "puny",
-            "sx": 4 * TILE + qx,
-            "sy": 30 * TILE + qy,
-            "w": 8,
-            "h": 8,
-            "x": 48 + qx,
-            "y": 192 + qy,
-        })
-    put(2, 26, 4, 5)
-    put(1, 26, 3, 7)
-    put(3, 26, 24, 5)
-    put(0, 26, 25, 7)
-    put(0, 26, 32, 1)
-    put(1, 27, 34, 2)
-    for col, row in (
-        (29, 12), (30, 12), (31, 12), (32, 12), (29, 13), (29, 16),
-        (29, 17), (30, 17), (31, 17), (32, 17),
-    ):
-        put(1, 27, col, row)
-    put(2, 26, 29, 11)
-    put(3, 26, 30, 11)
-    put(2, 27, 31, 11)
-    put(2, 27, 32, 11)
-    put(3, 26, 29, 18)
-    put(2, 27, 30, 18)
-    put(2, 26, 31, 18)
-    put(2, 26, 32, 18)
-    for col, row in (
-        (16, 11), (19, 11), (16, 18), (19, 18), (14, 13), (14, 16), (21, 13), (21, 16),
-    ):
-        put(1, 26, col, row)
-    return stamps
 
 
 def composite(stamps, sheets):
@@ -316,17 +84,17 @@ def composite(stamps, sheets):
             image[dst + x] = plan[src_row + x * 4][:3]
     for stamp in stamps:
         width, _height, pixels = sheets.get(stamp["sheet"])
-        is_building = stamp["sheet"].startswith("ff1-")
+        is_building = stamp["sheet"] == "FF1"
         for y in range(stamp["h"]):
             dy = stamp["y"] + y
             if not 0 <= dy < MAP_H:
                 continue
-            sy = stamp["sy"] + y
+            sy = stamp["sy"] + (stamp["h"]-1-y if stamp.get("flipY") else y)
             for x in range(stamp["w"]):
                 dx = stamp["x"] + x
                 if not 0 <= dx < MAP_W:
                     continue
-                sx = stamp["sx"] + x
+                sx = stamp["sx"] + (stamp["w"]-1-x if stamp.get("flipX") else x)
                 pixel = pixels[sy * width + sx]
                 if pixel[3] < 128:
                     continue
@@ -371,7 +139,7 @@ def _covers_center(stamp, cx, cy):
     return stamp["x"] <= px < stamp["x"] + stamp["w"] and stamp["y"] <= py < stamp["y"] + stamp["h"]
 
 
-def collision_grid(stamps):
+def collision_grid(stamps, buildings):
     solid = plan_walls()
     for cy in range(HEIGHT):
         for cx in range(WIDTH):
@@ -382,9 +150,7 @@ def collision_grid(stamps):
                 if tile in PATH_TILES and _covers_center(stamp, cx, cy):
                     solid[cy][cx] = False
                     break
-    for stamp in stamps:
-        if not stamp["sheet"].startswith("ff1-") or stamp["w"] < TILE or stamp["h"] < TILE:
-            continue
+    for stamp in buildings:
         # The right 8px is the ground shadow. That cell stays walkable.
         box_w = stamp["w"] - 8
         for cy in range(HEIGHT):
@@ -408,6 +174,10 @@ def collision_grid(stamps):
                     well_ok = True
     if not well_ok:
         raise ValueError("the well is not a solid cell at (1, 12)")
+    for x, y in (SHIPPING_BIN, QUEST_BOARD):
+        if solid[y][x]:
+            raise ValueError(f"town service at {(x, y)} overlaps a building or wall")
+        solid[y][x] = True
     kael_x, kael_y = KAEL
     if not solid[kael_y][kael_x]:
         raise ValueError("Kael's house does not cover its door cell")
@@ -427,7 +197,7 @@ def _open(grid, x, y):
     return 0 <= x < WIDTH and 0 <= y < HEIGHT and grid[y][x] not in ("keepn", "kael")
 
 
-def _connected(grid):
+def _connected(grid, doors=()):
     start = SPAWN
     if not _open(grid, *start):
         raise ValueError("spawn is walled in")
@@ -440,7 +210,7 @@ def _connected(grid):
                 continue
             seen.add((nx, ny))
             wave.append((nx, ny))
-    needed = GATE + GATE_INSIDE + (WELL_RETURN,) + STAIR_LANDINGS
+    needed = GATE + GATE_INSIDE + (WELL_RETURN, FARM_ROAD, FARM_ROAD_RETURN) + STAIR_LANDINGS + tuple(doors)
     missing = [cell for cell in needed if cell not in seen]
     if missing:
         raise ValueError(f"town path does not reach {missing}")
@@ -558,13 +328,75 @@ def pack_graphics(image, building):
     return bytes(tilemap), chr_bytes, pal, len(ordered), len(seen)
 
 
-def story_map():
+def town_stamps(layout, sheets):
+    """Expand the ordered FF1 tile layer for the shared pixel compositor."""
+    for layer in layout["stamps"]:
+        if "cells" in layer:
+            for stamp in object_cells(layer):
+                stamp["x"] += layer["x"]
+                stamp["y"] += layer["y"]
+                yield stamp
+            continue
+        if layer["sheet"] != "FF1":
+            yield layer
+            continue
+        width, height, _ = sheets.get("FF1")
+        cols = width // 8
+        rows = layer["tiles"]
+        if len(rows) != MAP_H // 8 or any(len(row) != MAP_W // 8 for row in rows):
+            raise ValueError("FF1 tilemap dimensions do not match Veyrwood")
+        for y, row in enumerate(rows):
+            for x, tile in enumerate(row):
+                if type(tile) is not int or not -1 <= tile < cols * (height // 8):
+                    raise ValueError(f"Invalid FF1 tile at {(x, y)}")
+                if tile >= 0:
+                    yield dict(sheet="FF1", sx=tile % cols * 8, sy=tile // cols * 8,
+                               x=x * 8, y=y * 8, w=8, h=8)
+
+
+def story_map(layout=None, definitions=None):
     sheets = Sheets()
-    stamps = seed_stamps(sheets)
-    if not stamps:
-        raise ValueError("town seed produced no stamps")
+    if layout is None:
+        layout = json.loads((ROOT / "assets/veyrwood-town.json").read_text(encoding="utf-8"))
+    if definitions is None:
+        definitions = json.loads((ROOT / "assets/tile-objects.json").read_text(encoding="utf-8"))
+    library = {obj["id"]: obj for obj in definitions if "id" in obj}
+    layers = []
+    buildings = list(layout.get("buildings", []))
+    for entry in layout["stamps"]:
+        if "object" not in entry:
+            layers.append(entry)
+            continue
+        obj = library.get(entry["object"])
+        if obj is None:
+            raise ValueError(f"Unknown town object {entry['object']}")
+        size = obj.get("tileSize", SHEETS[obj["sheet"]]["size"])
+        x, y = entry["x"], entry["y"]
+        w, h = len(obj["cells"][0]) * size, len(obj["cells"]) * size
+        if type(x) is not int or type(y) is not int or min(x,y) < 0 or x+w > MAP_W or y+h > MAP_H:
+            raise ValueError(f"{obj['name']} is outside the town")
+        layers.append(dict(obj, x=x, y=y))
+        if "buildingStyle" in obj:
+            buildings.append(dict(style=obj["buildingStyle"], x=x, y=y, w=w, h=h))
+    stamps = list(town_stamps({"stamps": layers}, sheets))
+    for stamp in stamps:
+        width, height, _ = sheets.get(stamp["sheet"])
+        sx, sy, w, h = (stamp[key] for key in ("sx", "sy", "w", "h"))
+        if min(sx, sy) < 0 or min(w, h) < 1 or sx + w > width or sy + h > height:
+            raise ValueError(f"stamp outside {stamp['sheet']} at {(sx, sy, w, h)}")
     image, building = composite(stamps, sheets)
-    grid = collision_grid(stamps)
+    grid = collision_grid([s for s in stamps if s["sheet"] == "puny"], buildings)
+    doors = {}
+    for stamp in buildings:
+        sheet = stamp["style"]
+        inn = sheet.startswith("ff1-inn")
+        x = (stamp["x"] + (56 if inn else 24)) // TILE
+        y = (stamp["y"] + stamp["h"]) // TILE
+        if (x, y) in doors or _open(grid, x, y - 1):
+            raise ValueError(f"invalid Veyrwood building face at {(x, y - 1)}")
+        role = "inn" if inn else "kael" if (x, y) == SPAWN else "house"
+        doors[x, y] = (role, sheet)
+    _connected(grid, doors)
     tilemap, chr_bytes, pal, tiles, colors = pack_graphics(image, building)
     if grid[KAEL[1]][KAEL[0]] != "kael":
         raise ValueError("town is missing the kael cell")
@@ -584,41 +416,12 @@ def story_map():
         "tiles": tiles,
         "colors": colors,
         "stamps": stamps,
+        "doors": doors,
     }
-
-
-def export_layout(path, stamps):
-    payload = {
-        "id": "veyrwood-town",
-        "width": WIDTH,
-        "height": HEIGHT,
-        "ground": "docs/veyrwood-town-plan.png",
-        "kael": list(KAEL),
-        "spawn": list(SPAWN),
-        "spawn_at": list(SPAWN_AT),
-        "well": list(WELL),
-        "well_return": list(WELL_RETURN),
-        "stamps": [
-            {
-                "sheet": stamp["sheet"],
-                "file": sheet_path(stamp["sheet"]).relative_to(ROOT).as_posix(),
-                "sx": stamp["sx"],
-                "sy": stamp["sy"],
-                "w": stamp["w"],
-                "h": stamp["h"],
-                "x": stamp["x"],
-                "y": stamp["y"],
-            }
-            for stamp in stamps
-        ],
-    }
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
 
 
 def main():
     town = story_map()
-    export_layout(ROOT / "assets" / "veyrwood-town.json", town["stamps"])
     print(
         f"town {town['tiles']} characters, {town['colors']} colors, "
         f"chr {len(town['chr'])} bytes, {len(town['stamps'])} stamps"

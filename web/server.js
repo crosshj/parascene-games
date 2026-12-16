@@ -10,6 +10,8 @@ const os = require("node:os");
 const { execFileSync } = require("node:child_process");
 const { gamePage, games } = require("./game-pages.js");
 
+const mapEditor = require("../dragonkin/tools/map_editor/server.js");
+const editorPath = "/dragonkin/map-editor/";
 const soundTest = require("../dragonkin/tools/sound-test/server.js");
 const port = Number(process.argv[2] || process.env.PORT || 8643);
 const site = __dirname;
@@ -140,13 +142,19 @@ function stream(req, res, file) {
 }
 
 const server = http.createServer((req, res) => {
-  if (req.method !== "GET" && req.method !== "HEAD")
-    return send(res, 405, "Method not allowed");
   let urlPath;
   try {
     urlPath = decodeURIComponent(new URL(req.url, "http://127.0.0.1").pathname);
   } catch {
     return send(res, 400, "Bad request");
+  }
+  if (urlPath.startsWith(editorPath))
+    return mapEditor(req, res, urlPath.slice(editorPath.length), send, stream);
+  if (req.method !== "GET" && req.method !== "HEAD")
+    return send(res, 405, "Method not allowed");
+  if (urlPath === editorPath.slice(0, -1)) {
+    res.writeHead(302, headers({ Location: editorPath }));
+    return res.end();
   }
   const soundPath = "/dragonkin/sound-test/";
   if (urlPath === soundPath.slice(0,-1)) {
@@ -169,7 +177,9 @@ const server = http.createServer((req, res) => {
     try {
       const game = games(site).find((g) => g.id === page[1]);
       if (game) {
-        const html = fs.readFileSync(path.join(site, "index.html"), "utf8");
+        let html = fs.readFileSync(path.join(site, "index.html"), "utf8");
+        if (game.id === "dragonkin")
+          html = html.replace("</header>", `<a href="${editorPath}">Map editor</a></header>`);
         return send(res, 200, req.method === "HEAD" ? "" : gamePage(html, game), types[".html"]);
       }
     } catch {
@@ -189,6 +199,7 @@ const server = http.createServer((req, res) => {
 server.listen(port, "127.0.0.1", () => {
   console.log(`Parascene on http://127.0.0.1:${port}/`);
   console.log(`Runner on http://127.0.0.1:${port}/runner/`);
+  console.log(`Map editor on http://127.0.0.1:${port}${editorPath}`);
   console.log(`Sound test on http://127.0.0.1:${port}/dragonkin/sound-test/`);
   console.log(`Dragonkin on http://127.0.0.1:${port}/dragonkin/`);
 });

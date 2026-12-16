@@ -1,0 +1,372 @@
+; Food, simple counter services, and the first quest use the same deliberate
+; facing and confirmation UI as the well and the farm.
+.define TOWN_SHIPMENT_PAY 5
+.define TOWN_INN_PRICE 10
+.define TOWN_POTION_PRICE 8
+.define TOWN_HERB_PRICE 4
+.define TOWN_QUEST_REWARD 20
+
+TownServiceObject:
+	.accu 8
+	.index 8
+	lda map_id
+	cmp #STORY_OPEN_MAP
+	beq TownExteriorService
+	cmp #TOWN_HOME_MAP
+	beq TownHouseService
+	lda tile_x
+	cmp #8
+	bne TownServiceMiss
+	lda tile_y
+	cmp #6
+	bne TownServiceMiss
+	lda map_id
+	cmp #TOWN_INN_MAP
+	beq TownInnOffer
+	cmp #TOWN_APOTHECARY_MAP
+	beq TownPotionOffer
+	cmp #TOWN_GENERAL_STORE_MAP
+	bne TownServiceMiss
+	lda #TOWN_HERB
+	jmp TownOpenChoice
+TownInnOffer:
+	lda #TOWN_PAID_REST
+	jmp TownOpenChoice
+TownPotionOffer:
+	lda #TOWN_POTION
+	jmp TownOpenChoice
+TownHouseService:
+	lda tile_x
+	cmp #12
+	beq TownCheckStorage
+	cmp #3
+	beq TownCheckStorage
+	cmp #11
+	beq TownStove
+	cmp #6
+	bne TownServiceMiss
+	lda tile_y
+	cmp #6
+	bne TownServiceMiss
+	lda #TOWN_EAT
+	jmp TownOpenChoice
+TownCheckStorage:
+	jmp StorageObject
+TownStove:
+	lda tile_y
+	cmp #4
+	bne TownServiceMiss
+	lda #TOWN_COOK
+	jmp TownOpenChoice
+TownExteriorService:
+	lda tile_x
+	cmp #TOWN_SHIP_X
+	bne TownBoardCheck
+	lda tile_y
+	cmp #TOWN_SHIP_Y
+	bne TownServiceMiss
+	lda #TOWN_SHIPPING
+	jmp TownOpenChoice
+TownBoardCheck:
+	cmp #TOWN_BOARD_X
+	bne TownServiceMiss
+	lda tile_y
+	cmp #TOWN_BOARD_Y
+	bne TownServiceMiss
+	lda.l town_quest
+	clc
+	adc #TOWN_QUEST_OFFER
+	jmp TownOpenChoice
+TownServiceMiss:
+	clc
+	rtl
+
+TownServiceAction:
+	cmp #TOWN_COOK
+	beq TownCook
+	cmp #TOWN_EAT
+	beq TownEat
+	cmp #TOWN_SHIPPING
+	bne TownServicePaid
+	jmp TownShip
+TownServicePaid:
+	cmp #TOWN_PAID_REST
+	bne TownServiceShop
+	jmp TownInnRest
+TownServiceShop:
+	cmp #TOWN_POTION
+	bne TownServiceHerb
+	jmp TownBuyPotion
+TownServiceHerb:
+	cmp #TOWN_HERB
+	bne TownServiceQuest
+	jmp TownBuyHerb
+TownServiceQuest:
+	cmp #TOWN_QUEST_OFFER
+	bne TownDeliver
+	lda #1
+	sta.l town_quest
+	lda #TOWN_QUEST_DELIVERY
+	jmp TownServiceNotice
+TownDeliver:
+	jmp TownQuestDelivery
+
+TownCook:
+	lda.l town_meals
+	cmp #$ff
+	bne TownCookRoom
+	jmp TownServiceFull
+TownCookRoom:
+	lda.l farm_vegetables
+	rep #$20
+	.accu 16
+	and #$00ff
+	clc
+	adc.l fridge_stock+6
+	cmp #2
+	bcc TownCookNeedsFood
+	sep #$20
+	.accu 8
+	ldx #2
+TownUseIngredient:
+	lda.l farm_vegetables
+	beq TownUseFridge
+	dec a
+	sta.l farm_vegetables
+	bra TownIngredientUsed
+TownUseFridge:
+	rep #$20
+	.accu 16
+	lda.l fridge_stock+6
+	dec a
+	sta.l fridge_stock+6
+	sep #$20
+	.accu 8
+TownIngredientUsed:
+	dex
+	bne TownUseIngredient
+	lda.l town_meals
+	inc a
+	sta.l town_meals
+	jmp TownCancel
+TownCookNeedsFood:
+	sep #$20
+	.accu 8
+	jmp TownServiceProduce
+TownEat:
+	lda.l town_meals
+	beq TownServiceNoMeal
+	rep #$20
+	.accu 16
+	lda.l btl_hp
+	beq TownServiceHealthy
+	cmp.l btl_maxhp
+	bcs TownServiceHealthy
+	clc
+	adc #20
+	bcs TownMealMax
+	cmp.l btl_maxhp
+	bcc TownMealApply
+TownMealMax:
+	lda.l btl_maxhp
+TownMealApply:
+	sta.l btl_hp
+	sep #$20
+	.accu 8
+	lda.l town_meals
+	dec a
+	sta.l town_meals
+	jmp TownCancel
+TownServiceHealthy:
+	sep #$20
+	.accu 8
+	lda #TOWN_FULL_HP
+	bra TownServiceNotice
+TownServiceNoMeal:
+	lda #TOWN_NO_MEAL
+	bra TownServiceNotice
+TownServiceProduce:
+	lda #TOWN_NEED_PRODUCE
+	bra TownServiceNotice
+TownServiceFull:
+	lda #TOWN_NO_CAPACITY
+	bra TownServiceNotice
+TownServicePoor:
+	lda #TOWN_NEED_GOLD
+TownServiceNotice:
+	sta.l town_dialog
+	lda #1
+	sta.l ui_row
+	jsl FieldMenuCompose
+	rtl
+
+TownShip:
+	lda.l town_shipments
+	cmp #$ff
+	beq TownServiceFull
+	lda.l farm_vegetables
+	beq TownShipFruit
+	dec a
+	sta.l farm_vegetables
+	bra TownShipQueue
+TownShipFruit:
+	lda.l farm_fruit
+	beq TownServiceProduce
+	dec a
+	sta.l farm_fruit
+TownShipQueue:
+	lda.l town_shipments
+	inc a
+	sta.l town_shipments
+	jmp TownCancel
+
+TownPayShipments:
+	.accu 16
+	lda.l town_shipments
+	and #$00ff
+	beq TownShipmentPaid
+	lda.l btl_gold
+	clc
+	adc #TOWN_SHIPMENT_PAY
+	bcs TownShipmentPaid
+	sta.l btl_gold
+	sep #$20
+	.accu 8
+	lda.l town_shipments
+	dec a
+	sta.l town_shipments
+	rep #$20
+	.accu 16
+	bra TownPayShipments
+TownShipmentPaid:
+	rts
+
+TownInnRest:
+	.accu 8
+	lda #TOWN_INN_PRICE
+	jsr TownSpendGold
+	bcc TownServicePoor
+	jsr TownClose
+	lda #1
+	sta.l rest_phase
+	lda #0
+	sta.l rest_tick
+	rtl
+TownBuyPotion:
+	lda.l btl_pot
+	cmp #$ff
+	beq TownShopFull
+	lda #TOWN_POTION_PRICE
+	jsr TownSpendGold
+	bcc TownShopPoor
+	lda.l btl_pot
+	inc a
+	sta.l btl_pot
+	jmp TownCancel
+TownBuyHerb:
+	lda.l btl_herb
+	cmp #$ff
+	beq TownShopFull
+	lda #TOWN_HERB_PRICE
+	jsr TownSpendGold
+	bcc TownShopPoor
+	lda.l btl_herb
+	inc a
+	sta.l btl_herb
+	jmp TownCancel
+TownShopPoor:
+	jmp TownServicePoor
+TownShopFull:
+	jmp TownServiceFull
+
+TownSpendGold:
+	rep #$20
+	.accu 16
+	and #$00ff
+	sta $90
+	lda.l btl_gold
+	sec
+	sbc $90
+	bcc TownSpendDone
+	sta.l btl_gold
+TownSpendDone:
+	sep #$20
+	.accu 8
+	rts
+
+TownQuestDelivery:
+	lda.l farm_vegetables
+	cmp #2
+	bcs TownHaveDelivery
+	jmp TownServiceProduce
+TownHaveDelivery:
+	rep #$20
+	.accu 16
+	lda.l btl_gold
+	clc
+	adc #TOWN_QUEST_REWARD
+	bcs TownQuestCapacity
+	sta.l btl_gold
+	sep #$20
+	.accu 8
+	lda.l farm_vegetables
+	sec
+	sbc #2
+	sta.l farm_vegetables
+	lda #2
+	sta.l town_quest
+	lda #TOWN_QUEST_FINISHED
+	jmp TownServiceNotice
+TownQuestCapacity:
+	sep #$20
+	.accu 8
+	jmp TownServiceFull
+
+TownServiceDetails:
+	cmp #TOWN_PLANT_CROP
+	bne TownNonCropDetail
+	CalendarWord 11, 5, calendar_season, CalendarCropNames
+	rts
+TownNonCropDetail:
+	cmp #TOWN_COOK
+	beq TownRecipeDetail
+	cmp #TOWN_SHIPPING
+	beq TownShippingDetail
+	cmp #TOWN_QUEST_OFFER
+	beq TownRewardDetail
+	cmp #TOWN_QUEST_DELIVERY
+	beq TownRewardDetail
+	rts
+TownRecipeDetail:
+	TownText 11, 5, TownRecipeCost
+	rts
+TownShippingDetail:
+	TownText 11, 5, TownShipPay
+	rts
+TownRewardDetail:
+	TownText 11, 5, TownQuestReward
+	rts
+
+TownCookPrompt: .db "COOK VEGETABLE STEW?", 0
+TownRecipeCost: .db "NEEDS 2 VEGETABLES", 0
+TownEatPrompt: .db "EAT STEW? RESTORES 20 HP", 0
+TownBinTitle: .db "SHIPPING BIN", 0
+TownShipPrompt: .db "SHIP ONE VEGETABLE OR FRUIT?", 0
+TownShipPay: .db "PAYS 5G IN THE MORNING", 0
+TownInnTitle: .db "VEYRWOOD INN", 0
+TownInnPrompt: .db "REST THE PARTY FOR 10G?", 0
+TownPotionTitle: .db "APOTHECARY", 0
+TownPotionPrompt: .db "BUY ONE POTION FOR 8G?", 0
+TownStoreTitle: .db "GENERAL STORE", 0
+TownHerbPrompt: .db "BUY ONE HERB FOR 4G?", 0
+TownBoardTitle: .db "TOWN QUEST BOARD", 0
+TownOfferPrompt: .db "AVAILABLE: FARM DELIVERY", 0
+TownTurnInPrompt: .db "ACCEPTED: MAKE DELIVERY?", 0
+TownQuestDone: .db "COMPLETED: FARM DELIVERY", 0
+TownQuestReward: .db "2 VEGETABLES - REWARD 20G", 0
+TownNoticeTitle: .db "VEYRWOOD", 0
+TownProduceNeeded: .db "NOT ENOUGH PRODUCE", 0
+TownNoSpace: .db "NO ROOM FOR THIS", 0
+TownMoneyNeeded: .db "NOT ENOUGH GOLD", 0
+TownMealNeeded: .db "THERE IS NO STEW READY", 0
+TownNoInjury: .db "KAEL CANNOT USE A MEAL NOW", 0
