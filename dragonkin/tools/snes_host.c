@@ -99,7 +99,7 @@ static int frame_w = 256, frame_h = 224;
 static uint8_t frame_rgb[MAX_W * MAX_H * 3];
 
 struct Action {
-	int kind; /* 0 pause, 1 goto, 2 press, 3 warp */
+	int kind; /* 0 pause, 1 goto, 2 press, 3 warp, 4 hunt, 5 await, 6 peon, 7 put */
 	int n, x, y, map;
 	uint16_t buttons;
 };
@@ -114,7 +114,7 @@ static int movie_frames, movie_samples, movie_w, movie_h;
 static double movie_fps = 60.0;
 static double movie_rate = 32040.0;
 static int walk_i, walk_spent, walk_map = -1, walk_px = -1, walk_py = -1, walk_still, walk_fail;
-static int title_frames, tail_frames;
+static int title_frames, tail_frames, await_clear;
 static int have_until;
 static uint32_t until_addr, until_value;
 static int until_bytes;
@@ -507,6 +507,26 @@ static void parse_script(const char *path) {
 			actions[nactions].kind = 3;
 			actions[nactions].map = atoi(tok[1]);
 			nactions++;
+		} else if (strcmp(tok[0], "hunt") == 0 && n == 1) {
+			if (nactions >= MAX_ACTIONS) die("too many walk steps");
+			actions[nactions].kind = 4;
+			nactions++;
+		} else if (strcmp(tok[0], "await") == 0 && n == 1) {
+			if (nactions >= MAX_ACTIONS) die("too many walk steps");
+			actions[nactions].kind = 5;
+			nactions++;
+		} else if (strcmp(tok[0], "peon") == 0 && n == 3) {
+			if (nactions >= MAX_ACTIONS) die("too many walk steps");
+			actions[nactions].kind = 6;
+			actions[nactions].x = atoi(tok[1]);
+			actions[nactions].y = atoi(tok[2]);
+			nactions++;
+		} else if (strcmp(tok[0], "put") == 0 && n == 3) {
+			if (nactions >= MAX_ACTIONS) die("too many walk steps");
+			actions[nactions].kind = 7;
+			actions[nactions].x = atoi(tok[1]);
+			actions[nactions].y = atoi(tok[2]);
+			nactions++;
 		} else if (strcmp(tok[0], "expect") == 0 && n == 5) {
 			if (nexpects >= MAX_EXPECT) die("too many expects");
 			struct Expect *e = &expects[nexpects];
@@ -547,14 +567,27 @@ static int read_wram(uint32_t addr, int bytes, uint32_t *out) {
 	return 1;
 }
 
+static int write_wram(uint32_t addr, int bytes, uint32_t value) {
+	struct SnesMem mem;
+	debug_mem_p(&mem);
+	size_t off;
+	if (!wram_off(addr, &off) || off + (size_t)bytes > mem.wram_size) return 0;
+	mem.wram[off] = value & 255;
+	if (bytes == 2) mem.wram[off + 1] = (value >> 8) & 255;
+	return 1;
+}
+
 static uint16_t movie_buttons(void) {
-	uint32_t phase = 0, map = 0, px = 0, py = 0;
+	uint32_t phase = 0, map = 0, px = 0, py = 0, battle = 0, pwx = 0, pwy = 0;
 	if (!read_wram(0x7e0002, 1, &phase)) return 0;
 	/* Splashes play themselves. Start is pressed once the title can take it. */
 	if (phase < 2) return 0;
 	if (phase == 2) {
 		title_frames++;
-		if (title_frames >= 45 && title_frames < 54) return (uint16_t)(1u << 3);
+		/* Movies linger on the title; short captures keep the old quick start. */
+		int ready = do_movie ? 420 : 45;
+		int hold = do_movie ? 18 : 9;
+		if (title_frames >= ready && title_frames < ready + hold) return (uint16_t)(1u << 3);
 		return 0;
 	}
 	read_wram(0x7e0042, 1, &map);
@@ -575,6 +608,97 @@ static uint16_t movie_buttons(void) {
 		return held;
 	}
 	if (walk_fail) return 0;
+	if (step->kind == 6 || step->kind == 7) {
+		uint32_t wx = (uint32_t)step->x * 16u;
+		uint32_t wy = (uint32_t)step->y * 16u;
+		if (step->kind == 6) {
+			if (!write_wram(0x7e0118, 2, wx) || !write_wram(0x7e011a, 2, wy) ||
+				!write_wram(0x7e0123, 1, 0)) {
+				walk_fail = 1;
+				return 0;
+			}
+			fprintf(stderr, "snes_host: placed peon at %d,%d\n", step->x, step->y);
+		} else {
+			/* Pixel words sit above the fraction bytes. */
+			if (!write_wram(0x7e0010, 1, 0) || !write_wram(0x7e0011, 2, wx) ||
+				!write_wram(0x7e0013, 1, 0) || !write_wram(0x7e0014, 2, wy)) {
+				walk_fail = 1;
+				return 0;
+			}
+			fprintf(stderr, "snes_host: placed walker at %d,%d\n", step->x, step->y);
+		}
+		walk_i++;
+		walk_spent = 0;
+		walk_still = 0;
+		walk_px = -1;
+		return 0;
+	}
+	if (step->kind == 5) {
+		/* Mash A through battle and victory until the field is back. */
+		if (!read_wram(0x7e0120, 1, &battle)) return 0;
+		if (battle == 0) {
+			await_clear++;
+			if (await_clear >= 45) {
+				fprintf(stderr, "snes_host: returned to the field\n");
+				walk_i++;
+				walk_spent = 0;
+				await_clear = 0;
+			}
+			return 0;
+		}
+		await_clear = 0;
+		if (walk_spent > 6000) {
+			fprintf(stderr, "snes_host: battle did not finish\n");
+			walk_fail = 1;
+			return 0;
+		}
+		return (walk_spent % 18) < 4 ? (uint16_t)(1u << 8) : 0;
+	}
+	if (step->kind == 4) {
+		/* Walk toward the peon until contact starts a battle. */
+		static const uint16_t circle[4] = {
+			(uint16_t)(1u << 7), (uint16_t)(1u << 5), (uint16_t)(1u << 6), (uint16_t)(1u << 4),
+		};
+		if (!read_wram(0x7e0120, 1, &battle)) return 0;
+		if (battle) {
+			fprintf(stderr, "snes_host: started a battle\n");
+			walk_i++;
+			walk_spent = 0;
+			walk_still = 0;
+			return 0;
+		}
+		if (walk_spent > 3600) {
+			fprintf(stderr, "snes_host: could not find the peon\n");
+			walk_fail = 1;
+			return 0;
+		}
+		if (!read_wram(0x7e0118, 2, &pwx) || !read_wram(0x7e011a, 2, &pwy)) return 0;
+		int goal_x = (int)pwx;
+		int goal_y = (int)pwy;
+		int err_x = (int)px - goal_x;
+		int err_y = (int)py - goal_y;
+		if ((int)px == walk_px && (int)py == walk_py) walk_still++;
+		else {
+			walk_still = 0;
+			walk_px = (int)px;
+			walk_py = (int)py;
+		}
+		/* Trees block a straight line; orbit until a lane opens. */
+		if (walk_still > 30) {
+			return circle[(walk_spent / 20) & 3];
+		}
+		uint16_t buttons = 0;
+		int abs_x = err_x < 0 ? -err_x : err_x;
+		int abs_y = err_y < 0 ? -err_y : err_y;
+		if (abs_x > 2 && abs_x >= abs_y) {
+			buttons |= err_x < 0 ? (uint16_t)(1u << 7) : (uint16_t)(1u << 6);
+			return buttons;
+		}
+		if (abs_y > 2) {
+			buttons |= err_y < 0 ? (uint16_t)(1u << 5) : (uint16_t)(1u << 4);
+		}
+		return buttons;
+	}
 	if (step->kind == 3) {
 		if ((int)map == step->map) {
 			fprintf(stderr, "snes_host: entered map %d\n", step->map);
@@ -623,7 +747,7 @@ static uint16_t movie_buttons(void) {
 		walk_px = -1;
 		return 0;
 	}
-	if (walk_spent > 90) {
+	if (walk_spent > 240) {
 		fprintf(stderr, "snes_host: stuck on the way to %d,%d on map %d (standing %d,%d)\n",
 			step->x, step->y, walk_map, feet_x, feet_y);
 		walk_fail = 1;
@@ -638,8 +762,14 @@ static uint16_t movie_buttons(void) {
 	uint16_t buttons = 0;
 	int abs_x = err_x < 0 ? -err_x : err_x;
 	int abs_y = err_y < 0 ? -err_y : err_y;
-	/* Slide along the free axis for a few frames, then aim at the tile again. */
-	int nudge = walk_still > 24 && walk_still < 34;
+	/* Slide along the free axis, then orbit if a tree is in the way. */
+	if (walk_still > 30) {
+		static const uint16_t circle[4] = {
+			(uint16_t)(1u << 7), (uint16_t)(1u << 5), (uint16_t)(1u << 6), (uint16_t)(1u << 4),
+		};
+		return circle[(walk_spent / 20) & 3];
+	}
+	int nudge = walk_still > 18 && walk_still < 28;
 	if (nudge ? abs_x <= abs_y : abs_x > 2 && abs_x >= abs_y) {
 		buttons |= err_x < 0 ? (uint16_t)(1u << 7) : (uint16_t)(1u << 6);
 		return buttons;
@@ -1037,7 +1167,7 @@ int main(int argc, char **argv) {
 			movie_w = frame_w;
 			movie_h = frame_h;
 		}
-		if (nactions && (tail_frames >= 180 || walk_fail)) frames_max = frame;
+		if (nactions && (tail_frames >= (do_movie ? 480 : 180) || walk_fail)) frames_max = frame;
 		struct SnesDebug cpu;
 		debug_read_p(&cpu);
 		frame_insns[frame] = cpu.frame_insns;
