@@ -1,5 +1,13 @@
 ### The Last Dragonkin
 
+### A Festival Mended
+
+Find Bram beside the job board in Veyrwood. Face him and press **A** to talk. Accept with **A** or leave with **B**. Open **Start → Journal** to see the parts still missing. Look for crates by Kael's house, east of the square and at the south gate. The gate crate offers a fight. Win to recover the frame, or use **L + R** during command selection to flee and try again. Return to Bram for 90 crowns and two potions.
+
+Save at the diary inside Kael's house. The standard ROM offers **Continue** after the title when a valid slot exists. Choose a slot and confirm the load, or select **New Game** to leave existing saves untouched. The development ROM skips the title.
+
+See [current status](docs/STATUS.md) and the [long-term roadmap](docs/_ROADMAP.md).
+
 ### Map and tilesheet editor
 
 Run the usual dev server with `npm --prefix web start` from the repository root. Open **Map editor** on the local Dragonkin page, or visit `/dragonkin/map-editor/` on the same port. Saves use Python 3 and the game’s packers.
@@ -11,6 +19,8 @@ Choose **Veyrwood town**, **Overworld field**, or **Veyrwood farm and garden**, 
 **Edit pixels** opens the selected region of any listed sheet. Alt-click samples a color. **Save sheet** writes the source PNG immediately, independently of map undo. A sheet marked **browse** belongs to another asset set and can be inspected or pixel-edited.
 
 **Build object** opens a layout grid for the selected sheet. Choose its dimensions, pick source tiles, and paint the cells. Empty cells leave the underlying map visible. Name and save the object to add it to that sheet’s object list, then click the map to place a copy. **Edit object** updates the shared definition in `assets/tile-objects.json` and every linked instance.
+
+In Veyrwood, use **Move** to drag Bram or any festival crate. Each snaps to the 16-pixel grid and has a single placement. Keep the tile directly below each open. The packer checks reachability and generates interaction coordinates and lantern positions. Update Journal directions in `src/festival.asm` if a prop moves to another landmark.
 
 Veyrwood opens in **Move** mode. Drag a house to move it or Alt/Option-drag to clone it. Each town instance stores a definition ID and position. Undo reverses an entire drag. Veyrwood accepts objects from every sheet and supports picking or erasing a whole placement. The overworld field and farm also open in Move mode and save linked instances over a terrain grid. Farm plot positions drive planting, collision, and growth graphics. Leave a walkable cell beside each bed and keep the entrance clear. The eight-byte farm save area supports up to 32 growing plots.
 

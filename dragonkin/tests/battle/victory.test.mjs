@@ -26,6 +26,7 @@ test('All four XP meters fill together, then each profile keeps its own remainde
     holds: [15, 110, 180, 246].map(frame => `hold until+${frame} 3 a`),
     snapshots: { exp: 10, charging: 100, lyra: 150, risen: 180, kael: 240, crowns: 300, field: 700 },
   });
+  assert.equal(value(r.field, 'festival_flags'), 0, 'forest practice leaves the festival alone');
   assert.equal(banner(r.exp), 'Earned 32 EXP!');
   assert.equal(row(r.exp, 2).toString('ascii', 1, 10), 'Theron Lv');
   const charging = [0, 1, 2, 3].map(index => value(r.charging, 'victory_exp', 2, index));

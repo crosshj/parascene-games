@@ -2,6 +2,12 @@
   "id": "veyrwood-town",
   "width": 32,
   "height": 30,
+  "festival": {
+    "bram": [13, 10],
+    "wick": [5, 2],
+    "glass": [21, 8],
+    "frame": [17, 27]
+  },
   "ground": "docs/veyrwood-town-plan.png",
   "kael": [
     3,

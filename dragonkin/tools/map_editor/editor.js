@@ -2,7 +2,7 @@
 const $ = id => document.getElementById(id);
 const atlas = $("atlas"), map = $("map"), detail = $("detail");
 const images = new Map(), revisions = new Map();
-let catalog, scene, doc, revision, saved, brush, tool = "paint";
+let festivalArt, catalog, scene, doc, revision, saved, brush, tool = "paint";
 let objects = [], objectRevision, activeObject = null;
 let undo = [], redo = [], stroke = null, start = null, loading = false;
 const town = () => scene === "town";
@@ -33,7 +33,7 @@ function atlasTiles() {
     Array.from({length:right-x+1},(_,dx)=>(y+dy)*m.cols+x+dx))};
 }
 
-const changes = () => town() ? doc.stamps : {tiles:doc.tiles, stamps:doc.stamps};
+const changes = () => town() ? {stamps:doc.stamps, festival:doc.festival} : {tiles:doc.tiles, stamps:doc.stamps};
 const snapshot = () => JSON.stringify(changes());
 const dirty = () => doc && saved !== snapshot();
 const message = value => { $("status").textContent = value; };
@@ -124,6 +124,14 @@ function renderMap() {
       } else {
         ctx.drawImage(img, s.sx,s.sy,s.w,s.h,s.x,s.y,s.w,s.h);
       }
+    }
+    for (const [name, [x, y]] of Object.entries(doc.festival)) {
+      const icon = name === "bram" ? festivalArt.bram : festivalArt.crate;
+      icon.forEach((line, row) => [...line].forEach((pixel, col) => {
+        if (pixel === ".") return;
+        ctx.fillStyle = `rgb(${festivalArt.colors[pixel].join(",")})`;
+        ctx.fillRect(16*x + col, 16*y + row, 1, 1);
+      }));
     }
   } else {
     const img = images.get(catalog[terrainSheet()].path);
@@ -298,6 +306,12 @@ function mapPointer(e) {
     return;
   }
   if (tool === "move") {
+    if (stroke.festival) {
+      doc.festival[stroke.festival] = cell.map((n, i) =>
+        Math.max(0, Math.min(i ? doc.height-2 : doc.width-1, Math.floor(n*snap/16))));
+      renderMap();
+      return;
+    }
     if (!stroke.item) return;
     const x = Math.min(stroke.maxX, Math.max(0, stroke.x + cell[0]*snap - stroke.anchorX));
     const y = Math.min(stroke.maxY, Math.max(0, stroke.y + cell[1]*snap - stroke.anchorY));
@@ -329,6 +343,16 @@ map.onpointerdown=e=>{
   if(tool==="select") stroke.anchor=point(map,e,Number($("zoom").value)).map(n=>Math.floor(n/cellSize()));
   if (tool === "move") {
     const [px,py] = point(map,e,Number($("zoom").value));
+    if (town()) {
+      stroke.festival = Object.keys(doc.festival).find(name => {
+        const [x,y] = doc.festival[name];
+        return x === Math.floor(px/16) && y === Math.floor(py/16);
+      });
+      if (stroke.festival) {
+        message("Festival · " + stroke.festival + " · Drag to move");
+        return;
+      }
+    }
     const item = doc.stamps.findLast(s => s.object && objectHit(s,px,py));
     if (item) {
       const obj = definition(item), size = objectSize(obj);
@@ -353,7 +377,7 @@ map.onlostpointercapture=()=>{
 function historyStep(from,to) {
   if(!from.length || loading) return;
   to.push(snapshot()); const previous = JSON.parse(from.pop());
-  if (town()) doc.stamps = previous; else Object.assign(doc,previous);
+  Object.assign(doc,previous);
   renderMap(); refreshButtons(); message(dirty()?"Unsaved map edits":"Saved version");
 }
 $("undo").onclick=()=>historyStep(undo,redo);
@@ -435,7 +459,8 @@ $("savePixels").onclick=async()=>{
   }catch(error){$("pixelStatus").textContent=error.message;}
   finally{dialog.inert=false;}
 };
-busy(async()=>{catalog=await(await request("catalog")).json();const scenes=await(await request("scenes")).json();
+busy(async()=>{festivalArt=await(await request("festival")).json();
+  catalog=await(await request("catalog")).json();const scenes=await(await request("scenes")).json();
   for(const group of ["Story sections","Interiors"]){
     const options=document.createElement("optgroup");options.label=group;
     for(const [key,info] of Object.entries(scenes))if(info.group===group)options.append(new Option(info.title+" · "+key.slice(6),key));

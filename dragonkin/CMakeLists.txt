@@ -252,6 +252,7 @@ add_custom_command(
         "${CMAKE_CURRENT_SOURCE_DIR}/src/town.asm"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/town-save.asm"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/town-services.asm"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/festival.asm"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/town-storage.asm"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/town-calendar.asm"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/field-ui-ram.inc"

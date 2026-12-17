@@ -112,7 +112,7 @@ FieldControlsFree:
 
 ; 1 quick menu, 5 party, 6 character commands, 4 status, 2 items, 3 target.
 ; B backs up one level. Start closes from the quick menu.
-; Inventory, Map, Journal, Config, Save, Equip, Skills, and Switch stay visible and do not confirm.
+; Inventory, Map, Config, Save, Equip, Skills, and Switch stay visible and do not confirm.
 FieldMenuInput:
 	lda edge
 	ora edge+1
@@ -212,6 +212,11 @@ UiConfirmIdle:
 UiQuickConfirm:
 	lda.l ui_row
 	beq UiOpenPartyScreen
+	cmp #3
+	bne UiQuickInactive
+	jsl FestivalJournal
+	rts
+UiQuickInactive:
 	jmp UiRepaint
 UiOpenPartyScreen:
 	lda #5
@@ -1901,6 +1906,8 @@ QuickMute:
 	.index 16
 	tya
 	dec a
+	beq QuickLookDone
+	cmp #3
 	beq QuickLookDone
 	lda.l MenuTile
 	cmp #MENU_FILL

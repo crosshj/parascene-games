@@ -40,3 +40,9 @@ Exit codes: `0` succeeded, `1` a shot, dump, or expect was missed, `2` the `--un
 Scripts passed with `--script` can combine walking actions (`goto`, `warp`, `pause`, `press`) with scheduled `hold` commands. Scheduled holds add controller buttons to the walking script's input, so a fresh press can be timed relative to `until` during a battle result.
 
 Game integration fixtures use `seed WHEN ADDRESS u8|u16 VALUE` in the script to establish damaged HP, empty inventory, or a starting level. The host writes that value once, immediately before the named video frame runs. It accepts WRAM addresses only and fails if a scheduled seed never runs. For example, `seed until+2 7f0200 u16 14` establishes Kael's HP before opening the item target list. The ROM executes the item, progression, and rest rules; the host only supplies the starting bytes. Readable fixture setup lives in the Node tests and uses the assembly's RAM symbol declarations.
+
+### Diary saves across cold boots
+
+Add `save-sram` to a capture script to export the cartridge's SRAM as `output.srm` in the capture directory after a successful run. Put those bytes in the next capture directory as `input.srm` and add `load-sram` to the next script. The host checks the cartridge memory size and imports the bytes before frame one. The two processes share only the cartridge data. The ROM still checks each diary record's signature, version and checksum.
+
+The Node fixture accepts an SRAM buffer as the fourth argument to `captureRom`. See [the festival tests](../tests/battle/festival.test.mjs) for a write, cold boot and Continue example.

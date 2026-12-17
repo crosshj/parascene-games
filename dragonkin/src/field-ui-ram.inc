@@ -18,6 +18,12 @@
 .define town_meals $7F084C
 .define town_shipments $7F084D
 .define town_quest $7F084E ; 0 available, 1 accepted, 2 completed
+; Former padding, zeroed by TownNewGame and included in v1 diary CRC.
+.define FEST_WOLF_WON $20
+.define FEST_FRAME 4
+.define ENCOUNTER_LANTERN_GUARD 1
+.define scripted_encounter $7F083F
+.define festival_flags $7F084F
 .define chest_stock $7F0850 ; six 16-bit item totals
 .define fridge_stock $7F085C
 .define cabinet_stock $7F0868
@@ -25,6 +31,7 @@
 .define diary_record $7F0880
 .define storage_kind $7F080E
 .define storage_direction $7F080F
+.define diary_continue $7F0829
 .define storage_quantity $7F0828
 .define TOWN_UI 7
 .define rest_phase $7F0807 ; 1 fade out, 2 fade in, 3 visible recovery line

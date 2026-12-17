@@ -84,6 +84,14 @@ def encode_map(key, original, changes):
                 apply_layers(story_doc(key,{key:edit}), definitions)
         return (json.dumps(changes, indent=2) + "\n").encode()
     if key == "town":
+        if isinstance(changes, dict):
+            festival = changes["festival"]
+            if set(festival) != set(original["festival"]) or any(
+                    not isinstance(cell, list) or len(cell) != 2 or
+                    any(type(n) is not int for n in cell) for cell in festival.values()):
+                raise ValueError("Festival positions must be pairs of tile coordinates")
+            original["festival"] = festival
+            changes = changes["stamps"]
         if sum(stamp.get("sheet") == "FF1" and "cells" not in stamp for stamp in changes) != 1:
             raise ValueError("Veyrwood needs one FF1 tile layer")
         for stamp in changes:
@@ -168,7 +176,8 @@ def save(kind, key, body):
 
 if __name__ == "__main__":
     if sys.argv[1:] == ["catalog"]:
-        print(json.dumps(dict(sheets=SHEETS, scenes=STORY["scenes"], images=sorted(IMAGES),
+        print(json.dumps(dict(sheets=SHEETS, festival=dict(colors=town.FESTIVAL_COLORS,
+                              bram=town.BRAM, crate=town.CRATE), scenes=STORY["scenes"], images=sorted(IMAGES),
                               maps={k: p.relative_to(ROOT).as_posix() for k, p in MAPS.items()})))
     elif sys.argv[1] == "read-story":
         doc = story_doc(sys.argv[2], json.loads(EDITS.read_bytes()))

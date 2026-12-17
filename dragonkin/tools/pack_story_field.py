@@ -2429,6 +2429,12 @@ def bake(out):
                         ("BOARD", town_item["services"]["job-board"])):
         lines.append(f".define TOWN_{name}_X {x}")
         lines.append(f".define TOWN_{name}_Y {y}")
+    lines.append(f".define FESTIVAL_LAMP {town_item['tiles'] - 12}")
+    for name in ("bram", "wick", "glass", "frame"):
+        x, y = town_item["services"][name]
+        lines.append(f".define FESTIVAL_{name.upper()}_X {x}")
+        lines.append(f".define FESTIVAL_{name.upper()}_Y {y}")
+        lines.append(f".define FESTIVAL_{name.upper()}_VRAM {pack_veyrwood_town._snes_word(x*2, y*2)}")
     for role in ("inn", "apothecary", "general store"):
         item = next(item for item in maps if item.get("role") == role)
         lines.append(f".define TOWN_{role.replace(' ', '_').upper()}_MAP {item['index']}")

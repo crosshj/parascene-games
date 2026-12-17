@@ -10,6 +10,38 @@
 .define DIARY_DAY_OFFSET 55
 .define DIARY_SIZE DIARY_DAY_OFFSET+TOWN_STATE_BYTES
 
+; The title has initialized a fresh field. Offer only validated saves.
+; Cancel keeps the new game and never writes SRAM.
+DiaryContinue:
+	.accu 8
+	.index 8
+	lda #0
+	sta.l diary_continue
+	sta.l diary_notice
+	sta.l diary_slot
+DiaryContinueCheck:
+	lda.l diary_slot
+	jsr DiaryOffset
+	jsr DiaryValidate
+	sep #$30
+	.accu 8
+	.index 8
+	bcs DiaryContinueOffer
+	lda.l diary_slot
+	inc a
+	sta.l diary_slot
+	cmp #3
+	bcc DiaryContinueCheck
+	rtl
+DiaryContinueOffer:
+	lda #1
+	sta.l diary_action
+	sta.l diary_continue
+	lda.l diary_slot
+	tay
+	lda #TOWN_DIARY_SLOTS
+	jmp TownOpenDialog
+
 DiaryInput:
 	.accu 8
 	.index 8
@@ -95,6 +127,8 @@ DiaryConfirm:
 	.index 8
 	beq DiaryBack
 	sta.l diary_notice
+	lda.l diary_continue
+	bne DiaryClose
 	ldx #0
 	lda #TOWN_DIARY
 	bra DiaryShow
@@ -110,6 +144,8 @@ DiaryBack:
 	lda #TOWN_DIARY_SLOTS
 	bra DiaryShow
 DiaryBackToMain:
+	lda.l diary_continue
+	bne DiaryClose
 	lda.l diary_action
 	tax
 	lda #TOWN_DIARY
@@ -119,6 +155,8 @@ DiaryShow:
 	sta.l ui_row
 	jmp DiaryRepaint
 DiaryClose:
+	lda #0
+	sta.l diary_continue
 	jsr TownClose
 	rtl
 
@@ -314,7 +352,13 @@ DiaryReadFailed:
 
 DiaryCompose:
 	php
+	lda.l diary_continue
+	beq DiaryNormalTitle
+	TownText 4, 5, DiaryContinueTitle
+	bra DiaryAfterTitle
+DiaryNormalTitle:
 	TownText 4, 5, DiaryTitle
+DiaryAfterTitle:
 	lda.l town_dialog
 	cmp #TOWN_DIARY_CONFIRM
 	bne DiaryComposeLists
@@ -331,7 +375,13 @@ DiaryComposeSlots:
 	DiarySlotLine 12, 1, DiarySlotTwo
 	DiarySlotLine 15, 2, DiarySlotThree
 DiaryComposeCancel:
+	lda.l diary_continue
+	beq DiaryNormalCancel
+	TownText 18, 5, DiaryNewGame
+	bra DiaryAfterCancel
+DiaryNormalCancel:
 	TownText 18, 5, DiaryCancel
+DiaryAfterCancel:
 	lda.l ui_row
 	and #3
 	rep #$20
@@ -385,6 +435,8 @@ DiaryComposeMark:
 	sta.l ui_text,x
 	bra DiaryComposeDone
 
+DiaryContinueTitle: .db "CONTINUE", 0
+DiaryNewGame: .db "NEW GAME", 0
 DiaryTitle: .db "KAEL'S DIARY", 0
 DiarySave: .db "SAVE GAME", 0
 DiaryLoad: .db "LOAD GAME", 0

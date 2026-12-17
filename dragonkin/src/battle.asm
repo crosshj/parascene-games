@@ -10,6 +10,8 @@ BattleVBlank:
 	lda battle
 	cmp #2
 	beq VWhirlpool
+	cmp #BATTLE_SCRIPT_FADE
+	beq VOut
 	jsr SendBattleOam
 	lda battle
 	cmp #5

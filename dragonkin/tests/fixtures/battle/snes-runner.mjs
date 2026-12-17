@@ -21,13 +21,17 @@ export function buildRom(target) {
 }
 
 // Accept either a built ROM path or a copy containing a test's starting state.
-export function captureRom(rom, commands, output = 'report.json') {
+export function captureRom(rom, commands, output = 'report.json', sram) {
   const dir = mkdtempSync(join(tmpdir(), 'dragonkin-test-'));
   try {
     if (Buffer.isBuffer(rom)) {
       const path = join(dir, 'fixture.sfc');
       writeFileSync(path, rom);
       rom = path;
+    }
+    if (sram) {
+      writeFileSync(join(dir, 'input.srm'), sram);
+      commands = ['load-sram', ...commands];
     }
     const script = join(dir, 'capture.txt');
     writeFileSync(script, commands.join('\n') + '\n');

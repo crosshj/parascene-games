@@ -275,8 +275,9 @@ def _snes_word(tile_x, tile_y):
     )
 
 
-def pack_graphics(image, building):
+def pack_graphics(image, building, lamps):
     used = Counter(quantize(pixel) for pixel in image)
+    used.update(quantize(pixel) for lamp in lamps for pixel in lamp)
     protected = {quantize(pixel) for pixel, flag in zip(image, building) if flag}
     protected.discard((0, 0, 0))
     # Index 0 is black, including the nametable border. 159 colors remain
@@ -321,6 +322,12 @@ def pack_graphics(image, building):
                 tiles[blob] = index
                 ordered.append(blob)
             struct.pack_into("<H", tilemap, _snes_word(char_x, char_y) * 2, index)
+    # Keep each lantern on its own ground and in the same palette as the town.
+    for lamp in lamps:
+        for top in (0, 8):
+            for left in (0, 8):
+                ordered.append(tuple(remap[quantize(lamp[y * TILE + x])]
+                                     for y in range(top, top + 8) for x in range(left, left + 8)))
     if len(ordered) > BG_TILES:
         raise ValueError(f"town needs {len(ordered)} characters; VRAM allows {BG_TILES}")
     chr_bytes = b"".join(pack_field_assets.encode_8bpp_tile(tile) for tile in ordered)
@@ -355,6 +362,36 @@ def town_stamps(layout, sheets):
                 if tile >= 0:
                     yield dict(sheet="FF1", sx=tile % cols * 8, sy=tile // cols * 8,
                                x=x * 8, y=y * 8, w=8, h=8)
+
+
+# Authored 16px field icons. Dots leave the underlying ground intact.
+FESTIVAL_COLORS = dict(k=(48, 24, 32), b=(136, 64, 32), o=(224, 120, 40),
+                       y=(248, 208, 88), w=(248, 248, 192), t=(40, 104, 120))
+BRAM = (
+    ".....kkkkkk.....", "....kboooobk....", "...kboyyyyobk...",
+    "...kttkwwkttk...", "...kyykyykyyk...", "...kbbbbbbbbk...",
+    "...kokwyywkok...", "...kobkyykbok...", "....koyyyook....",
+    "..kkkboooobkkk..", ".kttkkboobkkttk.", ".kyyktybbytkyyk.",
+    "..kkkttttttkkk..", "....kbbkkbbk....", "...kbbbkkbbbk...", "...kkkk..kkkk...")
+CRATE = (
+    ".......w........", "......wyw.......", ".......w........", "..kkkkkkkkkkkk..",
+    ".koyyyyyyyyyyok.", ".kobbbbbbbbbbok.", ".kkkkkkyykkkkkk.", ".kyoooywwyoooyk.",
+    ".kyboookkooobyk.", ".kybboooooobbyk.", ".kybbbboobbbbyk.",
+    ".kybboobboobbyk.", ".kyoobbbbooooyk.",
+    ".koyyyyyyyyyyok.", "..kkkkkkkkkkkk..", "................")
+LAMP = (
+    "......kkkk......", ".....kb..bk.....", "....kkkkkkkk....", "...koyyyyyyok...",
+    "..kbbbbbbbbbbk..", "..koyyyyyyyyok..", "..kywwyyyywwyk..", "..kywwwwwwwyyk..",
+    "..kyywwwwwwyyk..", "..koyyyyyyyyok..", "...kboooooobk...", "....kkkkkkkk....",
+    "......kbbk......", "......kyyk......", "......kook......", "......kkkk......")
+
+
+def paint_icon(image, cell, icon):
+    x, y = cell
+    for row, line in enumerate(icon):
+        for col, pixel in enumerate(line):
+            if pixel != ".":
+                image[(y * TILE + row) * MAP_W + x * TILE + col] = FESTIVAL_COLORS[pixel]
 
 
 def story_map(layout=None, definitions=None):
@@ -406,6 +443,18 @@ def story_map(layout=None, definitions=None):
     image, building = composite(stamps, sheets)
     if len(services) != 2:
         raise ValueError("Veyrwood needs a shipping bin and a job board")
+    lamps = []
+    festival = layout["festival"]
+    for name in ("bram", "wick", "glass", "frame"):
+        x, y = festival[name]
+        if not (0 <= x < WIDTH and 0 <= y < HEIGHT - 1):
+            raise ValueError(f"Invalid festival cell for {name}")
+        services[name] = (x, y)
+        if name != "bram":
+            lamps.append([image[(y*TILE + row)*MAP_W + x*TILE + col] if pixel == "."
+                          else FESTIVAL_COLORS[pixel]
+                          for row, line in enumerate(LAMP) for col, pixel in enumerate(line)])
+        paint_icon(image, (x, y), BRAM if name == "bram" else CRATE)
     grid = collision_grid([s for s in stamps if s["sheet"] == "puny"], buildings, services)
     doors = {}
     for stamp in buildings:
@@ -422,8 +471,9 @@ def story_map(layout=None, definitions=None):
     if garden_door is None:
         raise ValueError("Veyrwood needs a garden entrance")
     gx, gy = garden_door
-    _connected(grid, (*doors, garden_door, (gx + 1, gy)))
-    tilemap, chr_bytes, pal, tiles, colors = pack_graphics(image, building)
+    _connected(grid, (*doors, garden_door, (gx + 1, gy),
+                      *((x, y + 1) for x, y in services.values())))
+    tilemap, chr_bytes, pal, tiles, colors = pack_graphics(image, building, lamps)
     if grid[KAEL[1]][KAEL[0]] != "kael":
         raise ValueError("town is missing the kael cell")
     if grid[SPAWN[1]][SPAWN[0]] == "kael" or grid[SPAWN[1]][SPAWN[0]] == "keepn":

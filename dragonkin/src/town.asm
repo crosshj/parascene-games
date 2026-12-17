@@ -22,6 +22,10 @@
 .define TOWN_CALENDAR 16
 .define TOWN_PLANT_WEATHER 17
 .define TOWN_PLANT_SEASON 18
+.define TOWN_JOURNAL 19
+.define TOWN_BRAM 20
+.define TOWN_FESTIVAL_PAID 21
+.define TOWN_FESTIVAL_FULL 22
 .define TOWN_DIARY 32
 .define TOWN_DIARY_SLOTS 33
 .define TOWN_DIARY_CONFIRM 34
@@ -156,6 +160,10 @@ TownNonStorageInput:
 	bcc TownChoiceInput
 	jmp DiaryInput
 TownChoiceInput:
+	cmp #TOWN_JOURNAL
+	bcc TownRegularChoice
+	jmp FestivalInput
+TownRegularChoice:
 	lda edge+1
 	bmi TownCancelInput
 	and #$0f
@@ -283,6 +291,10 @@ TownComposeOther:
 	bcc TownComposeChoice
 	jmp DiaryCompose
 TownComposeChoice:
+	cmp #TOWN_JOURNAL
+	bcc TownRegularCompose
+	jmp FestivalCompose
+TownRegularCompose:
 	cmp #TOWN_CALENDAR
 	bne TownComposePrompt
 	jmp CalendarCompose
@@ -381,6 +393,10 @@ DrawFarmPlots:
 	.accu 8
 	.index 8
 	lda map_id
+	cmp #STORY_OPEN_MAP
+	bne FarmDrawCheck
+	jmp FestivalDraw
+FarmDrawCheck:
 	cmp #TOWN_FARM_MAP
 	beq FarmDrawBegin
 	rtl
@@ -519,6 +535,7 @@ FarmWriteMask:
 	jsr TownCopyText
 .endm
 
+.include "festival.asm"
 .include "town-services.asm"
 .include "town-storage.asm"
 .include "town-calendar.asm"

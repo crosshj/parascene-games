@@ -131,6 +131,7 @@
 .define peon_wy $011a
 .define peon_back_x $011c
 .define peon_back_y $011e
+.define BATTLE_SCRIPT_FADE 8
 .define battle $0120
 .define battle_time $0121
 .define battle_pick $0122
@@ -439,6 +440,9 @@ StartField:
 	sep #$20
 	.accu 8
 	jsr EnterField
+.ifdef STORY_ATLAS
+	jsl DiaryContinue
+.endif
 	jmp Hold
 
 FieldMain:
@@ -1643,6 +1647,8 @@ BattleStep:
 	.accu 8
 	inc battle_time
 	lda battle
+	cmp #BATTLE_SCRIPT_FADE
+	beq BattleScriptFade
 	cmp #2
 	beq BattleWhirlpool
 	cmp #6
@@ -1657,10 +1663,17 @@ BattleStep:
 	jsl BattleOam
 	.accu 8
 	rts
+; Town has more than 255 tiles. Fade directly instead of capturing Mode 7.
+BattleScriptFade:
+	lda battle_time
+	cmp #16
+	bcc BattleStepDone
+	bra BattleLoad
 BattleWhirlpool:
 	lda battle_time
 	cmp #WhirlpoolFrames
 	bcc BattleStepDone
+BattleLoad:
 	stz $420c
 	lda #6
 	sta battle
@@ -1699,10 +1712,14 @@ BattleRestore:
 	stz battle_time
 	lda #1
 	sta battle_latch
+	lda map_id
+	bne BattleReload
 	jsr PlacePeonAway
 	.accu 8
 BattleReload:
 	jsr RestoreFieldDisplay
+	.accu 8
+	jsl FestivalGuardReturn
 	.accu 8
 	stz toast_time
 	stz battle_time
@@ -2955,6 +2972,7 @@ EnterStory:
 	stz battle_end
 	stz battle_bg
 	lda #$00
+	sta.l scripted_encounter
 	sta.l btl_meet
 	sta.l btl_gone
 	sta.l btl_dragon
