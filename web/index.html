@@ -44,6 +44,7 @@
       width: min(100%, 1040px); margin: 0 auto; padding: 20px;
     }
     header .logo img { display: block; height: 48px; width: auto; }
+    header .logo { margin-right: auto; }
     main { flex: 1; width: min(100%, 1040px); margin: 0 auto; padding: 0 20px 40px; }
     footer {
       border-top: 1px solid var(--line); padding: 24px 20px 32px;
@@ -231,6 +232,23 @@
       color: var(--faint); font-size: 14px;
     }
     #more[hidden] { display: none; }
+    #local-tools { position: relative; z-index: 20; }
+    #local-tools[hidden] { display: none; }
+    #local-tools summary {
+      display: grid; place-items: center; list-style: none; cursor: pointer;
+      width: 42px; height: 42px; border: 2px solid var(--line); background: var(--panel);
+      font: 26px/1 system-ui, sans-serif;
+    }
+    #local-tools summary::-webkit-details-marker { display: none; }
+    #local-tools summary:hover, #local-tools[open] summary { border-color: var(--pink); }
+    #local-tools summary:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
+    #local-tools nav {
+      position: absolute; right: 0; top: calc(100% + 8px); min-width: 180px;
+      padding: 8px; background: var(--panel); border: 2px solid var(--line);
+      box-shadow: 0 16px 36px #000a;
+    }
+    #local-tools nav a { display: block; padding: 8px 10px; color: var(--text); text-decoration: none; white-space: nowrap; }
+    #local-tools nav a:hover, #local-tools nav a:focus-visible { background: var(--line); }
     .disc { display: none; gap: 12px; justify-items: start; }
     #more-sheet .disc:not([hidden]) { display: grid; }
     .disc p { margin: 0; }
@@ -295,6 +313,7 @@
   <header>
     <a class="logo" href="./" aria-label="Parascene Games"><img src="brand/logo.png" alt="Parascene Games" width="476" height="132"></a>
     <button type="button" id="more" hidden>More</button>
+    <details id="local-tools" hidden><summary aria-label="Local tools" title="Local tools">⋮</summary><nav aria-label="Local tools"></nav></details>
   </header>
   <main id="app"></main>
   <footer>
@@ -1615,6 +1634,8 @@
     }
 
     (async () => {
+      // Older running servers may still inject this link into the header.
+      document.querySelector('header > a[href="/dragonkin/map-editor/"]')?.remove();
       let manifest;
       try {
         manifest = await (await fetch("manifest.json")).json();
@@ -1646,10 +1667,27 @@
       }
       showPlayer(game);
       if (localHost && game.id === "dragonkin") {
-        const link = document.createElement("a");
-        link.href = "/dragonkin/sound-test/";
-        link.textContent = "Sound test";
-        document.getElementById("getdisc").after(link);
+        const menu = document.getElementById("local-tools");
+        const nav = menu.querySelector("nav");
+        for (const [label, href] of [
+          ["Map editor", "/dragonkin/map-editor/"],
+          ["Music player", "/dragonkin/sound-test/"]
+        ]) {
+          const link = document.createElement("a");
+          link.href = href;
+          link.textContent = label;
+          nav.append(link);
+        }
+        menu.hidden = false;
+        document.addEventListener("pointerdown", (event) => {
+          if (!menu.contains(event.target)) menu.open = false;
+        });
+        menu.addEventListener("keydown", (event) => {
+          if (event.key === "Escape") {
+            menu.open = false;
+            menu.querySelector("summary").focus();
+          }
+        });
       }
     })();
   </script>

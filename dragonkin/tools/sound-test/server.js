@@ -87,6 +87,12 @@ async function render(item, solo, spcOnly) {
 let queue = Promise.resolve();
 module.exports = async function soundTest(req,res,route,send,stream) {
   try {
+    if (["audio-harness.sfc", "rom-playlist.json", "sfx-playlist.json"].includes(route)) {
+      await run("cmake", ["--build", path.join(game,"build"), "--target", "audio-harness"]);
+      res.setHeader("Cache-Control", "no-store");
+      const file = route === "rom-playlist.json" ? "playlist.json" : route;
+      return stream(req,res,path.join(game,"build",file));
+    }
     if (["","index.html","player.js","style.css"].includes(route))
       return stream(req,res,path.join(__dirname,route || "index.html"));
     const items = catalog();

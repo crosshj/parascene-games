@@ -8,6 +8,7 @@ dragonkin/dist/
 /build/runner.bin
 /build/dragonkin.sfc
 /build/dragonkin-dev.sfc
+/web/sram-audio-probe.sfc
 /scripts/ci/__pycache__/
 /runner/tools/__pycache__
 /dragonkin/tools/__pycache__/
