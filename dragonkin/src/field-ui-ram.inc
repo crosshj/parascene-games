@@ -83,3 +83,43 @@
 .define victory_left $7F0820
 .define ui_map $7F1000 ; 32x32 BG2 tilemap
 .define ui_text $7F1800 ; 32x28 readable character buffer
+
+; Transient forest travel and two enemy slots. Never serialized.
+.define wood_steps $7F0E34
+.define wood_roll $7F0E35
+.define wood_id $7F0E36
+.define wood_hp $7F0E38
+.define wood_target $7F0E3A
+.define wood_cursor $7F0E3B
+.define wood_actor $7F0E3C
+.define wood_damage $7F0E3D
+.define MAP_UI 8
+.define chart_page $7F0E3E
+.define chart_tick $7F0E3F
+.define wood_layout $7F0E40
+.define wood_pos $7F0E41
+.define wood_count $7F0E43
+.define wood_encounter $7F0E44
+.define wood_maskptr $7F0E45
+.define wood_refptr $7F0E47
+.define wood_row $7F0E49
+.define wood_col $7F0E4A
+.define wood_cell $7F0E4B
+.define wood_bits $7F0E4C
+.define wood_maskbyte $7F0E4D
+.define wood_mapaddr $7F0E4E
+.define wood_species $7F0E50
+.define wood_variant $7F0E51
+.define wood_srcptr $7F0E52
+.define wood_tileidx $7F0E54
+.define wood_paloffset $7F0E56
+.define wood_width $7F0E58
+.define wood_height $7F0E59
+.define wood_x $7F0E5A
+.define wood_y $7F0E5B
+.define wood_slot $7F0E5D
+.define wood_show $7F0E5E
+.define wood_dirty $7F0E5F
+.define wood_draw_slot $7F0E60
+.define wood_draw_row $7F0E61
+.define wood_palcount $7F0E62

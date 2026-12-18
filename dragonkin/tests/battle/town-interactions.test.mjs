@@ -58,23 +58,22 @@ test('Board accepts a job, waits for deliberate delivery and pays exactly once',
   assert.equal(value(away, 'sign_open'), 0);
 });
 
-test('The gate fades both ways and resets enemy position without reviving a defeated enemy', () => {
+test('The gate fades both ways and resets the safe travel period on each forest entry', () => {
   const { start, shifted, leaving, arriving, forest, fadingOut, fadingIn, town, again } = run([
-    seed(730, 'peon_wx', 180, 2), seed(730, 'peon_wy', 300, 2),
+    seed(730, 'wood_steps', 3),
     ...position(740, 240, 449), 'hold 750 13 down',
     'hold 820 5 up',
-    seed(880, 'btl_gone', 1), seed(880, 'peon_wx', 190, 2),
+    seed(880, 'wood_steps', 1), seed(880, 'btl_gone', 1),
     ...position(890, 256, 449), 'hold 900 13 down',
   ], { start: 720, shifted: 745, leaving: 765, arriving: 773, forest: 800, fadingOut: 827, fadingIn: 835, town: 860, again: 950 });
-  const enemy = s => [value(s, 'peon_wx', 2), value(s, 'peon_wy', 2)];
-  assert.deepEqual(enemy(shifted), [180, 300]);
+  assert.equal(value(shifted, 'wood_steps'), 3);
   assert.equal(value(leaving, 'map_id'), value(start, 'map_id'));
   assert.equal(value(arriving, 'map_id'), 0);
   assert.equal(value(leaving, 'warp_effect'), 2);
   assert.equal(value(arriving, 'warp_effect'), 2);
   assert.equal(value(forest, 'warp_effect'), 0);
   assert.equal(value(forest, 'map_id'), 0);
-  assert.deepEqual(enemy(forest), enemy(start));
+  assert.ok(value(forest, 'wood_steps') > 100);
   assert.equal(value(fadingOut, 'map_id'), 0);
   assert.equal(value(fadingIn, 'map_id'), value(start, 'map_id'));
   assert.equal(value(fadingOut, 'warp_effect'), 2);
@@ -82,7 +81,7 @@ test('The gate fades both ways and resets enemy position without reviving a defe
   assert.equal(value(town, 'warp_effect'), 0);
   assert.equal(value(town, 'map_id'), value(start, 'map_id'));
   assert.equal(value(again, 'map_id'), 0);
-  assert.deepEqual(enemy(again), enemy(start));
+  assert.ok(value(again, 'wood_steps') > 100);
   assert.equal(value(again, 'btl_gone'), 1);
 });
 

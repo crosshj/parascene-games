@@ -117,8 +117,14 @@ FieldControlsFree:
 
 ; 1 quick menu, 5 party, 6 character commands, 4 status, 2 items, 3 target.
 ; B backs up one level. Start closes from the quick menu.
-; Inventory, Map, Config, and Skills stay visible and do not confirm.
+; Inventory, Config, and Skills stay visible and do not confirm.
 FieldMenuInput:
+	lda.l field_ui
+	cmp #MAP_UI
+	bne UiStandardInput
+	jsl ChartInput
+	rts
+UiStandardInput:
 	lda edge
 	ora edge+1
 	bne UiInputActive
@@ -228,6 +234,11 @@ UiConfirmIdle:
 UiQuickConfirm:
 	lda.l ui_row
 	beq UiOpenPartyScreen
+	cmp #2
+	bne UiQuickOther
+	jsl ChartOpen
+	rts
+UiQuickOther:
 	cmp #3
 	beq UiOpenJournal
 	cmp #5
@@ -1806,33 +1817,8 @@ QuickGrid:
 	.db "Config    "
 	.db "Save      "
 
-; Sprite 1 wins OBJ overlap against the later menu cells. Return carry
-; set only when a 16x16 enemy touches the open panel. Keep signed screen
-; coordinates in 16 bits so a sprite left of the screen cannot wrap.
-QuickMenuCoversPeon:
-	.accu 16
-	lda.l field_ui
-	and #$ff
-	cmp #1
-	bne QuickClear
-	lda peon_sx
-	cmp #QUICK_LEFT-15
-	bcc QuickClear
-	cmp #QUICK_LEFT+QUICK_COLS*8
-	bcs QuickClear
-	lda peon_sy
-	cmp #QUICK_TOP-15
-	bcc QuickClear
-	cmp #QUICK_TOP+QUICK_ROWS*8
-	bcs QuickClear
-	sec
-	rtl
-QuickClear:
-	clc
-	rtl
-
 ; Start menu. Fourteen by eight sprites on the right, so the field stays visible.
-; Party, Journal, and Save confirm. Other labels use gray ink in OBJ palette 5.
+; Party, Map, Journal, and Save confirm. Other labels use gray ink in OBJ palette 5.
 QuickMenuColors:
 	php
 	sep #$20
@@ -2004,6 +1990,8 @@ QuickMute:
 	.index 16
 	tya
 	dec a
+	beq QuickLookDone
+	cmp #2
 	beq QuickLookDone
 	cmp #3
 	beq QuickLookDone

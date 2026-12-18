@@ -2292,13 +2292,27 @@ def bake(out):
     (out / "story.pal").write_bytes(b"".join(pal_blobs))
     (out / "story-actor.chr").write_bytes(actor_chr)
     (out / "window.pal").write_bytes(window_pal)
+    # Restore battle menu palettes 6-7 via HDMA channel 7 (mode 3 -> $2121)
+    # during scanlines 160-191, after enemies end (row 19) and before menu
+    # rows 26-27 draw (y=207). Enemies overwrite CGRAM $60-$7F each VBlank.
+    menu_pal_hdma = bytearray([
+        127, 0x60, 0x60, 0x00, 0x00,
+        33, 0x60, 0x60, 0x00, 0x00,
+        0x80 | 32,
+    ])
+    for idx in range(0x60, 0x80):
+        menu_pal_hdma.extend((idx, idx, window_pal[idx * 2], window_pal[idx * 2 + 1]))
+    menu_pal_hdma.append(0x00)
+    (out / "battle-menu-pal-hdma.bin").write_bytes(menu_pal_hdma)
     party_chr, party_pal = pack_field_assets.bake_party(PARTY)
     wolf_chr_offset = len(party_chr)
     if wolf_base + 128 > 512:
         raise ValueError("Briarwolf graphics exceed the OBJ character address range")
-    marker_offset = (508 - wolf_base) * 32
-    if any(wolf_chr[marker_offset:marker_offset + 32]):
-        raise ValueError("Briarwolf OBJ atlas overlaps the reserved target-marker tile 508")
+    # Both halves of the 128-name monster page are occupied by wild art.
+    # The cursor and level arrow share the gap above the last party strip.
+    party_end = max(pack_field_assets.PARTY_BASES) + 16 + 2 * len(pack_field_assets.PARTY_CELLS)
+    if party_end > 364 or wolf_base < 366:
+        raise ValueError("Actor graphics overlap battle UI tiles 364 and 365")
     party_chr += wolf_chr
     (out / "party.chr").write_bytes(party_chr)
     (out / "party.pal").write_bytes(party_pal)
@@ -2387,6 +2401,11 @@ def bake(out):
         "WindowPal:",
         f'\t.incbin "{source("window.pal")}"',
         "WindowPalEnd:",
+        ".ends",
+        "",
+        '.section "BattleMenuPalHdma" superfree',
+        "BattleMenuPalHdma:",
+        f'\t.incbin "{source("battle-menu-pal-hdma.bin")}"',
         ".ends",
         "",
         ".bank 16 slot 0",

@@ -114,11 +114,8 @@
 .define warp_left $0054
 .define land_px $0056
 .define land_py $0058
-; $005a-$0065 is the warp scan scratch. The blink timer has to survive that.
+; $005a-$0065 is the warp scan scratch. The field clock has to survive that.
 .define idle_time $0066
-.define peon_xh $0067
-.define peon_sx $0068
-.define peon_sy $006a
 .define step_side $006c
 .define garden_exit_held $006d
 .define warp_effect $006e
@@ -126,11 +123,6 @@
 .define WARP_FADE 2
 .define toast_time $0070
 ; Past the direct page and past the audio driver's RAM at $0100-$0117.
-; $005a-$0065 is warp scratch, so the peon and the battle state live above both.
-.define peon_wx $0118
-.define peon_wy $011a
-.define peon_back_x $011c
-.define peon_back_y $011e
 .define BATTLE_SCRIPT_FADE 8
 .define battle $0120
 .define battle_time $0121
@@ -140,7 +132,7 @@
 ; The ground under the enemy when the fight starts. 0 forest, 1 path,
 ; 2 sand, 3 stone, 4 water. It lives past the six hold bytes.
 .define battle_bg $012a
-; 1 when the fight was won. Loss and run leave it clear so the peon stays.
+; 1 when the fight was won. Loss and run leave it clear.
 .define battle_end $012b
 ; Party stats live in the high WRAM bank so a field reload does not clear them.
 ; EnterStory initializes the party before any field input.
@@ -165,6 +157,7 @@
 .define btl_outcome $7F0231
 .define btl_canrun $7F0232
 .define btl_keep $7F0233
+.define btl_pending_arg $7F0235
 ; ATB gauges, phases and queue addresses live in battle-core-ram.inc.
 ; Pace 0 Active, 1 Wait. Meet 0 normal, 1 preemptive, 2 ambush.
 .define btl_pace $7F04FD
@@ -231,6 +224,12 @@
 .define MENU_TONE_BLUE 0
 .define MENU_TONE_GOLD 1
 .define MENU_TONE_SPEECH 2
+; Battle BG2 map ownership: victory banner rows 0-2, enemy canvases 3-19,
+; and the full-width command/status windows rows 20-27.
+.define BTL_BG2_MAP $5800
+.define BTL_BG2_ENEMY_FIRST_ROW 3
+.define BTL_BG2_MENU_FIRST_ROW 20
+.define BTL_BG2_MENU_ROWS 8
 .define text_ptr $0079
 .define text_x $007c
 .define text_y $007d
@@ -243,13 +242,6 @@
 .define DIAG_LO $E2
 .define DIAG_HI $00
 .define WALK_PERIOD 10
-; Veyrwood grass two tiles east of the opening spawn, same origin offset as the walker.
-.define PEON_X 260
-.define PEON_Y 369
-.define PEON_STAND 64
-.define PEON_BLINK 66
-.define PEON_HOLD 90
-.define PEON_PERIOD 96
 ; Feet box, centered under the 16-wide sprite and shorter than the body.
 ; Corner correction looks this many pixels along open ground beside a blocked step.
 ; The search stops at the first solid on that side, so a wider reach cannot see through a wall.
@@ -497,7 +489,7 @@ StoryToastHeld:
 .ifdef STORY_ATLAS
 	jsr CheckStoryWarp
 	.accu 8
-	jsr BattleTouch
+	jsr CheckForestEncounter
 	.accu 8
 FieldBuildAndHold:
 	lda battle
@@ -1554,46 +1546,36 @@ ScreenYOk:
 	rts
 
 .ifdef STORY_ATLAS
-; The peon is a 16-pixel box. Overlap starts the transition once, and the
-; latch stays set until the two sprites separate again.
-BattleTouch:
+; Count only successful movement in the Veyrwood forest.
+CheckForestEncounter:
 	.accu 8
-	lda.l btl_gone
-	bne TouchOut
 	lda map_id
 	bne TouchOut
-	rep #$20
-	.accu 16
-	lda player_x+1
-	sec
-	sbc peon_wx
-	bpl TouchAbsX
-	eor #$ffff
-	inc a
-TouchAbsX:
-	cmp #16
-	bcs TouchClear
-	lda player_y+1
-	sec
-	sbc peon_wy
-	bpl TouchAbsY
-	eor #$ffff
-	inc a
-TouchAbsY:
-	cmp #16
-	bcs TouchClear
-	sep #$20
-	.accu 8
-	lda battle_latch
+	lda moved
+	beq TouchOut
+	lda sign_open
 	bne TouchOut
-	rep #$20
-	.accu 16
-	lda peon_wx
-	sta peon_back_x
-	lda peon_wy
-	sta peon_back_y
-	sep #$20
-	.accu 8
+	lda.l wood_steps
+	beq TouchRoll
+	dec a
+	sta.l wood_steps
+	rts
+TouchRoll:
+	; Use a separate field roll so walking does not consume battle RNG.
+	lda idle_time
+	eor player_x+1
+	clc
+	adc player_y+1
+	eor.l wood_roll
+	sta.l wood_roll
+	and #$7f
+	clc
+	adc #112
+	sta.l wood_steps
+	lda.l wood_roll
+	lsr a
+	lsr a
+	sta.l wood_roll
 	lda #2
 	sta battle
 	lda #1
@@ -1608,10 +1590,6 @@ TouchAbsY:
 	jsr PlaySong
 	.accu 8
 	rts
-TouchClear:
-	sep #$20
-	.accu 8
-	stz battle_latch
 TouchOut:
 	rts
 
@@ -1674,7 +1652,7 @@ FieldFadeIn:
 BattleStepDone:
 	rts
 
-; Win, loss, and run put the peon a short walk away so the fight can start again.
+; Preserve the new travel countdown across win, loss and flight.
 BattleRestore:
 	sep #$30
 	.accu 8
@@ -1684,10 +1662,6 @@ BattleRestore:
 	stz battle_time
 	lda #1
 	sta battle_latch
-	lda map_id
-	bne BattleReload
-	jsr PlacePeonAway
-	.accu 8
 BattleReload:
 	jsr RestoreFieldDisplay
 	.accu 8
@@ -1714,6 +1688,7 @@ BattleReload:
 RestoreFieldDisplay:
 	sei
 	stz $4200
+	stz $420c
 	lda #$80
 	sta $2100
 	ldx #0
@@ -1908,93 +1883,6 @@ PlaySongFar:
 	jsr PlaySong
 	rtl
 
-; Eight tries, clockwise-ish, each far enough to see but still on the screen.
-FleeOff:
-	.dw 96, 8, -96, 8, 8, -80, 8, 80
-	.dw 72, -56, -72, 48, 64, 64, -48, -64
-
-PlacePeonAway:
-	php
-	sep #$10
-	.accu 8
-	.index 8
-	ldx #$00
-FleeTry:
-	rep #$20
-	.accu 16
-	txa
-	and #$00ff
-	asl a
-	asl a
-	tay
-	lda player_x+1
-	clc
-	adc.w FleeOff,y
-	sta peon_wx
-	lda player_y+1
-	clc
-	adc.w FleeOff+2,y
-	sta peon_wy
-	jsr PeonFits
-	.accu 16
-	bcc FleeDone
-	sep #$10
-	.index 8
-	inx
-	cpx #$08
-	bne FleeTry
-FleeDone:
-	plp
-	rts
-
-; Carry set when this origin is off the map, inside a wall, or still touching.
-PeonFits:
-	rep #$10
-	.index 16
-	.accu 16
-	lda peon_wx
-	bmi PeonBad
-	cmp #464
-	bcs PeonBad
-	lda peon_wy
-	bmi PeonBad
-	cmp #448
-	bcs PeonBad
-	lda player_x+1
-	sec
-	sbc peon_wx
-	bpl PeonAbsX
-	eor #$ffff
-	inc a
-PeonAbsX:
-	cmp #20
-	bcc PeonBad
-	lda player_y+1
-	sec
-	sbc peon_wy
-	bpl PeonAbsY
-	eor #$ffff
-	inc a
-PeonAbsY:
-	cmp #20
-	bcc PeonBad
-	lda peon_wx
-	clc
-	adc #FEET_X
-	sta feet_x
-	lda peon_wy
-	clc
-	adc #FEET_Y
-	sta feet_y
-	jsr PointSolid
-	.accu 16
-	bcs PeonBad
-	clc
-	rts
-PeonBad:
-	sec
-	rts
-
 BuildMode7:
 	php
 	sei
@@ -2021,7 +1909,7 @@ PickBattleBg:
 	rep #$30
 	.accu 16
 	.index 16
-	lda peon_wx
+	lda player_x+1
 	clc
 	adc #FEET_X
 	lsr a
@@ -2029,7 +1917,7 @@ PickBattleBg:
 	lsr a
 	lsr a
 	sta tile_x
-	lda peon_wy
+	lda player_y+1
 	clc
 	adc #FEET_Y
 	lsr a
@@ -2073,10 +1961,11 @@ BattleBgForest:
 
 ; Battle VRAM, in words:
 ; $0000-$501F  the picture, 8bpp. Tile 0 is empty. Tiles 1-640 are the scene.
-; $5400-$57FF  BG1 tilemap. The bottom eight rows stay empty for the menu.
-; $5800-$5BFF  BG2 tilemap, the two menu windows.
-; $6000-$7EBF  field sprites, moved up so the picture can have the low VRAM.
-; $7FF0        one blank sprite tile, so empty menu cells stay transparent.
+; $5020-$57FF  BG2 enemy characters: transparent tile plus up to 125 art tiles.
+; $5800-$5BFF  BG2 tilemap, enemies above the two menu windows.
+; $5C00-$5FFF  BG1 tilemap. The bottom eight rows stay empty for the menu.
+; $6000-$7EBF  existing BG2 menu characters and OBJ graphics.
+; $7FF0        one blank OBJ tile, so empty actor cells stay transparent.
 ; Picture colors sit at CGRAM 128. Menu palettes 0-7 are colors 0-127.
 BuildBattleScreen:
 	php
@@ -2089,11 +1978,11 @@ BuildBattleScreen:
 	stz $2106
 	lda #$03
 	sta $2105
-	lda #$54
+	lda #$5c
 	sta $2107
 	lda #$58
 	sta $2108
-	lda #$60
+	lda #$40
 	sta $210b
 	lda #$13
 	sta $212c
@@ -2116,6 +2005,7 @@ BuildBattleScreen:
 	jsr UploadBriarwolfPal
 	.accu 8
 	jsr UploadBattlePic
+	jsl UploadWood
 	.accu 8
 	jsl BattleWindows
 	.accu 8
@@ -2185,7 +2075,7 @@ UploadBattlePic:
 	sta $4305
 	lda #BattleMap
 	sta $4302
-	lda #$5400
+	lda #$5c00
 	sta $2116
 	sep #$20
 	.accu 8
@@ -2412,8 +2302,8 @@ UploadWolfRow:
 	sta $2115
 	rep #$20
 	.accu 16
-	; Target triangle (508) and rising level arrow (509).
-	lda #$7fc0
+	; Target triangle (364) and rising level arrow (365).
+	lda #$76c0
 	sta $2116
 	lda #64
 	sta $4305
@@ -2432,6 +2322,9 @@ UploadWolfRow:
 	plp
 	rts
 
+ChartClear:
+	jsr ClearOam
+	rtl
 ClearOam:
 	php
 	sep #$20
@@ -2769,7 +2662,13 @@ FieldDraw:
 	beq FieldDrawWorld
 	cmp #$0001
 	beq FieldDrawWorld
+	cmp #MAP_UI
+	bne FieldNormalUi
+	jsl ChartPulse
+	bra FieldUiLit
+FieldNormalUi:
 	jsl FieldMenuPaint
+FieldUiLit:
 	.accu 16
 	lda #$000f
 	bra StoreLevel
@@ -2945,7 +2844,6 @@ EnterStory:
 	stz garden_exit_held
 	stz warp_effect
 	stz idle_time
-	stz peon_xh
 	stz battle
 	stz battle_time
 	stz battle_latch
@@ -2958,10 +2856,11 @@ EnterStory:
 	sta.l btl_dragon
 	jsl BattleNewGame
 	lda #0
+	sta.l wood_roll
 	sta.l field_ui
 	sta.l rest_phase
 	.accu 8
-	jsl ResetPeonPosition
+	jsl ResetForestTravel
 	jsr UpdateFieldCamera
 	.accu 8
 	jsr UpdateFieldPlayer
@@ -3195,7 +3094,7 @@ StoryGfxReady:
 
 ; The story map palette is 256 colors and occupies all of CGRAM. The sprite
 ; colors have to be written after that, or the walker is a black silhouette.
-; The peon is OBJ palette 6 at $E0 and the walker is palette 7 at $F0.
+; Field guests use OBJ palette 6 at $E0 and the walker is palette 7 at $F0.
 UploadStoryActorPal:
 	rep #$20
 	.accu 16
@@ -3237,7 +3136,7 @@ UploadStoryActorPal:
 	sta $420b
 	rts
 
-; The wolf uses OBJ palette 6 while a battle is active. The field's peon
+; The wolf uses OBJ palette 6 while a battle is active. The field guest
 ; palette is restored by UploadStoryActorPal when battle ends.
 UploadBriarwolfPal:
 	php
@@ -3584,82 +3483,18 @@ OamByte:
 	plx
 	rts
 
-; Sprite 1. The red peon stands on the Veyrwood grass east of the spawn and
-; blinks. Any other map hides the slot so the sign glyphs keep their places.
-DrawPeon:
+; Slot 1 is reserved for scene actors. The field clock also seeds travel.
+DrawFieldGuest:
 	php
 	sep #$30
 	.accu 8
 	.index 8
 	inc idle_time
-	lda idle_time
-	cmp #PEON_PERIOD
-	bcc PeonTimed
-	stz idle_time
-PeonTimed:
-	stz peon_xh
 	jsl SceneActor
-	bcc PeonNormal
+	bcc HideFieldGuest
 	plp
 	rts
-PeonNormal:
-	lda.l btl_gone
-	bne PeonHide
-	lda map_id
-	bne PeonHide
-	rep #$20
-	.accu 16
-	lda peon_wx
-	sec
-	sbc camera_x
-	sta peon_sx
-	lda peon_wy
-	sec
-	sbc camera_y
-	sta peon_sy
-	lda peon_sx
-	bmi PeonXNeg
-	cmp #$0100
-	bcs PeonHide16
-	bra PeonShow
-PeonXNeg:
-	cmp #$fff0
-	bcc PeonHide16
-PeonShow:
-	jsl QuickMenuCoversPeon
-	bcs PeonHide16
-	lda peon_sy
-	bmi PeonHide16
-	cmp #$00e0
-	bcs PeonHide16
-	sep #$20
-	.accu 8
-	lda peon_sx+1
-	and #$01
-	beq PeonXLow
-	lda #$04
-	sta peon_xh
-PeonXLow:
-	lda peon_sx
-	sta.l field_oam+4
-	lda peon_sy
-	sta.l field_oam+5
-	lda #PEON_STAND
-	ldx idle_time
-	cpx #PEON_HOLD
-	bcc PeonEyes
-	lda #PEON_BLINK
-PeonEyes:
-	sta.l field_oam+6
-	; Priority 3, OBJ palette 6. The name stays below 256.
-	lda #$3c
-	sta.l field_oam+7
-	plp
-	rts
-PeonHide16:
-	sep #$20
-	.accu 8
-PeonHide:
+HideFieldGuest:
 	lda #0
 	sta.l field_oam+4
 	sta.l field_oam+6
@@ -3690,7 +3525,7 @@ BuildFieldOam:
 	sta.l field_oam+2
 	lda #$3e
 	sta.l field_oam+3
-	jsr DrawPeon
+	jsr DrawFieldGuest
 	.accu 8
 	rep #$30
 	.accu 16
@@ -3708,7 +3543,6 @@ ClearFieldHi:
 	.accu 8
 	jsl DrawStoryOverlay
 	.accu 8
-	ora peon_xh
 	sta.l field_oam_hi
 	rep #$30
 	.accu 16
@@ -4196,6 +4030,8 @@ FrontOut:
 .ends
 .include "party-assets.inc"
 .include "town.asm"
+.include "woodland.asm"
+.include "chart.asm"
 
 .bank 16 slot 0
 .section "StoryTransitionHelpers" free
@@ -4501,27 +4337,24 @@ WarpFaceSouth:
 	bne WarpSetMap
 	stz facing
 WarpSetMap:
-	; Only the town gate resets the position chosen after fleeing.
+	; Give the player safe travel after leaving the village.
 	lda map_id
 	cmp #STORY_OPEN_MAP
 	bne WarpStoreMap
 	lda $62
 	bne WarpStoreMap
-	jsl ResetPeonPosition
+	jsl ResetForestTravel
 WarpStoreMap:
 	lda $62
 	sta map_id
 	rtl
 
-ResetPeonPosition:
-	rep #$20
-	.accu 16
-	lda #PEON_X
-	sta peon_wx
-	lda #PEON_Y
-	sta peon_wy
-	sep #$20
-	.accu 8
+ResetForestTravel:
+	lda idle_time
+	and #63
+	clc
+	adc #128
+	sta.l wood_steps
 	rtl
 .ends
 .endif

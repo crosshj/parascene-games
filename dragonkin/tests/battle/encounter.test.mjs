@@ -1,72 +1,86 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { playPeonEncounter, walkToPeon } from '../fixtures/battle/play-peon-encounter.mjs';
-import { playGame } from '../fixtures/battle/play-game.mjs';
-import { party, value } from '../fixtures/battle/game-state.mjs';
+import { captureTown } from '../fixtures/battle/town.mjs';
+import { buildRom } from '../fixtures/battle/snes-runner.mjs';
+import { address, seed, value } from '../fixtures/battle/game-state.mjs';
 
-const phase = { charging: 0, ready: 1, queued: 2, executing: 3 };
+const gate = ['player_x','player_y'].map((name, i) =>
+  `seed 730 ${(address(name)+1).toString(16)} u16 ${[240,449][i]}`);
+function forest(actions, frames) {
+  const end = frames.at(-1)+5;
+  const files = frames.map(f => f+'.bin');
+  const r = captureTown(buildRom('dragonkin'), [
+    `frames ${end}`, `pause ${end}`, ...gate, 'hold 750 13 down', ...actions,
+    ...frames.map(f => `dump ${f} wram 0 131072 ${f}.bin`),
+  ], files);
+  return files.map(file => r[file]);
+}
 
-test('ATB encounter runs from forest contact through victory and field return', () => {
-  const { start, charging, ready, queued, enemyTurn, kaelTurn, recovery, victory, field } =
-    playPeonEncounter({
-      start:    { frames: 0,   fields: ['kaelHp', 'enemyHp', 'kaelGauge', 'kaelPhase'] },
-      charging: { frames: 40,  fields: ['kaelGauge'] },
-      ready:    { frames: 100, fields: ['kaelGauge', 'kaelPhase', 'menu'] },
-      queued:   { frames: 160, fields: ['kaelPhase', 'enemyHp'] },
-      enemyTurn: { frames: 190, fields: ['actor', 'kaelHp'] },
-      kaelTurn: { frames: 220, fields: ['actor', 'kaelPhase', 'enemyHp'] },
-      recovery: { frames: 260, fields: ['kaelPhase', 'kaelGauge', 'enemyHp'] },
-      victory:  { frames: 520, fields: ['enemyHp', 'menu'] },
-      field:    { frames: 1200, fields: ['battle', 'map', 'kaelHp', 'crowns', 'kaelExperience', 'kaelLevel', 'kaelMaxHp'] },
-    });
-
-  assert.equal(start.enemyHp, 58);
-  assert.equal(start.kaelPhase, phase.charging);
-  assert.ok(start.kaelGauge < charging.kaelGauge && charging.kaelGauge < ready.kaelGauge);
-  assert.equal(ready.kaelGauge, 0xffff);
-  assert.equal(ready.kaelPhase, phase.ready);
-  assert.equal(ready.menu, 0); // Command menu
-  assert.equal(queued.kaelPhase, phase.queued);
-  assert.ok(queued.enemyHp < start.enemyHp);
-
-  assert.equal(enemyTurn.actor, 4); // Wolf
-  assert.ok(enemyTurn.kaelHp < start.kaelHp);
-  assert.equal(kaelTurn.actor, 0); // Kael
-  assert.equal(kaelTurn.kaelPhase, phase.executing);
-  assert.ok(recovery.enemyHp < kaelTurn.enemyHp);
-  assert.equal(recovery.kaelPhase, phase.charging);
-  assert.ok(recovery.kaelGauge > 0 && recovery.kaelGauge < ready.kaelGauge);
-
-  assert.equal(victory.enemyHp, 0);
-  assert.equal(victory.menu, 7); // Victory banner
-  assert.equal(field.battle, 0);
-  assert.equal(field.map, 0); // Veyrwood forest
-  assert.equal(field.kaelHp, enemyTurn.kaelHp + 3);
-  assert.equal(field.crowns, 45);
-  assert.equal(field.kaelExperience, 2);
-  assert.equal(field.kaelLevel, 4);
-  assert.equal(field.kaelMaxHp, 51);
+test('Forest travel counts movement only and leaves the field free of enemy sprites', () => {
+  const [arrived, idle, moved, menu, closed] = forest([
+    'hold 925 12 down','hold 960 3 start','hold 1010 3 b',
+  ], [845,920,955,995,1040]);
+  assert.equal(value(arrived,'map_id'),0);
+  assert.equal(value(idle,'field_oam',1,5),0xf0);
+  assert.equal(value(arrived,'wood_steps'),value(idle,'wood_steps'));
+  assert.ok(value(moved,'wood_steps') < value(idle,'wood_steps'));
+  assert.equal(value(menu,'field_ui'),1);
+  assert.equal(value(closed,'field_ui'),0);
+  assert.equal(value(moved,'wood_steps'),value(closed,'wood_steps'));
 });
 
-test('A second peon battle starts and returns normally with cumulative rewards', () => {
-  const attack = count => Array.from({ length: count }, () => ['press 3 a', 'pause 15']).flat();
-  const approachMovedPeon = [[14, 23], [13, 23], [13, 22], [13, 21], [13, 20]]
-    .map(([x, y]) => `goto ${x} ${y}`);
-  const r = playGame({
-    actions: [
-      ...walkToPeon(), ...attack(20), 'pause 1500',
-      ...approachMovedPeon, 'press 20 up', ...attack(100), 'pause 1800',
-    ],
-    until: ['btl_enemy', 58, 16],
-    snapshots: { firstReturn: 1500, secondReturn: 3500 },
-  });
+test('Solo Kael can target the rear rank, finish both foes and receive one reward', () => {
+  // Seed only the travel clock and entropy. All targeting and attacks use the pad.
+  const [field, transition, ready, front, rear, hit, victory, returned] = forest([
+    seed(920,'wood_steps',0), seed(920,'wood_roll',20), 'hold 925 10 down',
+    'hold 1210 3 a','hold 1250 3 right',
+    ...Array.from({length:50},(_,i)=>`hold ${1280+i*18} 3 a`),
+  ], [915,940,1130,1220,1270,1380,2110,2510]);
+  assert.equal(value(field,'party_count'),1);
+  assert.equal(value(transition,'battle'),2);
+  assert.equal(value(ready,'battle'),4);
+  assert.ok(value(ready,'btl_hp',2)<48);
+  assert.equal(value(ready,'wood_id',2),0x0201);
+  assert.equal(value(front,'wood_cursor'),0);
+  assert.equal(value(rear,'wood_cursor'),1);
+  const sprite = (s,slot) => [0,1,2].map(i=>value(s,'btl_oam',1,slot*4+i));
+  assert.deepEqual(sprite(front,0),[68,107,128]);
+  assert.deepEqual(sprite(rear,8),[18,68,136]);
+  assert.deepEqual(sprite(front,20),[96,98,108]);
+  assert.deepEqual(sprite(rear,20),[46,59,108]);
+  assert.equal(value(hit,'wood_hp'),12);
+  assert.ok(value(hit,'wood_hp',1,1)<19);
+  assert.equal(value(hit,'btl_gold',2),0);
+  assert.equal(value(victory,'wood_hp',2),0);
+  assert.equal(value(victory,'btl_mode'),7);
+  assert.equal(value(returned,'battle'),0);
+  assert.equal(value(returned,'festival_flags'),0);
+  assert.equal(value(returned,'btl_gold',2),45);
+  assert.equal(value(returned,'btl_level'),4);
+  assert.equal(value(returned,'btl_exp',2),2);
+  assert.ok(value(returned,'wood_steps')>100);
+});
 
-  assert.equal(value(r.firstReturn, 'battle'), 0);
-  assert.equal(party(r.firstReturn).crowns, 45);
-  assert.equal(value(r.secondReturn, 'battle'), 0);
-  assert.equal(value(r.secondReturn, 'btl_enemy', 2), 0);
-  assert.equal(party(r.secondReturn).crowns, 90);
-  assert.deepEqual(party(r.secondReturn).members.map(member => [member.level, member.experience]), [
-    [4, 34], [5, 8], [4, 22], [4, 28],
-  ]);
+test('Walking from the gate rolls a wild formation without seeding combat or travel', () => {
+  const [walk, battle, swing, survivor] = forest([
+    ...Array.from({length:6},(_,i)=>[
+      `hold ${920+i*44} 22 down`, `hold ${942+i*44} 22 up`,
+    ]).flat(),
+    ...Array.from({length:36},(_,i)=>`hold ${1320+i*18} 3 a`),
+  ], [1060,1220,1270,2110]);
+  assert.equal(value(walk,'battle'),0);
+  assert.equal(value(battle,'battle'),4);
+  assert.equal(value(battle,'wood_id',2),0x0202);
+  // Only the acting imp changes palette. All 16 pieces retain position and tile.
+  for (let i=0; i<16; i++) {
+    for (let j=0; j<3; j++) {
+      assert.equal(value(swing,'btl_oam',1,4*i+j),value(battle,'btl_oam',1,4*i+j));
+    }
+    assert.equal(value(swing,'btl_oam',1,4*i+3),i<8 ? 0x3f : 0x3d);
+  }
+  assert.equal(value(survivor,'wood_hp'),0);
+  assert.equal(value(survivor,'wood_hp',1,1),19);
+  assert.equal(value(survivor,'wood_cursor'),1);
+  assert.equal(value(survivor,'btl_oam',1,1),0xf0);
+  assert.equal(value(survivor,'btl_gold',2),0);
 });

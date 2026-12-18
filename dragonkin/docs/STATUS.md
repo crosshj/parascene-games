@@ -6,7 +6,9 @@ Updated December 17, 2026. See the [roadmap](_ROADMAP.md) for the larger plan an
 
 **Opening & dialogue** start a new game with Kael alone beside his bed inside his house, stepping through a three-page spoken scene before handing over movement. Spoken dialogue (`src/scenes.asm`, `DrawSpeech` in `src/window.asm`) uses a full-width 32×4 classic blue gradient box flush to the left/right edges (placed at bottom or top away from Kael), with speaker names, a downward continuation triangle (`▼`), and fresh button-press dismissal (no walk-away). Regular signs and the post-sleep notice keep the smaller 28×4 brown/gold popup with walk-away fade.
 
-**A Festival Mended** connects Bram, three pickups, a scripted Briarwolf encounter (scaled to 30 HP for solo Kael), the Journal, a one-time payout and restored lanterns. The temporary roaming forest enemy remains a combat fixture. The town fight uses a fade because the Mode 7 transition has a 255-tile limit.
+**A Festival Mended** connects Bram, three pickups, a scripted Briarwolf encounter, the Journal, a one-time payout and restored lanterns. The town fight uses a fade because the Mode 7 transition has a 255-tile limit.
+
+**Veyrwood exploration** includes four [woodland enemies](battle-sprites.md) in eight random formations. The first battle follows roughly 10–15 tiles of walking after the village gate. Start → Map opens the [village](../assets/village-chart.png) or [forest](../assets/forest-chart.png) with a party pin outdoors and quest rings driven by the festival and song flags. Lantern parts still use the town locations.
 
 **The Song Before Dawn** opens after the lanterns are restored. Lio sings first, then Lyra in the yard, then the elder at the well (asking the elder early points Kael to Lyra first). The Journal records a permanent choice between the keepers and the village. Both pay 90 crowns. Lyra gains two bond points for the keepers or each active hero gains one for the village.
 

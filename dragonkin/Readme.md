@@ -1,5 +1,11 @@
 ### The Last Dragonkin
 
+### Forest encounters and map
+
+Open **Start → Map**. Left or right switches between Veyrwood and the forest trails. A blue diamond marks your position outdoors on the current page. Gold rings pulse around quest destinations and disappear as you collect parts. **B** or **Start** returns to the menu.
+
+Walk south through the village gate to encounter woodland enemies. Walking advances the encounter countdown. Standing still and browsing the map are safe. Choose **Fight**, use the D-pad to change targets, then press **A** to attack. See the [enemy sheet guide](docs/battle-sprites.md) for art and formation dimensions.
+
 ### A Festival Mended
 
 Find Bram beside the job board in Veyrwood. Face him and press **A** to talk. Accept with **A** or leave with **B**. Open **Start → Journal** to see the parts still missing. Look for crates by Kael's house, east of the square and at the south gate. The gate crate offers a fight. Win to recover the frame, or use **L + R** during command selection to flee and try again. Return to Bram for 90 crowns and two potions.

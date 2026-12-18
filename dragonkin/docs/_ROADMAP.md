@@ -40,7 +40,7 @@ Add operations as scenes need them, including encounter selection, actor movemen
 
 ### B. Encounter-driven battles
 
-The [battle core](../src/battle-core.asm) uses Briarwolf-specific constants. The [battle menu](../src/battle-menu.asm) contains Briarwolf names, messages and combat values. Meanwhile, [pack_rules.py](../tools/pack_rules.py) already generates broader enemy tables. The [Watchtower Warden](../data/enemies/watchtower-warden.json) has a definition, but its speed is undefined.
+[Woodland encounters](../src/woodland.asm) select formations from the [enemy sheet](battle-sprites.md) and read stats from [pack_rules.py](../tools/pack_rules.py). The scripted guard still has its own renderer. The [Watchtower Warden](../data/enemies/watchtower-warden.json) has a definition, but its speed is undefined.
 
 Connect these pieces. An encounter ID should select enemy statistics, graphics, background, music, behavior, rewards, boss phases, and victory and defeat consequences. Validate required values such as ATB speed before enabling an encounter.
 
@@ -73,8 +73,8 @@ The current town pickups and scripted Briarwolf fight let players finish *A Fest
 
 1. Move the three pickups out of town. Use the existing Lantern Grove and establish North Clearing and South Trail as distinct, reachable sites. Update Bram’s directions and the Journal.
 2. Give Kael brief reactions at familiar landmarks that reveal what the festival and the people back home mean to him.
-3. Provide a simple field map showing the village gate, Kael’s position and broad search areas for missing parts. Leave the exact spots for the player to discover. Clear each hint as its part is found.
-4. Introduce weaker enemies through [low-frequency random encounters on designated routes](PLAN_snes_port.md). Let solo Kael practice attacking, defending and healing between stretches of exploration. Keep town safe and remove the town battle requirement from Bram’s turn-in.
+3. Move the missing-part rings to the forest page of Start → Map alongside the pickups. Use broad search areas around the new landmarks.
+4. Playtest [encounter frequency](PLAN_snes_port.md) on each route. Remove the town battle requirement from Bram’s turn-in.
 5. Update the [controller-only walkthrough](captures.md#walk-both-festival-quests-from-a-new-game). Verify that a mid-search save preserves collected parts and map hints, that all three parts can be found in any order, and that returning to Bram pays once, recruits Theron and opens the song quest.
 
 **Playtest goal.** A new player can find the clearings using the map, learn combat without grinding and return home with a sense of who Kael is.

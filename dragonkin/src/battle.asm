@@ -12,7 +12,17 @@ BattleVBlank:
 	beq VWhirlpool
 	cmp #BATTLE_SCRIPT_FADE
 	beq VOut
+	stz $420c
 	jsr SendBattleOam
+	lda.l wood_id
+	beq BattleNoWildBg
+	lda.l wood_dirty
+	beq BattleWildMapReady
+	jsl WoodBgDraw
+BattleWildMapReady:
+	jsl WoodBattlePalettes
+	jsl WoodMenuPalHdma
+BattleNoWildBg:
 	lda battle
 	cmp #5
 	beq VOut
@@ -20,7 +30,10 @@ BattleVBlank:
 	beq VIn
 	jsr MaybePaint
 	.accu 8
+	lda.l wood_id
+	bne BattleNoMelt
 	jsr MeltDma
+BattleNoMelt:
 	.accu 8
 	lda #$0f
 	plp
@@ -234,10 +247,14 @@ HideBattleSlots:
 	dex
 	dex
 	dex
-	cpx #PARTY_OAM_OFFSET+16
-	bcs HideBattleSlots
+	bpl HideBattleSlots
 	sep #$20
 	.accu 8
+	lda.l wood_id
+	beq DrawGuard
+	jsl WoodOam
+	bra DrawHeroes
+DrawGuard:
 	; The enemy is a composite made from 16x16 OBJ pieces. This keeps the
 	; renderer independent of SNES large-object tile-name quirks.
 	ldx #$0000
@@ -263,6 +280,7 @@ HideBattleSlots:
 	sta $0098
 	jsl DrawBattleEnemyParts
 	.accu 8
+	DrawHeroes:
 	ldx #$0004
 BattleActor:
 	.accu 8
@@ -373,6 +391,19 @@ DamageFirst:
 	adc #4
 	bra DamageY
 DamageEnemy:
+	lda.l wood_id
+	beq GuardDamage
+	phx
+	lda.l wood_damage
+	jsl WoodPosition
+	plx
+	lda $5b
+	clc
+	adc #49
+	sta $98
+	lda $5a
+	bra DamageY
+GuardDamage:
 	lda.l BattleActors
 	clc
 	adc #ENEMY0_DAMAGE_DX
@@ -568,7 +599,7 @@ MeltDmaOut:
 	rts
 
 ; The target marker sits over the actor whose turn it is, or the ally being
-; aimed at. It uses OBJ palette 4 and the free tile 508 at word $7FC0.
+; aimed at. It uses OBJ palette 4 and the free tile 364 at word $76C0.
 ; Wide row on top, point underneath. Planes 2 and 3 only, so the
 ; color is index 12 of the white palette.
 MarkTile:
@@ -665,7 +696,9 @@ MarkParty:
 	inc a
 MarkSlot:
 	cmp #5
-	bcs MarkHide
+	bcc MarkSlotValid
+	jmp MarkHide
+MarkSlotValid:
 	sta $005e
 	cmp #0
 	beq MarkEnemyPos
@@ -681,6 +714,50 @@ MarkSlot:
 	sta $005a
 	bra MarkEmit
 MarkEnemyPos:
+	lda.l wood_id
+	beq GuardMark
+	lda.l wood_cursor
+	jsl WoodPosition
+	lda.l wood_cursor
+	tax
+	lda.l wood_id,x
+	dec a
+	tax
+	lda.l WoodAnchorX,x
+	asl a
+	asl a
+	asl a
+	sta $0098
+	lda.l WoodWidth,x
+	asl a
+	asl a
+	sta $0099
+	lda $5b
+	sec
+	sbc $0098
+	clc
+	adc $0099
+	sec
+	sbc #4
+	sta $005b
+	lda.l wood_cursor
+	tax
+	lda.l wood_id,x
+	dec a
+	tax
+	lda.l WoodAnchorY,x
+	asl a
+	asl a
+	asl a
+	sta $0098
+	lda $5a
+	sec
+	sbc $0098
+	sec
+	sbc #8
+	sta $005a
+	bra MarkEmit
+GuardMark:
 	lda.l BattleActors
 	clc
 	adc #ENEMY0_MARK_DX
@@ -694,8 +771,8 @@ MarkEmit:
 	sta.l btl_oam+80
 	lda $005a
 	sta.l btl_oam+81
-	; Tile 508. Bit 0 selects the second OBJ name table; palette 4 is white.
-	lda #$fc
+	; Tile 364. Bit 0 selects the second OBJ name table; palette 4 is white.
+	lda #$6c
 	sta.l btl_oam+82
 	lda #$39
 	sta.l btl_oam+83
@@ -729,7 +806,7 @@ LevelIconEach:
 	sec
 	sbc #17
 	sta.l btl_oam+81,x
-	lda #$fd
+	lda #$6d
 	sta.l btl_oam+82,x
 	lda #$3b
 	sta.l btl_oam+83,x
@@ -763,20 +840,24 @@ BattleBlank:
 	sta $2119
 	dey
 	bne BattleBlank
-	ldx #$5800
+	ldx #BTL_BG2_MAP
 	stx $2116
+	; Clear the entire 32x32 BG2 map with the blank tile at $7FF0 (name $03FF
+	; relative to BG2 base $4000) so rows 0-19 and off-bottom rows 28-31 stay
+	; transparent in both wild and scripted battles. BattleFrame populates
+	; rows 20-27 immediately below.
 	ldy #$0400
 BattleBg2Clear:
 	lda #$ff
 	sta $2118
-	lda #$01
+	lda #$03
 	sta $2119
 	dey
 	bne BattleBg2Clear
 	sep #$10
 	.index 8
 	ldx #$00
-	ldy #20
+	ldy #BTL_BG2_MENU_FIRST_ROW
 	lda #12
 	sta $5a
 	lda #8
@@ -785,7 +866,7 @@ BattleBg2Clear:
 	.accu 8
 	.index 8
 	ldx #12
-	ldy #20
+	ldy #BTL_BG2_MENU_FIRST_ROW
 	lda #20
 	sta $5a
 	lda #8
@@ -885,13 +966,14 @@ FrameRight:
 
 FrameAttr:
 	.accu 8
-	; Palette is the row within the window, 0 through 7. Bit 5 is priority.
+	; Palette is the row within the window, 0 through 7. Bit 5 is priority;
+	; bit 1 selects the menu character page at $6000 (BG2 base is $4000).
 	lda $5e
 	sec
 	sbc $5d
 	asl a
 	asl a
-	ora #$20
+	ora #$22
 	sta $2119
 	rts
 
@@ -911,7 +993,7 @@ FrameAddr:
 	clc
 	adc $64
 	clc
-	adc #$5800
+	adc #BTL_BG2_MAP
 	sta $2116
 	sep #$20
 	.accu 8

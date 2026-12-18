@@ -1,0 +1,11 @@
+{
+  "id": "oak-shell",
+  "name": "Oak Shell",
+  "hp": 29,
+  "attack": 6,
+  "defense": 5,
+  "speed": 14,
+  "sheet_cell": 3,
+  "sprite": {"atlas_x": 304, "atlas_y": 48, "width": 64, "height": 48, "foot_anchor": [32, 47], "palette": "oak"},
+  "encounter": "Veyrwood forest"
+}

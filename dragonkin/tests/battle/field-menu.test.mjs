@@ -3,34 +3,13 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { buildRom } from '../fixtures/battle/snes-runner.mjs';
 import { playGame } from '../fixtures/battle/play-game.mjs';
-import { walkToPeon } from '../fixtures/battle/play-peon-encounter.mjs';
+import { walkToSign } from '../fixtures/battle/forest.mjs';
 import { address, party, world, text, value, seed } from '../fixtures/battle/game-state.mjs';
 
 const openMenu = ['pause 120', 'press 3 start'];
 const tap = button => ['pause 20', `press 3 ${button}`];
 
-test('Start hides only enemies intersecting the panel and restores them on close', () => {
-  const frames = [950, 995, 1015, 1035, 1150];
-  const shots = captureTown(buildRom('dragonkin'), [
-    'frames 1200', 'pause 1200',
-    // Walk through the south gate and place sprite 1 level with the menu.
-    ...['player_x', 'player_y'].map((key, i) =>
-      `seed 730 ${(address(key) + 1).toString(16)} u16 ${[240, 449][i]}`),
-    'hold 750 13 down', seed(920, 'peon_wx', 160, 2), seed(920, 'peon_wy', 192, 2),
-    'hold 970 3 start', seed(1000, 'peon_wx', 120, 2), seed(1020, 'peon_wx', 121, 2),
-    'hold 1080 3 b',
-    ...frames.map(f => `dump ${f} oam 4 4 ${f}.bin`),
-  ], frames.map(f => `${f}.bin`));
-  const sprite = frame => shots[`${frame}.bin`];
-  const y = sprite(950)[1];
-  assert.ok(y >= 32 && y < 96);
-  assert.equal(sprite(995)[1], 0xf0);
-  assert.deepEqual([...sprite(1015).slice(0, 2)], [120, y], 'touching the edge stays visible');
-  assert.equal(sprite(1035)[1], 0xf0, 'one pixel overlaps');
-  assert.deepEqual([...sprite(1150).slice(0, 2)], [121, y]);
-});
-
-test('Field root exits with B and Start, preserving party, map, position, facing, camera, peon and music', () => {
+test('Field root exits with B and Start, preserving party, map, position, facing, camera, travel and music', () => {
   const { open, afterB, reopened, afterStart } = playGame({
     actions: [...openMenu, 'press 10 right', 'pause 20', 'press 3 b', 'pause 30', 'press 3 start', 'pause 30', 'press 3 start', 'pause 50'],
     snapshots: { open: 8, afterB: 50, reopened: 75, afterStart: 115 },
@@ -276,7 +255,7 @@ test('Facing a neighboring tile and pressing A does not rest or change the party
 });
 
 test('B still reads a forest sign; Start leaves it open and A still talks to it', () => {
-  const route = walkToPeon().slice(0, -2); // Stop before walking into the peon.
+  const route = walkToSign();
   const r = playGame({
     actions: [...route, 'goto 14 22', 'press 3 right', 'pause 10', 'press 3 b',
       'pause 10', 'press 3 start', 'pause 30', 'press 3 a', 'pause 20', 'press 20 left', 'pause 40'],
@@ -291,7 +270,7 @@ test('B still reads a forest sign; Start leaves it open and A still talks to it'
 });
 
 test('Briefly flicking toward a forest sign does not flash it open', () => {
-  const route = walkToPeon().slice(0, -2);
+  const route = walkToSign();
   const r = playGame({
     actions: [...route, 'goto 14 22', 'press 3 right', 'pause 6', 'press 3 down', 'pause 15'],
     until: ['sign_dwell', 1],
@@ -303,7 +282,7 @@ test('Briefly flicking toward a forest sign does not flash it open', () => {
 });
 
 test('Facing a forest sign auto-opens after a brief dwell and holds before fading', () => {
-  const route = walkToPeon().slice(0, -2);
+  const route = walkToSign();
   const r = playGame({
     actions: [...route, 'goto 14 22', 'press 3 right', 'pause 100'],
     until: ['sign_open', 1],
@@ -318,7 +297,7 @@ test('Facing a forest sign auto-opens after a brief dwell and holds before fadin
 });
 
 test('Auto-opened sign fade runs strictly 8..0 without out-of-range step 9', () => {
-  const route = walkToPeon().slice(0, -2);
+  const route = walkToSign();
   const snapshots = Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`f${i}`, 30 + i]));
   const r = playGame({
     actions: [...route, 'goto 14 22', 'press 3 right', 'pause 60'],
@@ -330,4 +309,25 @@ test('Auto-opened sign fade runs strictly 8..0 without out-of-range step 9', () 
   assert.ok(fades.every(v => v <= 8), `unexpected fade value in ${fades}`);
   const active = fades.filter(v => v > 0);
   assert.deepEqual(active, [8, 7, 6, 5, 4, 2]);
+});
+
+test('Map pulses missing parts, switches to forest, and backs out to the same row', () => {
+  const frames = [810,850,890,950,1020];
+  const r = captureTown(buildRom('dragonkin'), [
+    'frames 1050','pause 1050',seed(710,'festival_flags',9),
+    'hold 730 3 start','hold 750 3 down','hold 770 3 down','hold 790 3 a',
+    'hold 910 3 right','hold 980 3 b',
+    ...frames.map(f=>`dump ${f} wram 0 131072 ${f}.bin`),
+    'dump 850 oam 0 16 markers', 'shot 850 a.png', 'shot 890 b.png',
+  ], [...frames.map(f=>f+'.bin'),'markers','a.png','b.png']);
+  assert.equal(value(r['850.bin'],'field_ui'),8);
+  assert.equal(value(r['850.bin'],'chart_page'),0);
+  assert.equal(r.markers[2],2); // player
+  assert.deepEqual([r.markers[4],r.markers[8]],[28+17*6,28+21*6]); // frame and glass
+  assert.equal(r.markers[13],0xf0); // wick already collected
+  assert.ok(!r['a.png'].equals(r['b.png']));
+  assert.equal(value(r['950.bin'],'chart_page'),1);
+  assert.equal(value(r['1020.bin'],'field_ui'),1);
+  assert.equal(value(r['1020.bin'],'ui_row'),2);
+  assert.deepEqual(world(r['850.bin']),world(r['1020.bin']));
 });

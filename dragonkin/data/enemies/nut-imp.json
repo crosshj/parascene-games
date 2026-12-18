@@ -1,0 +1,11 @@
+{
+  "id": "nut-imp",
+  "name": "Nut Imp",
+  "hp": 19,
+  "attack": 5,
+  "defense": 1,
+  "speed": 20,
+  "sheet_cell": 1,
+  "sprite": {"atlas_x": 128, "atlas_y": 64, "width": 32, "height": 32, "foot_anchor": [16, 31], "palette": "nut"},
+  "encounter": "Veyrwood forest"
+}

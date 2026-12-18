@@ -1,65 +1,62 @@
-# Battle enemy sprites
+# Battle enemy graphics and formations
 
-## Size convention
+## Rendering model
 
-Enemy artwork is measured in pixels, but the renderer composes it from 16×16
-SNES OBJ entries. Use these authored size classes:
+Dragonkin renders wild enemies as BG2 tilemaps. Party members, weapons, and transient effects remain hardware sprites. Each enemy frame is a rectangular canvas composed of 8×8 tiles; a row-major occupancy stencil marks nonempty tiles, and a compact reference list points to deduplicated graphics. ROM graphics use 3bpp tiles (24 bytes each) and are converted to 4bpp during upload. A frame can be up to 96×96 pixels, with dimensions divisible by 8, and targets seven visible colors plus transparency.
 
-| Class | Canvas | OBJ entries per enemy |
+`assets/enemies.png` is a 384×384, 4×4 atlas of 96×96 cells. The four current entries are deliberately simple text-and-shape placeholders. Their JSON records define atlas bounds, canvas dimensions, and foot anchors. The packer validates frame bounds and dimensions, limits the enemy graphics reserve to 126 tiles, deduplicates tile data, and emits the stencil, references, dimensions, and three palette variants per species. Normal, hit, and attack palettes reuse the same graphics. Hit and attack palette selection runs in VBlank using the existing battle flash timing.
+
+## Enemy identity, formation, encounter
+
+These are separate data layers:
+
+1. Enemy JSON records define identity, battle stats, atlas frame, and anchor.
+2. `data/battle-formations.json` defines reusable position layouts and encounter membership. Positions mark the foot-anchor location on an 8px grid, packed with X in the low nibble and Y in the high nibble. The renderer snaps each pixel foot anchor down to its containing tile to derive the canvas origin. The packer checks battlefield bounds and rejects overlap using each enemy's full canvas rectangle.
+3. Runtime enemy instances hold HP, target/alive state, and palette effect. They refer to species IDs; tile indices do not represent enemy identity.
+
+The formation schema validates up to three species types and eight total members, so future supported capacities can use the same data model. The current battle core has two enemy state slots, and the active wild encounter pool uses singles and pairs. The pool includes mixed-species pairs as well as single enemies. Layouts are reusable across identities when the member canvas dimensions fit without overlap; entries are authored for combinations the game currently uses rather than generated exhaustively.
+
+## Current size guidelines
+
+Canvas dimensions are multiples of 8 pixels. These are art and formation guidelines inspired by SNES-era JRPGs, not claims about FFIV's exact ROM size table.
+
+| Enemy type | Canvas (pixels) | 8×8 tile positions |
 | --- | ---: | ---: |
-| Small | 16×16 | 1 |
-| Regular | 32×32 | 4 |
-| Large | 48×48 | 9 |
-| Boss | 64×64 | 16 |
+| Tiny creature | 16×16 | 4 |
+| Small creature | 24×24 | 9 |
+| Small humanoid | 32×48 | 24 |
+| Standard monster | 48×48 | 36 |
+| Tall monster | 48×64 | 48 |
+| Large beast | 64×48 | 48 |
+| Large monster | 64×64 | 64 |
+| Giant serpent | 48×96 | 72 |
+| Giant dragon | 96×64 | 96 |
 
-These are project size classes, not fixed dimensions imposed by Final Fantasy.
-The SNES enemy galleries show the range: an FFIV Bomb is 32×32, the Sword Rat
-is 46×32, and FFVI Atma Weapon is 128×128. FF enemy art has no single standard
-size; fit the frame to the creature, then compose large frames from tiles.
-[FFIV enemy dimensions](https://www.snesmaps.com/maps/FinalFantasy2/sprites/FinalFantasyIISprites.html),
-[FFVI Atma Weapon](https://www.snesmaps.com/maps/FinalFantasy3/sprites/FinalFantasyIIISprites.html).
-On SNES, OBSEL selects one size pair for the whole screen and each OAM
-entry chooses one of the pair. Pair 0 supplies 8x8 UI objects and
-16x16 actor pieces. SNES objects use 4bpp, 8×8 tiles in a 16-tile-wide name grid.
-[SNESdev’s sprite reference](https://snes.nesdev.org/wiki/Sprites) documents
-the tile grid, object sizes, and OAM limits.
+Sparse frames store graphics only for occupied tile positions. The 128×128 maximum stencil would take 32 bytes; the current smaller frames use the corresponding compact row-major bit count. Static art is stored once. Palette variants provide battle flashes without authored animation frames.
 
-## Formation and limits
+## Battle background ownership
 
-`BATTLE_ENEMY_FORMATION` in `tools/pack_story_field.py` is a list of
-`(x, y, width, height)` records, with positions relative to the enemy group
-anchor. Positions use an 8-pixel grid. Width and height use 16-pixel steps up to 64. The packer expands each
-record into 16×16 OBJ pieces; adding roots arranges a group. Keep the combined
-formation at or below 16 pieces. That leaves room for four party sprites, the
-target marker, and damage text in OAM, while each enemy row stays below the
-SNES limit of 32 objects per scanline. The renderer uses 16-tile row strides
-for 8×8 character names, and the graphics atlas reserves the full 64×64 area.
+Battle remains Mode 3: BG1 is the 8bpp backdrop, BG2 contains the 4bpp enemy, menu, and victory-banner tilemaps, and OBJ contains actors and effects. The BG2 map has explicit row ownership so one renderer cannot clear another renderer's content:
 
-The current encounter uses a single 64×64 Briarwolf frame. The packer derives
-the opaque artwork bounds from its pixels and positions the downward target
-triangle at the visible top center under the marker footprint, leaving a two-pixel gap to the sprite. The
-same bounds keep damage numbers beside the wolf instead of over its head. The
-enemy stays at its formation anchor; damage triggers one four-frame white flash.
-Fight resolves on the first strike pose, 12 frames after windup begins. Before attacking, the wolf
-shows palette index 1 (the dark outline) as white and the other opaque pixels as black for four
-frames, then restores its colors for four frames. It repeats once before impact.
-See [FF6 active monster flash](https://github.com/everything8215/ff6/blob/main/src/btlgfx/gfx_cmd.asm#L1478-L1553). The current battle data still defines one
-enemy's HP and target behavior; only the first root is interactive.
+| BG2 map rows | Owner | Use |
+| --- | --- | --- |
+| 0–2 | Victory banner | Reserved during encounters; written after the defeated enemy canvases are cleared |
+| 3–19 | Enemy formations | Enemy canvases only; formation validation keeps all canvases in this region |
+| 20–27 | Battle menu | Command and party windows |
+| 28–31 | Unused | No battle renderer writes here |
 
-The digit graphics are checked at OBJ tile names 96–105 before packing. The
-wolf uses 128 names with a 16-name row stride, and the target marker stays in
-the unused name 508. These addresses are checked by the asset packer so the
-marker and text cannot silently alias the enemy art.
+VRAM is allocated in words:
 
-## Placement and transfer
+| Range | Use |
+| --- | --- |
+| `$0000–$501F` | BG1 8bpp battle picture characters |
+| `$5020–$57FF` | BG2 4bpp enemy characters (transparent tile and up to 125 graphic tiles) |
+| `$5800–$5BFF` | BG2 tilemap; rows are partitioned above |
+| `$5C00–$5FFF` | BG1 tilemap |
+| `$6000–$7FFF` | Existing BG2 menu characters and OBJ graphics |
 
-The packer centers the formation around (80, 104) on the enemy side. It caps
-the front at x=136 and the bottom at y=152. A solo 64x64 frame starts at
-(48, 72). For a staggered group try ((48, 8, 48, 48), (0, 0, 32, 32),
-(8, 40, 16, 16)). Each frame has its own atlas cells and marker offsets.
-[FF6 uses tile coordinates](https://github.com/everything8215/ff6/blob/main/src/btlgfx/monster_gfx.asm#L139-L142)
-and [FF4 stores arrangement coordinates separately](https://github-wiki-see.page/m/GameHackingDotOrg/FF4Hacking/wiki/ROM-Map).
+BG2 character data and the BG2 map have separate allocations. The enemy renderer uploads its blank stencil tile and deduplicated art into `$5020–$57FF`, and writes only active canvas cells in rows 3–19. Dead slots are cleared with the dedicated transparent tile. The menu uses its existing character data and owns rows 20–27. The victory banner owns rows 0–2 after enemies are cleared. Enemy palettes use BG palette rows 6 and 7 during the battlefield; HDMA channel 7 restores menu palettes 6 and 7 during scanlines 160–191 (after row 19 and before menu rows 26–27) so the menu keeps its full 8-row gradient (palettes 0–7) and glyph colors. Artwork is not scaled to a shared box; the frame canvas and formation position determine its occupied screen area.
 
-Main code prepares 24 OAM records at $7F0600. VBlank copies 96 bytes by DMA
-only after the frame is complete. The marker owns slot 20 and damage owns
-21-23. The size table is installed during forced blank.
+## Reference
+
+The local [FFIV enemy gallery](reference/SNES%20-%20Final%20Fantasy%20IV%20-%20Enemies%20%26%20Bosses%20-%20Enemies.png) is a visual catalogue, not the game's packed graphics atlas. SNES background tilemaps select character tiles by index, while BG tile data is stored separately in VRAM. See [SNESdev tiles](https://snes.nesdev.org/wiki/Tiles) and [SNESdev PPU registers](https://snes.nesdev.org/wiki/PPU_registers).
