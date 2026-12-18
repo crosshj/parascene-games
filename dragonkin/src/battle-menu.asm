@@ -47,20 +47,20 @@
 .include "battle-core.asm"
 
 SkillMp:
-	.db 0, 0, 4, 5
+	.db 0, 0, 4, 5, 0
 SkillKind:
-	.db 0, 0, 1, 2
-; Higher speed fills the gauge sooner. The enemy is last and is not shown.
+	.db 0, 0, 1, 2, 0
+; Indexed by hero ID. ActorSpeed handles the enemy slot separately.
 SpdTab:
-	.db 30, 34, 26, 28, BRIARWOLF_SPEED
+	.db 30, 34, 26, 28, 24
 GemWho:
 	.db 0, 2, 3
 CmdWords:
 	.dw CmdFight, CmdMagic, CmdSkill, CmdItem
 PartyNames:
-	.dw NameKael, NameLyra, NameTheron, NameMira
+	.dw NameKael, NameLyra, NameTheron, NameMira, NameBram
 SkillNames:
-	.dw NameHearth, NameCross, NameArcane, NameHeal
+	.dw NameHearth, NameCross, NameArcane, NameHeal, NameHammer
 GemNames:
 	.dw NameEmber, NameTide, NameGale
 ItemNames:
@@ -74,7 +74,8 @@ NameKael: .db "Kael", 0
 NameLyra: .db "Lyra", 0
 NameTheron: .db "Theron", 0
 NameMira: .db "Mira", 0
-NameWolf: .db "Briarwolf", 0
+NameBram: .db "Bram", 0
+NameHammer: .db "Hammer Blow", 0
 NameHearth: .db "Hearth Strike", 0
 NameCross: .db "Cross Cut", 0
 NameArcane: .db "Arcane Shot", 0
@@ -91,7 +92,8 @@ NameHerb: .db "Herb", 0
 NameEther: .db "Ether", 0
 NameEmpty: .db "Nothing socketed", 0
 MsgAttack:
-	.dw MsgAtk0, MsgAtk1, MsgAtk2, MsgAtk3
+	.dw MsgAtk0, MsgAtk1, MsgAtk2, MsgAtk3, MsgAtk4
+MsgAtk4: .db "Bram attacks.", 0
 MsgAtk0: .db "Kael attacks.", 0
 MsgAtk1: .db "Lyra attacks.", 0
 MsgAtk2: .db "Theron attacks.", 0
@@ -106,7 +108,8 @@ MsgWin: .db "Briarwolf falls.", 0
 MsgCrowns: .db " crowns", 0
 MsgXp: .db " xp", 0
 MsgSkill:
-	.dw MsgHearth, MsgCross, MsgArcane, MsgHeal
+	.dw MsgHearth, MsgCross, MsgArcane, MsgHeal, MsgHammer
+MsgHammer: .db "Hammer Blow.", 0
 MsgHearth: .db "Hearth Strike.", 0
 MsgCross: .db "Cross Cut.", 0
 MsgArcane: .db "Arcane Shot.", 0
@@ -155,8 +158,8 @@ BootClr:
 	inx
 	cpx #21
 	bne BootClr
-	lda #BRIARWOLF_HP
-	sta.l btl_enemy
+	jsl WoodInit
+	jsl WoodBattlePalettes
 	lda #1
 	sta.l btl_canrun
 	lda #$ff
@@ -193,6 +196,7 @@ BattleNewGame:
 	.accu 8
 	.index 8
 	jsr CoreInit
+	jsl SoloStart
 	lda #1
 	sta.l btl_init
 	plp
@@ -268,7 +272,7 @@ GainAdd:
 	.accu 8
 	plx
 	phx
-	lda.l SpdTab,x
+	jsr ActorSpeed
 	rep #$20
 	.accu 16
 	and #$00ff
@@ -455,6 +459,7 @@ FinishExec:
 	bne FinGauge
 	lda #$00
 	sta.l btl_eq
+	jsl WoodRotate
 FinGauge:
 	lda.l btl_busy
 	asl a
@@ -496,8 +501,7 @@ Dequeue:
 	bcs DequeueReady
 	rts
 DequeueReady:
-	lda.l btl_action
-	sta.l btl_pend
+	; The pending menu belongs to the next fighter, even during enemy turns.
 	lda #40
 	sta.l btl_hold
 	lda.l btl_busy
@@ -505,7 +509,8 @@ DequeueReady:
 	bne DeqParty
 	rts
 DeqParty:
-	lda.l btl_pend
+	jsl WoodBind
+	lda.l btl_action
 	cmp #ACT_FIGHT
 	bne DeqNotFight
 	rts ; AtbPump resolves the strike at FIGHT_IMPACT.
@@ -604,9 +609,11 @@ ExecSkill:
 	.accu 8
 	lda.l btl_actor
 	tax
-	lda.l SkillMp,x
+	jsr ActorSkillMp
 	jsr SpendMp
 	.accu 8
+	lda.l active_ids,x
+	tax
 	lda.l SkillKind,x
 	cmp #2
 	beq ExecHeal
@@ -683,13 +690,13 @@ ExecGemOk:
 
 ExecDawn:
 	.accu 8
-	lda #$00
-	sta $009E
-	lda #$01
-	sta $009F
+	lda #0
+	jsr PairOk
+	bcs ExecDawnUnavailable
 	jsr SpendPair
 	.accu 8
 	bcc ExecDawnGo
+ExecDawnUnavailable:
 	lda #NEXT_ADV
 	sta.l btl_next
 	rts
@@ -713,13 +720,13 @@ ExecDawnLive:
 ExecTide:
 	.accu 8
 	.index 8
-	lda #$02
-	sta $009E
-	lda #$03
-	sta $009F
+	lda #2
+	jsr PairOk
+	bcs ExecTideUnavailable
 	jsr SpendPair
 	.accu 8
 	bcc ExecTideGo
+ExecTideUnavailable:
 	lda #NEXT_ADV
 	sta.l btl_next
 	rts
@@ -813,11 +820,13 @@ CommitTurn:
 	bne CommitFoe
 	lda.l btl_actor
 	tax
+	lda.l active_ids,x
+	tax
 	lda.l SkillKind,x
 	cmp #2
 	beq CommitRow
 CommitFoe:
-	lda #$00
+	lda.l wood_cursor
 	bra CommitHave
 CommitRow:
 	lda.l btl_row
@@ -829,7 +838,7 @@ CommitHave:
 	sta.l btl_qwho,x
 	lda.l btl_pend
 	sta.l btl_qact,x
-	lda.l btl_arg
+	lda.l btl_pending_arg
 	sta.l btl_qarg,x
 	lda $66
 	sta.l btl_qtgt,x
@@ -904,28 +913,88 @@ MpReady:
 	cmp $0098
 	rts
 
+ActingHero:
+	.accu 8
+	.index 8
+	lda.l btl_actor
+	tax
+	lda.l active_ids,x
+	rts
+
+ActorSpeed:
+	cpx #4
+	bcc HeroSpeed
+	jsl WoodSpeedSum
+	rts
+HeroSpeed:
+	phx
+	lda.l active_ids,x
+	cmp #$ff
+	bne SpeedPresent
+	plx
+	lda #0
+	rts
+SpeedPresent:
+	tax
+	lda.l SpdTab,x
+	plx
+	rts
+
+ActorSkillMp:
+	phx
+	lda.l active_ids,x
+	tax
+	lda.l SkillMp,x
+	plx
+	rts
+
+; A = first hero ID of a team. Resolve both IDs at selection and execution
+; so moved partners pay their own MP and a fallen partner blocks the move.
 PairOk:
 	.accu 8
 	.index 8
-	ldx $009E
-	lda.l btl_mp,x
-	cmp #4
+	sta $9d
+	jsr PairMember
+	bcs PairNo
+	stx $9e
+	inc $9d
+	jsr PairMember
+	bcs PairNo
+	stx $9f
+	clc
+	rts
+PairMember:
+	ldx #3
+PairSearch:
+	lda.l active_ids,x
+	cmp $9d
+	beq PairFound
+	dex
+	bpl PairSearch
+PairNo:
+	sec
+	rts
+PairFound:
+	jsr ActorAlive
 	bcc PairNo
-	ldx $009F
 	lda.l btl_mp,x
 	cmp #4
 	bcc PairNo
 	clc
 	rts
-PairNo:
-	sec
-	rts
 
 AtbSeed:
 	.accu 8
 	.index 8
-	lda frame
-	eor peon_wx
+	; Preserve the guard's original opening order across forest visits.
+	lda.l scripted_encounter
+	beq SeedWild
+	lda #4
+	bra SeedMix
+SeedWild:
+	lda.l wood_roll
+SeedMix:
+	eor frame
 	eor #$a5
 	bne SeedOk
 	lda #$3c
@@ -945,7 +1014,7 @@ SeedOne:
 	sta $0098
 	plx
 	phx
-	lda.l SpdTab,x
+	jsr ActorSpeed
 	sec
 	sbc #22
 	bcs SeedSpd
@@ -1564,8 +1633,10 @@ OpenMagic:
 	sta.l btl_n
 	ldx #$00
 MagicScan:
-	lda.l GemWho,x
-	cmp.l btl_actor
+	phx
+	jsr ActingHero
+	plx
+	cmp.l GemWho,x
 	bne MagicNext
 	txa
 	jsr PushGem
@@ -1602,7 +1673,7 @@ OpenSkill:
 	jsr TeamOk
 	.accu 8
 	bcc SkillDragon
-	lda.l btl_actor
+	jsr ActingHero
 	cmp #2
 	bcs SkillTide
 	lda #ACT_DAWN
@@ -1698,46 +1769,24 @@ PushItem:
 TeamOk:
 	.accu 8
 	.index 8
-	lda.l btl_actor
-	cmp #2
+	jsr ActingHero
+	cmp #HERO_BRAM
+	bcs TeamBad
+	cmp #HERO_THERON
 	bcs TeamTideOk
 	lda.l btl_team
-	and #$01
+	and #1
 	bne TeamBad
-	ldx #$00
-	jsr ActorAlive
-	.accu 8
-	bcc TeamBad
-	ldx #$01
-	jsr ActorAlive
-	.accu 8
-	bcc TeamBad
-	lda.l btl_mp
-	cmp #4
-	bcc TeamBad
-	lda.l btl_mp+1
-	cmp #4
-	bcc TeamBad
-	sec
-	rts
+	lda #HERO_KAEL
+	bra TeamCheck
 TeamTideOk:
 	lda.l btl_team
-	and #$02
+	and #2
 	bne TeamBad
-	ldx #$02
-	jsr ActorAlive
-	.accu 8
-	bcc TeamBad
-	ldx #$03
-	jsr ActorAlive
-	.accu 8
-	bcc TeamBad
-	lda.l btl_mp+2
-	cmp #4
-	bcc TeamBad
-	lda.l btl_mp+3
-	cmp #4
-	bcc TeamBad
+	lda #HERO_THERON
+TeamCheck:
+	jsr PairOk
+	bcs TeamBad
 	sec
 	rts
 TeamBad:
@@ -1794,7 +1843,7 @@ ListA:
 	cmp #ACT_GEM
 	beq ListGem
 	lda.l btl_args,x
-	sta.l btl_arg
+	sta.l btl_pending_arg
 	lda #ACT_ITEM
 	sta.l btl_pend
 	jmp OpenAlly
@@ -1811,6 +1860,8 @@ ListSkill:
 	.accu 8
 	.index 8
 	lda.l btl_actor
+	tax
+	lda.l active_ids,x
 	tax
 	lda.l SkillKind,x
 	cmp #2
@@ -1847,7 +1898,7 @@ ListGem:
 	lda.l btl_row
 	tax
 	lda.l btl_args,x
-	sta.l btl_arg
+	sta.l btl_pending_arg
 	lda #ACT_GEM
 	sta.l btl_pend
 	jmp OpenEnemy
@@ -1879,7 +1930,7 @@ OpenAlly:
 	lda.l btl_pend
 	cmp #ACT_ITEM
 	bne AllyHp
-	lda.l btl_arg
+	lda.l btl_pending_arg
 	cmp #2
 	bne AllyHp
 	jsr PickLowMp
@@ -1906,6 +1957,7 @@ GoBack:
 	jmp Compose
 
 DoEnemy:
+	jsl WoodCycle
 	.accu 8
 	jsr PressedA
 	.accu 8
@@ -2010,7 +2062,7 @@ ResSkill:
 	.index 8
 	lda.l btl_actor
 	tax
-	lda.l SkillMp,x
+	jsr ActorSkillMp
 	jsr MpReady
 	.accu 8
 	bcs ResSkillGo
@@ -2034,10 +2086,7 @@ ResGemGo:
 
 ResDawn:
 	.accu 8
-	lda #$00
-	sta $009E
-	lda #$01
-	sta $009F
+	lda #0
 	jsr PairOk
 	.accu 8
 	bcc ResDawnGo
@@ -2050,10 +2099,7 @@ ResDawnGo:
 
 ResTide:
 	.accu 8
-	lda #$02
-	sta $009E
-	lda #$03
-	sta $009F
+	lda #2
 	jsr PairOk
 	.accu 8
 	bcc ResTideGo
@@ -2085,7 +2131,7 @@ AllyLive:
 	beq AllyItem
 	lda.l btl_actor
 	tax
-	lda.l SkillMp,x
+	jsr ActorSkillMp
 	jsr MpReady
 	.accu 8
 	bcs AllyHeal
@@ -2105,14 +2151,14 @@ AllyHealGo:
 AllyItem:
 	.accu 8
 	.index 8
-	lda.l btl_arg
+	lda.l btl_pending_arg
 	tax
 	lda.l btl_pot,x
 	bne AllyHave
 	NoteMsg MsgNone
 	jmp Compose
 AllyHave:
-	lda.l btl_arg
+	lda.l btl_pending_arg
 	cmp #2
 	beq AllyEther
 	lda.l btl_row
@@ -2317,7 +2363,7 @@ ApplyHit:
 	.accu 8
 	.index 8
 	jsr CoreStatus
-	lda #BRIARWOLF_ATTACK
+	jsl WoodStrike
 	sec
 	sbc.l core_defense
 	bcs HitDef
@@ -2420,6 +2466,7 @@ SpendPair:
 HurtEnemy:
 	jsr CoreHit
 ShowEnemyHit:
+	jsl WoodHit
 	php
 	lda #$00
 	sta.l btl_dtarget
@@ -2601,7 +2648,7 @@ PickMpNext:
 NoteActor:
 	.accu 8
 	.index 8
-	lda.l btl_actor
+	jsr ActingHero
 	asl a
 	tax
 	rep #$20
@@ -2617,7 +2664,7 @@ NoteActor:
 NoteSkill:
 	.accu 8
 	.index 8
-	lda.l btl_actor
+	jsr ActingHero
 	asl a
 	tax
 	rep #$20
@@ -2856,13 +2903,7 @@ DrawFoe:
 	ldx #$00
 	jsr OpenLine
 	.accu 8
-	rep #$20
-	.accu 16
-	lda #NameWolf
-	sta src_c
-	sep #$20
-	.accu 8
-	lda #:NameWolf
+	jsl WoodName
 	sta src_c+2
 	jsr LoadStr
 	.accu 8
@@ -2879,6 +2920,11 @@ DrawParty:
 	.index 8
 	ldx #$00
 PartyLoop:
+	lda.l active_ids,x
+	cmp #$ff
+	bne PartyOccupied
+	jmp PartyDone
+PartyOccupied:
 	phx
 	txa
 	ldx #$01
@@ -2890,7 +2936,7 @@ PartyLoop:
 	sta [line_c],y
 PartyName:
 	phx
-	txa
+	lda.l active_ids,x
 	asl a
 	tax
 	rep #$20
@@ -3050,7 +3096,7 @@ KindNotItem:
 KindSkill:
 	.accu 8
 	.index 8
-	lda.l btl_actor
+	jsr ActingHero
 	asl a
 	tax
 	rep #$20
@@ -3073,7 +3119,7 @@ KindSkill:
 	tax
 	lda #16
 	sta $0096
-	lda.l SkillMp,x
+	jsr ActorSkillMp
 	jmp Print2
 
 KindDefend:
@@ -3292,10 +3338,10 @@ PackRow:
 	phy
 	cpy #$01
 	beq PackMid
-	lda #$ac
+	lda #$ae ; palette 3, priority, menu character-name bit 9, vertical flip
 	bra PackAttr
 PackMid:
-	lda #$2c
+	lda #$2e ; palette 3, priority, menu character-name bit 9
 PackAttr:
 	sta $009F
 	ldx #$00
@@ -3435,40 +3481,17 @@ BannerStore:
 
 BannerDma:
 	php
-	sep #$30
-	.accu 8
-	.index 8
-	ldy #$00
-DmaBanRow:
-	phy
 	rep #$20
 	.accu 16
-	tya
-	and #$00ff
-	asl a
-	asl a
-	asl a
-	asl a
-	asl a
-	asl a
-	clc
-	adc #btl_banner & $FFFF
+	lda #btl_banner & $FFFF
 	sta $4302
-	tya
-	and #$00ff
-	asl a
-	asl a
-	asl a
-	asl a
-	asl a
-	clc
-	adc #$5800
+	lda #BTL_BG2_MAP
 	sta $2116
-	lda #64
+	lda #192
 	sta $4305
 	sep #$20
 	.accu 8
-	lda #$7F
+	lda #$7F ; btl_banner is stored in bank $7F
 	sta $4304
 	lda #$01
 	sta $4300
@@ -3478,10 +3501,6 @@ DmaBanRow:
 	sta $2115
 	lda #$01
 	sta $420b
-	ply
-	iny
-	cpy #3
-	bne DmaBanRow
 	plp
 	rts
 
@@ -3813,7 +3832,7 @@ PopCol:
 	clc
 	adc $62
 	clc
-	adc #$5800
+	adc #BTL_BG2_MAP
 	sta $2116
 	sep #$20
 	.accu 8
@@ -3825,10 +3844,10 @@ PopTile:
 	sta $2118
 	lda $60
 	sec
-	sbc #20
+	sbc #BTL_BG2_MENU_FIRST_ROW
 	asl a
 	asl a
-	ora #$20
+	ora #$22
 	sta $2119
 	rts
 
@@ -3843,7 +3862,7 @@ DmaLeft:
 	jsr MapRow
 	.accu 16
 	clc
-	adc #$5801
+	adc #BTL_BG2_MAP+1
 	sta $2116
 	sep #$20
 	.accu 8
@@ -3865,7 +3884,7 @@ DmaRight:
 	jsr MapRow
 	.accu 16
 	clc
-	adc #$580D
+	adc #BTL_BG2_MAP+$0D
 	sta $2116
 	sep #$20
 	.accu 8
@@ -4049,6 +4068,7 @@ ExpTile:
 	sta [$0084],y
 	iny
 	lda $008F
+	ora #$02
 	sta [$0084],y
 	inc $008C
 	lda $008C

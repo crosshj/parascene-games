@@ -9,6 +9,8 @@ import { fileURLToPath } from 'node:url';
 const game = fileURLToPath(new URL('../../', import.meta.url));
 
 for (const [kind, file, change, expected] of [
+  ['enemies', 'dew-moth', row => { row.sheet_cell = 1; }, /one enemy per sheet cell/],
+  ['enemies', 'nut-imp', row => { row.speed = 128; }, /speed must fit a pair/],
   ['characters', 'kael', row => { row.weapon = 'missing-sword'; }, /invalid weapon reference missing-sword/],
   ['characters', 'lyra', row => { row.growth = 'mythic'; }, /unknown growth profile mythic/],
   ['equipment', 'hearthfang', row => { row.usable_by.push('missing-hero'); }, /unknown character missing-hero/],

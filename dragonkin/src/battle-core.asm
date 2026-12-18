@@ -123,6 +123,8 @@ CoreInitWords:
 	bne CoreInitWords
 	ldx #0
 CoreInitBytes:
+	txa
+	sta.l active_ids,x
 	lda.l Initial_mp,x
 	sta.l btl_mp,x
 	lda.l Initial_max_mp,x
@@ -258,9 +260,13 @@ CoreStatusValid:
 	sta.l core_result
 	rts
 
-; X is character slot. Result word is level times that slot's GrowthStep.
+; X is character slot. Result word is level times that hero's GrowthStep.
 CoreNeeded:
+	phx
+	lda.l active_ids,x
+	tax
 	lda.l GrowthStep,x
+	plx
 	tay
 	lda.l btl_level,x
 	rep #$20
@@ -299,6 +305,8 @@ CoreEquip:
 	lda.l EquipmentAllowed,x
 	sta $90
 	lda.l btl_actor
+	tax
+	lda.l active_ids,x
 	tax
 	lda #1
 CoreEquipMask:
@@ -626,6 +634,9 @@ CoreWinApply:
 CoreWinEach:
 	lda.l btl_actor
 	tax
+	lda.l active_ids,x
+	cmp #$ff
+	beq CoreWinEnd
 	lda.l btl_level,x
 	sta.l core_oldlevel,x
 	txa
@@ -643,6 +654,7 @@ CoreWinEach:
 	sta.l btl_actor
 	cmp #4
 	bne CoreWinEach
+CoreWinEnd:
 	pla
 	sta.l btl_actor
 	lda #0

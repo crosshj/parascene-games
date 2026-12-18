@@ -35,6 +35,6 @@ export function party(state) {
 export function world(state) {
   return Object.fromEntries([
     ['map_id', 1], ['player_x', 3], ['player_y', 3], ['facing', 1],
-    ['camera_x', 2], ['camera_y', 2], ['peon_wx', 2], ['peon_wy', 2], ['battle_latch', 1],
+    ['camera_x', 2], ['camera_y', 2], ['wood_steps', 1], ['wood_roll', 1], ['battle_latch', 1],
   ].map(([symbol, bytes]) => [symbol, value(state, symbol, bytes)]));
 }

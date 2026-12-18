@@ -6,6 +6,14 @@ VictoryStart:
 	sep #$30
 	.accu 8
 	.index 8
+	; Only the scripted guard awards the frame. Forest practice is independent.
+	lda.l scripted_encounter
+	cmp #ENCOUNTER_LANTERN_GUARD
+	bne VictoryOtherMap
+	lda.l festival_flags
+	ora #FEST_WOLF_WON+FEST_FRAME
+	sta.l festival_flags
+VictoryOtherMap:
 	lda #0
 	sta.l victory_step
 	sta.l victory_pending
@@ -24,8 +32,19 @@ VictoryStartEach:
 	.accu 16
 	lda.l core_oldexp,x
 	sta.l victory_exp,x
+	sep #$20
+	.accu 8
+	txa
+	lsr a
+	cmp.l party_count
+	rep #$20
+	.accu 16
+	lda #0
+	bcs VictoryStoreLeft
 	lda #RULE_VICTORY_EXPERIENCE
+VictoryStoreLeft:
 	sta.l victory_left,x
+VictoryEmpty:
 	sep #$20
 	.accu 8
 	plx
@@ -163,8 +182,12 @@ VictoryThreshold:
 	txa
 	lsr a
 	tax
+	lda.l active_ids,x
+	phx
+	tax
 	lda.l GrowthStep,x
 	tay
+	plx
 	lda.l victory_level,x
 	rep #$20
 	.accu 16

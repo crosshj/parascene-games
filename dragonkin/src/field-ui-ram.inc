@@ -18,13 +18,59 @@
 .define town_meals $7F084C
 .define town_shipments $7F084D
 .define town_quest $7F084E ; 0 available, 1 accepted, 2 completed
+; Former padding, zeroed by TownNewGame and included in v1 diary CRC.
+.define FEST_WOLF_WON $20
+.define FEST_FRAME 4
+.define ENCOUNTER_LANTERN_GUARD 1
+.define scripted_encounter $7F083F
+.define festival_flags $7F084F
 .define chest_stock $7F0850 ; six 16-bit item totals
 .define fridge_stock $7F085C
 .define cabinet_stock $7F0868
-.define TOWN_STATE_BYTES cabinet_stock+12-town_day
-.define diary_record $7F0880
+; v2 appends campaign data without moving the v1 payload.
+.define song_flags $7F0874
+.define roster_mask $7F0875
+.define bonds $7F087B ; one byte per permanent character ID
+; One reserve for the five playable heroes. Keep its record with its ID.
+.define reserve_id $7F0887
+.define reserve_hp $7F0888
+.define reserve_mp $7F088A
+.define reserve_level $7F088B
+.define reserve_exp $7F088C
+.define reserve_maxhp $7F088E
+.define reserve_maxmp $7F0890
+.define reserve_attack $7F0891
+.define reserve_weapon $7F0892
+.define reserve_armor $7F0893
+.define gear_stock $7F0894
+.define GEAR_COUNT 15
+.define TOWN_STATE_BYTES gear_stock+GEAR_COUNT-town_day
+; Transient. Recount occupied slots when reading a diary.
+.define party_count $7F09E4
+.define scene_action $7F09E5
+.define scene_next $7F09E6
+.define scene_actor $7F09E9
+.define scene_loaded $7F09EA
+.define scene_facing $7F09EB
+.define scene_step $7F09EC
+.define speech_gfx $7F09ED
+.define scene_tick $7F09E8
+.define gear_item $7F09E0
+.define gear_kind $7F09E1
+.define gear_note $7F09E2
+.define gear_old $7F09E3
+.define field_oam $7F0C00 ; 512-byte low + 32-byte high OAM shadow buffer
+.define field_oam_hi $7F0E00
+.define field_oam_ready $7F0E20
+.define sign_dwell $7F0E21 ; frames held facing (closed) or off (open) a map sign
+.define sign_hold $7F0E22 ; minimum visible frames before an open sign can fade
+.define sign_y $7F0E23 ; latched popup Y while a sign is dissolving
+.define title_has_save $7F0E24 ; 1 when at least one valid diary slot exists
+.define load_window $7F0E25 ; 13-byte HDMA table for the diary reveal
+.define diary_record $7F0900
 .define storage_kind $7F080E
 .define storage_direction $7F080F
+.define diary_continue $7F0829
 .define storage_quantity $7F0828
 .define TOWN_UI 7
 .define rest_phase $7F0807 ; 1 fade out, 2 fade in, 3 visible recovery line
@@ -37,3 +83,51 @@
 .define victory_left $7F0820
 .define ui_map $7F1000 ; 32x32 BG2 tilemap
 .define ui_text $7F1800 ; 32x28 readable character buffer
+
+; Transient forest travel and two enemy slots. Never serialized.
+.define wood_steps $7F0E34
+.define wood_roll $7F0E35
+.define wood_id $7F0E36
+.define wood_hp $7F0E38
+.define wood_target $7F0E3A
+.define wood_cursor $7F0E3B
+.define wood_actor $7F0E3C
+.define wood_damage $7F0E3D
+.define MAP_UI 8
+.define chart_page $7F0E3E
+.define chart_tick $7F0E3F
+.define wood_layout $7F0E40
+.define wood_pos $7F0E41
+.define wood_count $7F0E43
+.define wood_encounter $7F0E44
+.define wood_maskptr $7F0E45
+.define wood_refptr $7F0E47
+.define wood_row $7F0E49
+.define wood_col $7F0E4A
+.define wood_cell $7F0E4B
+.define wood_bits $7F0E4C
+.define wood_maskbyte $7F0E4D
+.define wood_mapaddr $7F0E4E
+.define wood_species $7F0E50
+.define wood_variant $7F0E51
+.define wood_srcptr $7F0E52
+.define wood_tileidx $7F0E54
+.define wood_paloffset $7F0E56
+.define wood_width $7F0E58
+.define wood_height $7F0E59
+.define wood_x $7F0E5A
+.define wood_y $7F0E5B
+.define wood_slot $7F0E5D
+.define wood_show $7F0E5E
+.define wood_dirty $7F0E5F
+.define wood_draw_slot $7F0E60
+.define wood_draw_row $7F0E61
+.define wood_palcount $7F0E62
+.define wood_type_species $7F0E63 ; 3 bytes: distinct species IDs (1..N) loaded into VRAM
+.define wood_type_base $7F0E66    ; 3 bytes: BG2 tile low-byte base ($03..$7F) per type
+.define wood_tilebase $7F0E69
+.define wood_vram_next $7F0E6A
+.define wood_type_idx $7F0E6B
+.define wood_curid $7F0E6C
+.define wood_enc_off $7F0E6D      ; 2 bytes: wood_encounter * BATTLE_MAX_ENEMY_TYPES
+.define wood_tilecnt $7F0E6F      ; 2 bytes: tile count remaining for WoodUploadTiles

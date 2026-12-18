@@ -4,22 +4,22 @@
 #Tempo 64
 #ZenLen 192
 #KeySignature d
-#MainVolume 10
+#MainVolume 32
 #EchoLength 192
 #EchoFeedback 96
-#EchoVolume 70
+#EchoVolume 127
 
 @pad pad adsr 4 2 7 4
 @bell bell adsr 10 5 2 8
 @flute flute adsr 4 1 5 3
 
 ; Soft, slowly shifting foundation
-A @pad v6 p64 E
+A @pad v2 p64 E
 A L
 A o3 d1 | o2 b1 | o3 g1 | a1
 
 ; Ascending and descending crystalline arpeggios
-B @bell l8 v14 p64 E
+B @bell l8 v4 p64 E
 B L
 B o4 d f a >e d <a f e
 B o3 b >d f a >c <a f d
@@ -27,7 +27,7 @@ B o4 g b >d a g d <b a
 B o4 a >d e g e d <a g
 
 ; Occasional distant flute accents
-C @flute v10 p40 MP12,28,16 E
+C @flute v3 p40 MP12,28,16 E
 C L
 C r1
 C o4 r2. a4

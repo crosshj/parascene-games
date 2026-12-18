@@ -1,0 +1,26 @@
+{
+  "grid": "8px",
+  "position_packing": "x-low-nibble,y-high-nibble",
+  "battlefield": {"x": 0, "y": 24, "width": 152, "height": 136},
+  "layouts": [
+    {"id": "solo-center", "positions": [[9, 14]]},
+    {"id": "duo-wide", "positions": [[4, 14], [12, 12]]}
+  ],
+  "encounters": [
+    {"id": "dew-moth", "layout": "solo-center", "types": [{"enemy": "dew-moth", "count": 1}]},
+    {"id": "nut-imp", "layout": "solo-center", "types": [{"enemy": "nut-imp", "count": 1}]},
+    {"id": "briar-pup", "layout": "solo-center", "types": [{"enemy": "briar-pup", "count": 1}]},
+    {"id": "oak-shell", "layout": "solo-center", "types": [{"enemy": "oak-shell", "count": 1}]},
+    {"id": "dew-moth-pair", "layout": "duo-wide", "types": [{"enemy": "dew-moth", "count": 2}]},
+    {"id": "nut-imp-pair", "layout": "duo-wide", "types": [{"enemy": "nut-imp", "count": 2}]},
+    {"id": "briar-pup-pair", "layout": "duo-wide", "types": [{"enemy": "briar-pup", "count": 2}]},
+    {"id": "oak-shell-pair", "layout": "duo-wide", "types": [{"enemy": "oak-shell", "count": 2}]},
+    {"id": "moth-and-imp", "layout": "duo-wide", "types": [{"enemy": "dew-moth", "count": 1}, {"enemy": "nut-imp", "count": 1}]},
+    {"id": "moth-and-pup", "layout": "duo-wide", "types": [{"enemy": "dew-moth", "count": 1}, {"enemy": "briar-pup", "count": 1}]},
+    {"id": "moth-and-shell", "layout": "duo-wide", "types": [{"enemy": "dew-moth", "count": 1}, {"enemy": "oak-shell", "count": 1}]},
+    {"id": "imp-and-pup", "layout": "duo-wide", "types": [{"enemy": "nut-imp", "count": 1}, {"enemy": "briar-pup", "count": 1}]},
+    {"id": "imp-and-shell", "layout": "duo-wide", "types": [{"enemy": "nut-imp", "count": 1}, {"enemy": "oak-shell", "count": 1}]},
+    {"id": "pup-and-shell", "layout": "duo-wide", "types": [{"enemy": "briar-pup", "count": 1}, {"enemy": "oak-shell", "count": 1}]},
+    {"id": "briarwolf", "layout": "solo-center", "types": [{"enemy": "briarwolf", "count": 1}]}
+  ]
+}

@@ -1,14 +1,86 @@
-; Three 2 KiB records in 8 KiB of LoROM SRAM. Version 1 serializes only
-; persistent rules state and town data. The signature is committed last.
+; Three 2 KiB records in 8 KiB of LoROM SRAM. v5 appends map, facing and
+; both 24-bit field coordinates. The signature is committed last.
 .define DIARY_SRAM $700000
 .define diary_version $700002
 .define diary_crc $700004
 .define diary_payload $700006
 .define DIARY_MAGIC $d16a
-.define DIARY_VERSION 1
+.define DIARY_VERSION 5
+.define DIARY_V4_SIZE 154
+.define DIARY_V3_SIZE 139
+.define DIARY_V2_SIZE 126
+.define DIARY_V1_SIZE 107
 .define DIARY_LEVEL_OFFSET 19
 .define DIARY_DAY_OFFSET 55
-.define DIARY_SIZE DIARY_DAY_OFFSET+TOWN_STATE_BYTES
+.define DIARY_LOCATION diary_record+DIARY_V4_SIZE
+.define DIARY_SIZE DIARY_V4_SIZE+8
+
+; Scan all three diary slots before leaving the title (or starting dev mode)
+; so the caller knows up front whether CONTINUE or a fresh start comes next.
+TitleCheckSaves:
+	php
+	sep #$30
+	.accu 8
+	.index 8
+	lda #0
+	sta.l title_has_save
+	sta.l diary_slot
+TitleCheckLoop:
+	lda.l diary_slot
+	jsr DiaryOffset
+	jsr DiaryValidate
+	sep #$30
+	.accu 8
+	.index 8
+	bcs TitleFoundSave
+	lda.l diary_slot
+	inc a
+	sta.l diary_slot
+	cmp #3
+	bcc TitleCheckLoop
+	plp
+	rtl
+TitleFoundSave:
+	lda #1
+	sta.l title_has_save
+	plp
+	rtl
+
+; The title has initialized a fresh field. Offer only validated saves.
+; Cancel keeps the new game and never writes SRAM.
+DiaryContinue:
+	.accu 8
+	.index 8
+	lda #0
+	sta.l diary_continue
+	sta.l diary_notice
+	lda.l title_has_save
+	beq DiaryContinueFresh
+	lda #0
+	sta.l diary_slot
+DiaryContinueCheck:
+	lda.l diary_slot
+	jsr DiaryOffset
+	jsr DiaryValidate
+	sep #$30
+	.accu 8
+	.index 8
+	bcs DiaryContinueOffer
+	lda.l diary_slot
+	inc a
+	sta.l diary_slot
+	cmp #3
+	bcc DiaryContinueCheck
+DiaryContinueFresh:
+	jmp MorningScene
+DiaryContinueOffer:
+	lda #1
+	sta.l diary_action
+	sta.l diary_continue
+	lda.l diary_slot
+	tay
+	lda #TOWN_DIARY_SLOTS
+	jmp TownOpenDialog
 
 DiaryInput:
 	.accu 8
@@ -83,7 +155,13 @@ DiaryChooseSlot:
 	sta.l diary_notice
 	bra DiaryRepaint
 DiaryAsk:
+	; Default YES for Save and Load; keep NO only for Delete (destructive).
+	ldx #0
+	lda.l diary_action
+	cmp #2
+	bne DiaryAskShow
 	ldx #1
+DiaryAskShow:
 	lda #TOWN_DIARY_CONFIRM
 	bra DiaryShow
 DiaryConfirm:
@@ -95,6 +173,10 @@ DiaryConfirm:
 	.index 8
 	beq DiaryBack
 	sta.l diary_notice
+	cmp #3
+	beq DiaryReveal
+	lda.l diary_continue
+	bne DiaryClose
 	ldx #0
 	lda #TOWN_DIARY
 	bra DiaryShow
@@ -110,6 +192,8 @@ DiaryBack:
 	lda #TOWN_DIARY_SLOTS
 	bra DiaryShow
 DiaryBackToMain:
+	lda.l diary_continue
+	bne DiaryClose
 	lda.l diary_action
 	tax
 	lda #TOWN_DIARY
@@ -119,7 +203,25 @@ DiaryShow:
 	sta.l ui_row
 	jmp DiaryRepaint
 DiaryClose:
+	lda.l diary_continue
+	beq DiaryExit
+	lda #0
+	sta.l diary_continue
 	jsr TownClose
+	jmp MorningScene
+DiaryExit:
+	lda #0
+	sta.l diary_continue
+	jsr TownClose
+	rtl
+
+DiaryReveal:
+	jsl FadeToBlack
+	lda #0
+	sta.l diary_continue
+	sta.l field_ui
+	sta.l town_dialog
+	jsl RevealLoadedField
 	rtl
 
 ; A is the slot index. A and X are 16-bit on return.
@@ -140,8 +242,17 @@ DiaryValidate:
 	cmp #DIARY_MAGIC
 	bne DiaryInvalid
 	lda.l diary_version,x
+	cmp #1
+	beq DiaryKnownVersion
+	cmp #2
+	beq DiaryKnownVersion
+	cmp #3
+	beq DiaryKnownVersion
+	cmp #4
+	beq DiaryKnownVersion
 	cmp #DIARY_VERSION
 	bne DiaryInvalid
+DiaryKnownVersion:
 	jsr DiaryChecksum
 	cmp.l diary_crc,x
 	bne DiaryInvalid
@@ -154,6 +265,26 @@ DiaryInvalid:
 DiaryChecksum:
 	phx
 	ldy #DIARY_SIZE
+	lda.l diary_version,x
+	cmp #4
+	bne DiaryCheckThird
+	ldy #DIARY_V4_SIZE
+	bra DiaryHashStart
+DiaryCheckThird:
+	cmp #3
+	bne DiaryEarlier
+	ldy #DIARY_V3_SIZE
+	bra DiaryHashStart
+DiaryEarlier:
+	cmp #2
+	bne DiaryCheckFirst
+	ldy #DIARY_V2_SIZE
+	bra DiaryHashStart
+DiaryCheckFirst:
+	cmp #1
+	bne DiaryHashStart
+	ldy #DIARY_V1_SIZE
+DiaryHashStart:
 	lda #$ffff
 	sta $96
 DiaryHashByte:
@@ -211,6 +342,20 @@ DiaryWrite:
 	DiaryCopy btl_level, diary_record+DIARY_LEVEL_OFFSET, 36
 	DiaryCopy town_day, diary_record+DIARY_DAY_OFFSET, TOWN_STATE_BYTES
 	plb
+	sep #$20
+	.accu 8
+	lda map_id
+	sta.l DIARY_LOCATION
+	lda facing
+	sta.l DIARY_LOCATION+1
+	ldx #5
+DiarySavePosition:
+	lda player_x,x
+	sta.l DIARY_LOCATION+2,x
+	dex
+	bpl DiarySavePosition
+	rep #$20
+	.accu 16
 	plx
 	lda #0
 	sta.l DIARY_SRAM,x
@@ -241,7 +386,11 @@ DiarySaveByte:
 	rts
 DiaryRead:
 	jsr DiaryValidate
-	bcc DiaryReadFailed
+	bcs DiaryLoadValid
+	jmp DiaryReadFailed
+DiaryLoadValid:
+	lda.l diary_version,x
+	pha
 	ldy #0
 	sep #$20
 	.accu 8
@@ -264,9 +413,57 @@ DiaryReadByte:
 	DiaryCopy diary_record+DIARY_LEVEL_OFFSET, btl_level, 36
 	DiaryCopy diary_record+DIARY_DAY_OFFSET, town_day, TOWN_STATE_BYTES
 	plb
+	pla
+	cmp #DIARY_VERSION
+	beq DiaryRestorePosition
+	cmp #4
+	beq DiaryRestored
+	pha
+	sep #$20
+	.accu 8
+	ldx #GEAR_COUNT-1
+	lda #0
+DiaryClearGear:
+	sta.l gear_stock,x
+	dex
+	bpl DiaryClearGear
+	rep #$20
+	.accu 16
+	pla
+	cmp #2
+	bne DiaryCheckOld
+	sep #$20
+	.accu 8
+	jsr ReserveInit
+	bra DiaryRestored
+DiaryCheckOld:
+	.accu 16
+	cmp #1
+	bne DiaryRestored
+	; Ignore all unchecksummed bytes beyond the old v1 payload.
+	sep #$20
+	.accu 8
+	jsr LegacyCampaignInit
+DiaryRestored:
 	sep #$20
 	.accu 8
 	stz facing
+	bra DiaryFinishRead
+DiaryRestorePosition:
+	sep #$20
+	.accu 8
+	lda.l DIARY_LOCATION
+	sta map_id
+	lda.l DIARY_LOCATION+1
+	sta facing
+	ldx #5
+DiaryLoadPosition:
+	lda.l DIARY_LOCATION+2,x
+	sta player_x,x
+	dex
+	bpl DiaryLoadPosition
+DiaryFinishRead:
+	jsr CountParty
 	rep #$20
 	.accu 16
 	lda #3
@@ -314,7 +511,13 @@ DiaryReadFailed:
 
 DiaryCompose:
 	php
+	lda.l diary_continue
+	beq DiaryNormalTitle
+	TownText 4, 5, DiaryContinueTitle
+	bra DiaryAfterTitle
+DiaryNormalTitle:
 	TownText 4, 5, DiaryTitle
+DiaryAfterTitle:
 	lda.l town_dialog
 	cmp #TOWN_DIARY_CONFIRM
 	bne DiaryComposeLists
@@ -331,7 +534,13 @@ DiaryComposeSlots:
 	DiarySlotLine 12, 1, DiarySlotTwo
 	DiarySlotLine 15, 2, DiarySlotThree
 DiaryComposeCancel:
+	lda.l diary_continue
+	beq DiaryNormalCancel
+	TownText 18, 5, DiaryNewGame
+	bra DiaryAfterCancel
+DiaryNormalCancel:
 	TownText 18, 5, DiaryCancel
+DiaryAfterCancel:
 	lda.l ui_row
 	and #3
 	rep #$20
@@ -385,6 +594,8 @@ DiaryComposeMark:
 	sta.l ui_text,x
 	bra DiaryComposeDone
 
+DiaryContinueTitle: .db "CONTINUE", 0
+DiaryNewGame: .db "NEW GAME", 0
 DiaryTitle: .db "KAEL'S DIARY", 0
 DiarySave: .db "SAVE GAME", 0
 DiaryLoad: .db "LOAD GAME", 0

@@ -40,3 +40,23 @@ Exit codes: `0` succeeded, `1` a shot, dump, or expect was missed, `2` the `--un
 Scripts passed with `--script` can combine walking actions (`goto`, `warp`, `pause`, `press`) with scheduled `hold` commands. Scheduled holds add controller buttons to the walking script's input, so a fresh press can be timed relative to `until` during a battle result.
 
 Game integration fixtures use `seed WHEN ADDRESS u8|u16 VALUE` in the script to establish damaged HP, empty inventory, or a starting level. The host writes that value once, immediately before the named video frame runs. It accepts WRAM addresses only and fails if a scheduled seed never runs. For example, `seed until+2 7f0200 u16 14` establishes Kael's HP before opening the item target list. The ROM executes the item, progression, and rest rules; the host only supplies the starting bytes. Readable fixture setup lives in the Node tests and uses the assembly's RAM symbol declarations.
+
+### Diary saves across cold boots
+
+Add `save-sram` to a capture script to export the cartridge's SRAM as `output.srm` in the capture directory after a successful run. Put those bytes in the next capture directory as `input.srm` and add `load-sram` to the next script. The host checks the cartridge memory size and imports the bytes before frame one. The two processes share only the cartridge data. The ROM still checks each diary record's signature, version and checksum.
+
+The Node fixture accepts an SRAM buffer as the fourth argument to `captureRom`. See [the festival tests](../tests/battle/festival.test.mjs) for a write, cold boot and Continue example.
+
+### Walk both festival quests from a new game
+
+From the dragonkin directory, build the normal ROM and run the following commands.
+
+```sh
+cmake --build build
+python3 tools/festival_walk.py > build/festival-walk.txt
+python3 tools/capture.py build/dragonkin.sfc --script build/festival-walk.txt --out build/festival-walk --symbols none
+```
+
+The route uses the built town collision and warps, the editor's landmark positions and the walkthrough pathfinder. The host walks with controller inputs from Kael's home, fights the scripted guard, recruits Bram, hears both verses and teaches the village. It checks saved-state fields in WRAM relative to the moment the ending is chosen. Inspect `build/festival-walk/last.png` for the final screen. The festival Node tests cover diary writes and cold boots separately.
+
+To check party switching on this route, generate the script with `python3 tools/festival_walk.py --with-bram > build/festival-walk.txt`. The walkthrough switches Lyra for Bram after recruitment and verifies that teaching the village increases Bram's bond while Lyra's stays unchanged.

@@ -91,6 +91,7 @@ static void *core;
 static enum retro_pixel_format pixel_format = RETRO_PIXEL_FORMAT_0RGB1555;
 static char save_dir[1024];
 static char out_dir[1024];
+static int load_sram, save_sram;
 static unsigned unknown_cmd[24];
 static int nunknown;
 static uint16_t held_buttons;
@@ -431,6 +432,10 @@ static void parse_script(const char *path) {
 		snprintf(err, sizeof err, "script line %d is not valid", lineno);
 		if (strcmp(tok[0], "frames") == 0 && n == 2) {
 			frames_max = atoi(tok[1]);
+		} else if (strcmp(tok[0], "load-sram") == 0 && n == 1) {
+			load_sram = 1;
+		} else if (strcmp(tok[0], "save-sram") == 0 && n == 1) {
+			save_sram = 1;
 		} else if (strcmp(tok[0], "profile") == 0 && n == 1) {
 			do_profile = 1;
 		} else if (strcmp(tok[0], "until") == 0 && n == 4) {
@@ -1048,6 +1053,25 @@ static void print_unknown(void) {
 	fputc('\n', stderr);
 }
 
+/* Only transfer cartridge RAM. Each run still boots the ROM from reset. */
+static void transfer_sram(int writing) {
+	void *(*data)(unsigned) = need("retro_get_memory_data");
+	size_t (*size)(unsigned) = need("retro_get_memory_size");
+	void *ram = data(RETRO_MEMORY_SAVE_RAM);
+	size_t bytes = size(RETRO_MEMORY_SAVE_RAM);
+	if (!ram || !bytes) die("cartridge has no SRAM");
+	char path[1100];
+	join_out(path, sizeof path, writing ? "output.srm" : "input.srm");
+	FILE *fp = fopen(path, writing ? "wb" : "rb");
+	if (!fp) die("could not open SRAM file");
+	if (writing) {
+		if (fwrite(ram, 1, bytes, fp) != bytes) die("could not export SRAM");
+	} else if (fread(ram, 1, bytes, fp) != bytes || fgetc(fp) != EOF || ferror(fp)) {
+		die("input.srm must match cartridge SRAM size");
+	}
+	if (fclose(fp)) die("could not close SRAM file");
+}
+
 int main(int argc, char **argv) {
 	const char *core_path = NULL, *rom_path = NULL, *script_path = NULL, *symbols = NULL;
 	for (int i = 1; i < argc; i++) {
@@ -1113,6 +1137,7 @@ int main(int argc, char **argv) {
 		print_unknown();
 		die("the ROM did not load");
 	}
+	if (load_sram) transfer_sram(0);
 	retro_set_controller_port_device_p(0, RETRO_DEVICE_JOYPAD);
 	if (do_movie) {
 		void (*get_av)(struct retro_system_av_info *) = need("retro_get_system_av_info");
@@ -1309,6 +1334,7 @@ int main(int argc, char **argv) {
 			code = code ? code : 1;
 		}
 	}
+	if (save_sram && !code) transfer_sram(1);
 	write_report(core_name, core_version, code);
 	retro_unload_game_p();
 	retro_deinit_p();

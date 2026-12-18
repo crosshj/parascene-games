@@ -44,6 +44,7 @@
       width: min(100%, 1040px); margin: 0 auto; padding: 20px;
     }
     header .logo img { display: block; height: 48px; width: auto; }
+    header .logo { margin-right: auto; }
     main { flex: 1; width: min(100%, 1040px); margin: 0 auto; padding: 0 20px 40px; }
     footer {
       border-top: 1px solid var(--line); padding: 24px 20px 32px;
@@ -150,6 +151,30 @@
        document often enough to starve the audio thread. A controller never
        sends those keys. The play view does not scroll. */
     html:has(.play), body:has(.play) { overflow: hidden; overscroll-behavior: none; }
+    @media (min-width: 641px) {
+      /* Fit the game screen into whatever height remains after header, controls,
+         keys, bar, and footer so nothing gets clipped by overflow: hidden. */
+      html:has(.play), body:has(.play) { height: 100dvh; }
+      body:has(.play) header { flex: none; padding-block: 14px; }
+      body:has(.play) footer { flex: none; padding-block: 14px; }
+      body:has(.play) main { flex: 1; min-height: 0; display: flex; flex-direction: column; padding-bottom: 16px; }
+      body:has(.play) .play { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+      body:has(.play) .stage {
+        flex: 1; min-height: 0; width: 100%;
+        display: flex; align-items: center; justify-content: center;
+        container-type: size;
+      }
+      body:has(.play) #screen {
+        width: min(100%, 960px, calc(100cqb * var(--ar, 1.333333)));
+      }
+      body:has(.play) .controls, body:has(.play) .keys, body:has(.play) .bar { flex: none; }
+    }
+    @media (min-width: 641px) and (max-height: 520px) {
+      /* On very short windows, let the page scroll instead of crushing the screen. */
+      html:has(.play), body:has(.play) { height: auto; min-height: 100dvh; overflow-y: auto; }
+      body:has(.play) .stage { flex: none; container-type: normal; }
+      body:has(.play) #screen { width: min(100%, 960px, calc(max(260px, 65dvh) * var(--ar, 1.333333))); }
+    }
     #game .ejs_parent { overflow: hidden !important; }
     #game .ejs_menu_bar, #game .ejs_virtualGamepad_parent, #game .ejs_virtualGamepad_open,
     #game .ejs_popup_container { display: none !important; }
@@ -231,6 +256,23 @@
       color: var(--faint); font-size: 14px;
     }
     #more[hidden] { display: none; }
+    #local-tools { position: relative; z-index: 20; }
+    #local-tools[hidden] { display: none; }
+    #local-tools summary {
+      display: grid; place-items: center; list-style: none; cursor: pointer;
+      width: 42px; height: 42px; border: 2px solid var(--line); background: var(--panel);
+      font: 26px/1 system-ui, sans-serif;
+    }
+    #local-tools summary::-webkit-details-marker { display: none; }
+    #local-tools summary:hover, #local-tools[open] summary { border-color: var(--pink); }
+    #local-tools summary:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
+    #local-tools nav {
+      position: absolute; right: 0; top: calc(100% + 8px); min-width: 180px;
+      padding: 8px; background: var(--panel); border: 2px solid var(--line);
+      box-shadow: 0 16px 36px #000a;
+    }
+    #local-tools nav a { display: block; padding: 8px 10px; color: var(--text); text-decoration: none; white-space: nowrap; }
+    #local-tools nav a:hover, #local-tools nav a:focus-visible { background: var(--line); }
     .disc { display: none; gap: 12px; justify-items: start; }
     #more-sheet .disc:not([hidden]) { display: grid; }
     .disc p { margin: 0; }
@@ -295,6 +337,7 @@
   <header>
     <a class="logo" href="./" aria-label="Parascene Games"><img src="brand/logo.png" alt="Parascene Games" width="476" height="132"></a>
     <button type="button" id="more" hidden>More</button>
+    <details id="local-tools" hidden><summary aria-label="Local tools" title="Local tools">⋮</summary><nav aria-label="Local tools"></nav></details>
   </header>
   <main id="app"></main>
   <footer>
@@ -354,10 +397,23 @@
     try { pageVolume = Number(localStorage.getItem("parascene.volume") ?? "100") / 100; } catch { /* private mode */ }
     if (!Number.isFinite(pageVolume)) pageVolume = 1;
 
-    /* The game's save is the emulated card, not a byte in the command row.
-       Command 3 means a write finished; flush that card into browser storage. */
-    let cardGen = 0, cardRequestedGen = 0, cardSyncPromise = null, cardInterval = 0;
+    /* The game's save is the emulated card or cartridge SRAM.
+       PSX sends command 3 when a write finishes; SNES SRAM is polled and
+       flushed whenever its bytes change, plus on pagehide/visibilitychange. */
+    let cardGen = 0, cardRequestedGen = 0, cardSyncPromise = null, cardInterval = 0, lastSram = null;
     const cardState = window.__card = { connected: false, persisted: false, path: null, generation: 0, error: null };
+    function isPsxCore() { return window.EJS_core === "psx"; }
+    function sameBytes(a, b) {
+      if (!a || !b || a.length !== b.length) return false;
+      for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+      return true;
+    }
+    function hasSramData(bytes) {
+      if (!bytes || bytes.length === 0) return false;
+      const first = bytes[0];
+      for (let i = 1; i < bytes.length; i++) if (bytes[i] !== first) return true;
+      return false;
+    }
     function cardStatus(message) {
       const status = document.getElementById("card-status");
       if (status) {
@@ -375,8 +431,8 @@
       return new Promise((resolve, reject) => this.FS.syncfs(true, error => {
         if (!error) { resolve(); return; }
         cardState.error = String(error);
-        cardStatus("Memory card load failed");
-        console.warn("Could not restore the memory card", error);
+        cardStatus(isPsxCore() ? "Memory card load failed" : "Save load failed");
+        console.warn("Could not restore saved data", error);
         reject(error);
       }));
     }
@@ -385,38 +441,111 @@
       if (!emu?.started || !gm || typeof gm.saveSaveFiles !== "function") return Promise.resolve(false);
       if (gm.FS.lookupPath("/data/saves").node.mount.mountpoint !== "/data/saves") return Promise.resolve(false);
       if (cardSyncPromise) return cardSyncPromise;
+      const psx = isPsxCore();
       const generation = cardRequestedGen;
       cardSyncPromise = (async () => {
+        const prevOnDisk = !psx && !lastSram ? gm.getSaveFile(false) : null;
         gm.saveSaveFiles();
         const image = gm.getSaveFile(false);
-        if (!image || image.length !== 131072 || image[0] !== 0x4d || image[1] !== 0x43) {
-          cardStatus("Memory card connecting");
-          return false;
+        if (psx) {
+          if (!image || image.length !== 131072 || image[0] !== 0x4d || image[1] !== 0x43) {
+            cardStatus("Memory card connecting");
+            return false;
+          }
+        } else {
+          if (!image || image.length === 0) return false;
         }
         cardState.path = gm.getSaveFilePath();
-        if (!cardState.connected) console.info("Memory card connected", { path: cardState.path, bytes: image.length });
+        if (!cardState.connected) {
+          console.info(psx ? "Memory card connected" : "Cartridge save connected",
+            { path: cardState.path, bytes: image.length });
+        }
         cardState.connected = true;
-        // saveSaveFiles copies the core's card to its filesystem. Wait for the
-        // IndexedDB commit before acknowledging the game's save generation.
+        let nextGen = generation;
+        if (!psx) {
+          const initial = lastSram === null;
+          const changed = initial
+            ? (prevOnDisk ? !sameBytes(image, prevOnDisk) : hasSramData(image))
+            : !sameBytes(image, lastSram);
+          if (!changed) {
+            if (initial) lastSram = image.slice();
+            return true;
+          }
+          nextGen = cardGen + 1;
+        }
+        // saveSaveFiles copies the core's save to its filesystem. Wait for the
+        // IndexedDB commit before acknowledging the save generation.
         await new Promise((resolve, reject) => gm.FS.syncfs(false, error => error ? reject(error) : resolve()));
-        const changed = generation !== cardGen;
-        cardGen = generation;
-        Object.assign(cardState, { persisted: true, generation, error: null });
-        cardStatus(generation ? "Progress saved" : "Memory card ready");
-        if (changed) console.info("Memory card saved", { path: cardState.path, generation });
+        const changed = nextGen !== cardGen;
+        cardGen = nextGen;
+        if (!psx) lastSram = image.slice();
+        Object.assign(cardState, { persisted: true, generation: nextGen, error: null });
+        if (psx || changed) cardStatus(nextGen ? "Progress saved" : "Memory card ready");
+        if (changed) console.info(psx ? "Memory card saved" : "Cartridge save persisted",
+          { path: cardState.path, generation: nextGen });
         return true;
       })().catch(error => {
         cardState.persisted = false;
         cardState.error = String(error);
-        cardStatus("Memory card save failed");
-        console.warn("Could not persist the memory card", error);
+        cardStatus(psx ? "Memory card save failed" : "Save failed");
+        console.warn("Could not persist saved data", error);
         return false;
       }).finally(() => {
         cardSyncPromise = null;
-        // A newer write may have arrived while the previous card was syncing.
+        // A newer write may have arrived while the previous save was syncing.
         if (cardRequestedGen !== cardGen && cardRequestedGen !== generation) flushCard();
       });
       return cardSyncPromise;
+    }
+    function readStoredSave(game) {
+      const stem = (game.bin || game.id).split("/").pop().replace(/\.[^.]+$/, "");
+      const targets = new Set([`/data/saves/${stem}.srm`, `/data/saves/${game.id}.srm`]);
+      return new Promise((resolve) => {
+        let req;
+        try { req = indexedDB.open("/data/saves"); } catch { resolve(null); return; }
+        let aborted = false;
+        req.onupgradeneeded = () => { aborted = true; req.transaction.abort(); };
+        req.onerror = () => resolve(null);
+        req.onsuccess = () => {
+          const db = req.result;
+          if (aborted || !db.objectStoreNames.contains("FILE_DATA")) { db.close(); resolve(null); return; }
+          const store = db.transaction("FILE_DATA", "readonly").objectStore("FILE_DATA");
+          const keysReq = store.getAllKeys();
+          keysReq.onerror = () => { db.close(); resolve(null); };
+          keysReq.onsuccess = () => {
+            const key = (keysReq.result || []).find((k) => targets.has(String(k)));
+            if (!key) { db.close(); resolve(null); return; }
+            const getReq = store.get(key);
+            getReq.onerror = () => { db.close(); resolve(null); };
+            getReq.onsuccess = () => {
+              const bytes = getReq.result && getReq.result.contents;
+              db.close();
+              resolve(bytes && bytes.length ? bytes : null);
+            };
+          };
+        };
+      });
+    }
+    async function downloadSave(game) {
+      const psx = (game.system || "psx") === "psx";
+      const emu = window.EJS_emulator, gm = emu && emu.gameManager;
+      let image = null;
+      if (emu?.started && gm && typeof gm.saveSaveFiles === "function") {
+        gm.saveSaveFiles();
+        image = gm.getSaveFile(false);
+      } else {
+        image = await readStoredSave(game);
+      }
+      if (psx ? (!image || image.length !== 131072) : !hasSramData(image)) {
+        cardStatus("No save file yet");
+        return;
+      }
+      const url = URL.createObjectURL(new Blob([image], { type: "application/octet-stream" }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${game.id}.srm`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
     function noteCard(cmds) {
       for (const cmd of cmds) {
@@ -929,7 +1058,7 @@
         get: () => GM.value,
         set(v) {
           GM.value = v;
-          if (psx) v.prototype.mountFileSystems = mountCardFileSystem;
+          v.prototype.mountFileSystems = mountCardFileSystem;
           const cfg = v.prototype.getRetroArchCfg;
           v.prototype.getRetroArchCfg = function () {
             return cfg.call(this) + audioCfg;
@@ -995,12 +1124,11 @@
         }
       } catch { /* private mode */ }
       window.EJS_onGameStart = () => {
-        if (psx) {
-          cardStatus("Memory card connecting");
-          clearInterval(cardInterval);
-          cardInterval = setInterval(flushCard, 5000);
-          setTimeout(flushCard, 1000);
-        }
+        if (psx) cardStatus("Memory card connecting");
+        lastSram = null;
+        clearInterval(cardInterval);
+        cardInterval = setInterval(flushCard, psx ? 5000 : 1000);
+        setTimeout(flushCard, psx ? 1000 : 250);
         unlockAudio();
         applyEmuVolume();
         setTimeout(applyEmuVolume, 1000);
@@ -1517,6 +1645,7 @@
             <label class="padpick">Controller <select id="padpick"></select></label>
             <button type="button" class="link" id="findpad">Find PS5 pad</button>
             <button type="button" class="link getrom" id="getdisc" hidden>Download ROM</button>
+            <button type="button" class="link" id="getsave">Download save</button>
             <div id="rom" class="disc" hidden>
               <p>${discHelp}</p>
               <a id="getdisc-link" download>${discLink}</a>
@@ -1593,6 +1722,10 @@
         if (bar) play.append(bar);
       });
       offerDisc(game);
+      document.getElementById("getsave").addEventListener("click", (e) => {
+        downloadSave(game);
+        e.currentTarget.blur();
+      });
       window.__music = Music(game);
       wirePad(buttons);
       boot(game);
@@ -1615,6 +1748,8 @@
     }
 
     (async () => {
+      // Older running servers may still inject this link into the header.
+      document.querySelector('header > a[href="/dragonkin/map-editor/"]')?.remove();
       let manifest;
       try {
         manifest = await (await fetch("manifest.json")).json();
@@ -1646,10 +1781,27 @@
       }
       showPlayer(game);
       if (localHost && game.id === "dragonkin") {
-        const link = document.createElement("a");
-        link.href = "/dragonkin/sound-test/";
-        link.textContent = "Sound test";
-        document.getElementById("getdisc").after(link);
+        const menu = document.getElementById("local-tools");
+        const nav = menu.querySelector("nav");
+        for (const [label, href] of [
+          ["Map editor", "/dragonkin/map-editor/"],
+          ["Music player", "/dragonkin/sound-test/"]
+        ]) {
+          const link = document.createElement("a");
+          link.href = href;
+          link.textContent = label;
+          nav.append(link);
+        }
+        menu.hidden = false;
+        document.addEventListener("pointerdown", (event) => {
+          if (!menu.contains(event.target)) menu.open = false;
+        });
+        menu.addEventListener("keydown", (event) => {
+          if (event.key === "Escape") {
+            menu.open = false;
+            menu.querySelector("summary").focus();
+          }
+        });
       }
     })();
   </script>

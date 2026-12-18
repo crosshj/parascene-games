@@ -1,10 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import { playGame } from '../fixtures/battle/play-game.mjs';
-import { walkToPeon } from '../fixtures/battle/play-peon-encounter.mjs';
 import { address, party, value, seed } from '../fixtures/battle/game-state.mjs';
 
-const fight = () => [...walkToPeon(), ...Array.from({ length: 20 }, () => ['press 3 a', 'pause 15']).flat(), 'pause 1500'];
+// Use the fixed lantern guard so victory timing is independent of wild rolls.
+const guard = () => [seed(550, 'festival_flags', 8),
+  'pause 120', 'put 17 28', 'press 2 up', 'pause 20', 'press 3 a', 'pause 35',
+  'press 3 a', 'pause 165'];
+const fight = () => [...guard(), ...Array.from({ length: 35 }, () => ['press 3 a', 'pause 15']).flat(), 'pause 1500'];
 const banner = state => {
   const offset = address('btl_scratch') - 0x7e0000;
   return state.subarray(offset, offset + 30).toString('ascii').trim();
@@ -26,13 +30,19 @@ test('All four XP meters fill together, then each profile keeps its own remainde
     holds: [15, 110, 180, 246].map(frame => `hold until+${frame} 3 a`),
     snapshots: { exp: 10, charging: 100, lyra: 150, risen: 180, kael: 240, crowns: 300, field: 700 },
   });
+  assert.equal(value(r.field, 'festival_flags'), 44, 'guard victory awards the frame');
   assert.equal(banner(r.exp), 'Earned 32 EXP!');
   assert.equal(row(r.exp, 2).toString('ascii', 1, 10), 'Theron Lv');
   const charging = [0, 1, 2, 3].map(index => value(r.charging, 'victory_exp', 2, index));
   assert.deepEqual(charging, Array(4).fill(charging[0]));
   assert.ok(charging[0] > 0 && charging[0] < 24, `still below the fastest threshold: ${charging[0]}`);
   assert.equal(value(r.lyra, 'victory_pending'), 0b0010);
-  assert.deepEqual(arrow(r.lyra, 1).slice(2), [0xfd, 0x3b]);
+  // The arrow shares OBJ palette 5 with every recruit. Its two colors
+  // must survive changes to the party sprite quantization.
+  const palette = readFileSync(new URL('../../build/party.pal', import.meta.url));
+  assert.equal(palette.readUInt16LE(2 * 2), 0x0000, 'black arrow outline');
+  assert.equal(palette.readUInt16LE(3 * 2), 0x2abe, 'orange arrow fill');
+  assert.deepEqual(arrow(r.lyra, 1).slice(2), [0x6d, 0x3b]);
   assert.ok(arrow(r.risen, 1)[1] < arrow(r.lyra, 1)[1]);
   assert.equal(row(r.lyra, 1).toString('ascii', 0, 13), '>Lyra   Lv  4');
   assert.deepEqual(gauge(r.lyra, 1), [24, 25, 25, 25, 26]);
@@ -43,7 +53,7 @@ test('All four XP meters fill together, then each profile keeps its own remainde
   }
   assert.equal(new Set([0, 2, 3].map(index => gauge(r.lyra, index).join())).size, 3);
   assert.equal(value(r.kael, 'victory_pending'), 0b0001);
-  assert.deepEqual(arrow(r.kael, 0).slice(2), [0xfd, 0x3b]);
+  assert.deepEqual(arrow(r.kael, 0).slice(2), [0x6d, 0x3b]);
   assert.equal(row(r.kael, 0).toString('ascii', 0, 13), '>Kael   Lv  4');
   assert.deepEqual(gauge(r.kael, 0), [24, 25, 25, 25, 26]);
   for (const index of [1, 2, 3]) assert.equal(arrow(r.kael, index)[1], 0xf0);
@@ -72,9 +82,9 @@ test('Only the profiles that cross their threshold finish at the next level', ()
 
 test('Holding A through the finishing hit does not skip the victory messages', () => {
   const r = playGame({
-    actions: [...walkToPeon(), ...Array.from({ length: 19 }, () => ['press 3 a', 'pause 15']).flat(),
-      'press 400 a', 'pause 1500'], until: ['btl_enemy', 58, 16],
-    snapshots: { level: 800, field: 1150 },
+    actions: [...guard(), ...Array.from({ length: 22 }, () => ['press 3 a', 'pause 15']).flat(),
+      'press 400 a', 'pause 1500'], until: ['btl_mode', 7],
+    snapshots: { level: 300, field: 700 },
   });
   assert.equal(value(r.level, 'battle'), 4);
   assert.equal(value(r.level, 'btl_mode'), 7);
@@ -85,9 +95,9 @@ test('Holding A through the finishing hit does not skip the victory messages', (
 
 test('A level-5 party below its next threshold sees EXP and crowns without any level message', () => {
   const r = playGame({
-    actions: fight(), until: ['btl_enemy', 58, 16],
-    seeds: [0, 1, 2, 3].map(index => seed('until+1', 'btl_level', 5, 1, index)),
-    snapshots: { exp: 550, gauges: 620, crowns: 700, field: 1000 },
+    actions: fight(), until: ['btl_mode', 7],
+    seeds: [0, 1, 2, 3].map(index => seed(550, 'btl_level', 5, 1, index)),
+    snapshots: { exp: 10, gauges: 100, crowns: 180, field: 500 },
   });
   assert.equal(banner(r.exp), 'Earned 32 EXP!');
   assert.equal(banner(r.gauges), 'Earned 32 EXP!');
@@ -107,7 +117,7 @@ test('The first battle preserves HP and inventory changed by the field menu', ()
       'pause 20', 'press 3 down', 'pause 30', 'press 3 down', 'pause 30', 'press 3 down', 'pause 40',
       'pause 20', 'press 3 a', 'pause 40', 'press 3 a', 'pause 40',
       'pause 30', 'press 3 b', 'pause 40', 'press 3 b', 'pause 40', 'press 3 b',
-      'pause 40', 'press 3 b', 'pause 60', 'press 3 b', 'pause 80', ...walkToPeon(), 'pause 500'],
+      'pause 40', 'press 3 b', 'pause 60', 'press 3 b', 'pause 80', ...guard(), 'pause 500'],
     until: ['btl_enemy', 58, 16],
     // Damage Kael after the party is live and before the potion confirm.
     seeds: [seed('550', 'btl_hp', 14, 2)], snapshots: { start: 0 },
@@ -133,7 +143,7 @@ test('A level-1 win presents each profile\'s own crossings without changing the 
 
 test('Losing restores the pre-fight party without crowns, experience, or level growth', () => {
   const r = playGame({
-    actions: [...walkToPeon(), 'pause 2500'], until: ['btl_mode', 7],
+    actions: [...guard(), 'pause 2500'], until: ['btl_mode', 7],
     seeds: [0, 1, 2, 3].map(index => seed('550', 'btl_hp', 1, 2, index)),
     snapshots: { loss: 10, field: 500 },
   });

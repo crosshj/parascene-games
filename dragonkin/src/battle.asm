@@ -10,15 +10,25 @@ BattleVBlank:
 	lda battle
 	cmp #2
 	beq VWhirlpool
+	cmp #BATTLE_SCRIPT_FADE
+	beq VOut
+	stz $420c
 	jsr SendBattleOam
+	lda.l wood_id
+	beq BattleNoWildBg
+	lda.l wood_dirty
+	beq BattleWildMapReady
+	jsl WoodBgDraw
+BattleWildMapReady:
+	jsl WoodBattlePalettes
+	jsl WoodMenuPalHdma
+BattleNoWildBg:
 	lda battle
 	cmp #5
 	beq VOut
 	cmp #6
 	beq VIn
 	jsr MaybePaint
-	.accu 8
-	jsr MeltDma
 	.accu 8
 	lda #$0f
 	plp
@@ -115,15 +125,60 @@ WhirlpoolStep:
 	lda.l WhirlpoolIndex+3,x
 	rts
 
-; One enemy on the left, four party members on the right. All party sprites
-; face west and use OBJ palette 5. X, Y, tile, attribute. Feet stay above the
-; menu at y=160.
+; Slot 0 is unused padding (all enemies render on BG2). Four party members sit
+; on the right, facing west with OBJ palette 5. X, Y, tile, attribute. Feet
+; stay above the menu at y=160.
 BattleActors:
-	.db FORMATION_X, FORMATION_Y, BRIARWOLF_TILE, BRIARWOLF_ATTR
+	.db 0, 0, 0, 0
 	.db 152, 88, KAEL_STAND, KAEL_ATTR
 	.db 168, 104, LYRA_STAND, LYRA_ATTR
 	.db 184, 120, THERON_STAND, THERON_ATTR
 	.db 200, 136, MIRA_STAND, MIRA_ATTR
+
+; Party slot X, Y coordinates indexed by (party_count - 1) * 8 + slot * 2.
+; Centered on (176, 112) along the clearing diagonal; 4 heroes keep the original layout.
+PartyFormations:
+	.db 176, 112, 176, 112, 176, 112, 176, 112 ; 1 hero
+	.db 164, 100, 188, 124, 188, 124, 188, 124 ; 2 heroes
+	.db 160,  96, 176, 112, 192, 128, 192, 128 ; 3 heroes
+	.db 152,  88, 168, 104, 184, 120, 200, 136 ; 4 heroes
+
+; Input: A = party slot (0..3). Output: $005b = X, $005a = Y.
+; Preserves X, Y, and processor flags (including 16-bit X).
+PartySlotPos:
+	php
+	rep #$10
+	.index 16
+	phx
+	sep #$30
+	.accu 8
+	.index 8
+	and #3
+	asl a
+	sta $005b
+	lda.l party_count
+	bne PartyPosClamp
+	lda #1
+PartyPosClamp:
+	cmp #5
+	bcc PartyPosIndex
+	lda #4
+PartyPosIndex:
+	dec a
+	asl a
+	asl a
+	asl a
+	ora $005b
+	tax
+	lda.l PartyFormations,x
+	sta $005b
+	lda.l PartyFormations+1,x
+	sta $005a
+	rep #$10
+	.index 16
+	plx
+	plp
+	rts
 
 ; Strike tile, then windup tile, for Kael, Lyra, Theron, and Mira.
 PartySwing:
@@ -187,54 +242,30 @@ HideBattleSlots:
 	dex
 	dex
 	dex
-	cpx #PARTY_OAM_OFFSET+16
-	bcs HideBattleSlots
+	bpl HideBattleSlots
 	sep #$20
 	.accu 8
-	; The enemy is a composite made from 16x16 OBJ pieces. This keeps the
-	; renderer independent of SNES large-object tile-name quirks.
-	ldx #$0000
-	lda.l BattleActors,x
-	sta $005b
-	inx
-	lda.l BattleActors,x
-	sta $005a
-	inx
-	lda.l BattleActors,x
-	sta $005c
-	inx
-	lda.l BattleActors,x
-	sta $005d
-	stz $005e
-	jsr PoseSwing
-	.accu 8
-	lda $005b
-	sta $0096
-	lda $005a
-	sta $0097
-	lda $005d
-	sta $0098
-	jsl DrawBattleEnemyParts
-	.accu 8
+DrawHeroes:
 	ldx #$0004
 BattleActor:
-	lda.l BattleActors,x
-	sta $005b
-	inx
-	lda.l BattleActors,x
-	sta $005a
-	inx
-	lda.l BattleActors,x
-	sta $005c
-	inx
-	lda.l BattleActors,x
-	sta $005d
-	inx
+	.accu 8
+	.index 16
 	txa
 	lsr a
 	lsr a
-	dec a
 	sta $005e
+	dec a
+	jsr PartySlotPos
+	.accu 8
+	.index 16
+	lda.l BattleActors+2,x
+	sta $005c
+	lda.l BattleActors+3,x
+	sta $005d
+	inx
+	inx
+	inx
+	inx
 	jsr PoseSwing
 	.accu 8
 	jsr PartyResultPose
@@ -308,31 +339,32 @@ DamageFirst:
 	stx $009d
 	lda.l btl_dtarget
 	beq DamageEnemy
-	asl a
-	asl a
-	tax
+	dec a
+	jsr PartySlotPos
 	; Right-align at the ally's left edge, centered on the torso.
 	lda $009d
 	asl a
 	asl a
 	asl a
 	clc
-	adc.l BattleActors,x
+	adc $005b
 	sec
 	sbc #26
 	sta $0098
-	lda.l BattleActors+1,x
+	lda $005a
 	clc
 	adc #4
 	bra DamageY
 DamageEnemy:
-	lda.l BattleActors
+	phx
+	lda.l wood_damage
+	jsl WoodPosition
+	plx
+	lda $5b
 	clc
-	adc #ENEMY0_DAMAGE_DX
-	sta $0098
-	lda.l BattleActors+1
-	clc
-	adc #ENEMY0_DAMAGE_DY
+	adc #49
+	sta $98
+	lda $5a
 DamageY:
 	sta $0099
 	ldx $009d
@@ -425,6 +457,12 @@ PartyPoseDead:
 	sep #$10
 	.index 8
 	tax
+	lda.l active_ids,x
+	cmp #$ff
+	bne PartyFallen
+	lda #$f0
+	sta $005a
+PartyFallen:
 	lda.l PartyDead,x
 	rep #$10
 	.index 16
@@ -432,90 +470,9 @@ PartyPoseDead:
 	plx
 PartyResultOut:
 	rts
-; Upload one stipple of the 64x64 Briarwolf atlas. Each 8x8 tile row is 16
-; names apart in OBJ VRAM, so send its eight rows to separate destinations.
-MeltDma:
-	php
-	sep #$20
-	.accu 8
-	lda.l btl_ash
-	beq MeltDmaOut
-	dec a
-	rep #$20
-	.accu 16
-	and #$00ff
-	asl a
-	asl a
-	asl a
-	asl a
-	asl a
-	asl a
-	asl a
-	asl a
-	asl a
-	asl a
-	asl a
-	clc
-	adc #EnemyFade
-	sta $0098
-	sep #$20
-	.accu 8
-	lda #:EnemyFade
-	sta $4304
-	lda #$01
-	sta $4300
-	lda #$18
-	sta $4301
-	lda #$80
-	sta $2115
-	sep #$10
-	.index 8
-	ldx #$00
-MeltDmaRow:
-	rep #$20
-	.accu 16
-	lda $0098
-	sta $4302
-	lda #BRIARWOLF_VRAM
-	sta $009a
-	txa
-	and #$00ff
-	asl a
-	asl a
-	asl a
-	asl a
-	asl a
-	asl a
-	asl a
-	asl a
-	clc
-	adc $009a
-	sta $2116
-	lda #256
-	sta $4305
-	sep #$20
-	.accu 8
-	lda #$01
-	sta $420b
-	rep #$20
-	.accu 16
-	lda $0098
-	clc
-	adc #256
-	sta $0098
-	sep #$20
-	.accu 8
-	inx
-	cpx #8
-	bcc MeltDmaRow
-	lda #$00
-	sta.l btl_ash
-MeltDmaOut:
-	plp
-	rts
 
 ; The target marker sits over the actor whose turn it is, or the ally being
-; aimed at. It uses OBJ palette 4 and the free tile 508 at word $7FC0.
+; aimed at. It uses OBJ palette 4 and the free tile 364 at word $76C0.
 ; Wide row on top, point underneath. Planes 2 and 3 only, so the
 ; color is index 12 of the white palette.
 MarkTile:
@@ -612,42 +569,71 @@ MarkParty:
 	inc a
 MarkSlot:
 	cmp #5
-	bcs MarkHide
+	bcc MarkSlotValid
+	jmp MarkHide
+MarkSlotValid:
 	sta $005e
-	asl a
-	asl a
-	tax
-	lda $005e
-	beq MarkEnemyX
-	lda.l BattleActors,x
+	cmp #0
+	beq MarkEnemyPos
+	dec a
+	jsr PartySlotPos
+	lda $005b
 	clc
 	adc #4
-	bra MarkStoreX
-MarkEnemyX:
-	lda.l BattleActors,x
-	clc
-	adc #ENEMY0_MARK_DX
-MarkStoreX:
 	sta $005b
-	inx
-	lda $005e
-	beq MarkEnemyY
-	lda.l BattleActors,x
+	lda $005a
 	sec
 	sbc #6
-	bra MarkStoreY
-MarkEnemyY:
-	lda.l BattleActors,x
-	clc
-	adc #ENEMY0_MARK_DY
-MarkStoreY:
 	sta $005a
+	bra MarkEmit
+MarkEnemyPos:
+	lda.l wood_cursor
+	jsl WoodPosition
+	lda.l wood_cursor
+	tax
+	lda.l wood_id,x
+	dec a
+	tax
+	lda.l WoodAnchorX,x
+	asl a
+	asl a
+	asl a
+	sta $0098
+	lda.l WoodWidth,x
+	asl a
+	asl a
+	sta $0099
+	lda $5b
+	sec
+	sbc $0098
+	clc
+	adc $0099
+	sec
+	sbc #4
+	sta $005b
+	lda.l wood_cursor
+	tax
+	lda.l wood_id,x
+	dec a
+	tax
+	lda.l WoodAnchorY,x
+	asl a
+	asl a
+	asl a
+	sta $0098
+	lda $5a
+	sec
+	sbc $0098
+	sec
+	sbc #8
+	sta $005a
+MarkEmit:
 	lda $005b
 	sta.l btl_oam+80
 	lda $005a
 	sta.l btl_oam+81
-	; Tile 508. Bit 0 selects the second OBJ name table; palette 4 is white.
-	lda #$fc
+	; Tile 364. Bit 0 selects the second OBJ name table; palette 4 is white.
+	lda #$6c
 	sta.l btl_oam+82
 	lda #$39
 	sta.l btl_oam+83
@@ -662,12 +648,14 @@ LevelIconEach:
 	lda.l VictoryBits,x
 	and.l victory_pending
 	beq LevelIconNext
+	txa
+	jsr PartySlotPos
 	phx
 	txa
 	asl a
 	asl a
 	tax
-	lda.l BattleActors+4,x
+	lda $005b
 	clc
 	adc #4
 	sta.l btl_oam+80,x
@@ -675,11 +663,11 @@ LevelIconEach:
 	lsr a
 	lsr a
 	clc
-	adc.l BattleActors+5,x
+	adc $005a
 	sec
 	sbc #17
 	sta.l btl_oam+81,x
-	lda #$fd
+	lda #$6d
 	sta.l btl_oam+82,x
 	lda #$3b
 	sta.l btl_oam+83,x
@@ -713,20 +701,24 @@ BattleBlank:
 	sta $2119
 	dey
 	bne BattleBlank
-	ldx #$5800
+	ldx #BTL_BG2_MAP
 	stx $2116
+	; Clear the entire 32x32 BG2 map with the blank tile at $7FF0 (name $03FF
+	; relative to BG2 base $4000) so rows 0-19 and off-bottom rows 28-31 stay
+	; transparent in both wild and scripted battles. BattleFrame populates
+	; rows 20-27 immediately below.
 	ldy #$0400
 BattleBg2Clear:
 	lda #$ff
 	sta $2118
-	lda #$01
+	lda #$03
 	sta $2119
 	dey
 	bne BattleBg2Clear
 	sep #$10
 	.index 8
 	ldx #$00
-	ldy #20
+	ldy #BTL_BG2_MENU_FIRST_ROW
 	lda #12
 	sta $5a
 	lda #8
@@ -735,7 +727,7 @@ BattleBg2Clear:
 	.accu 8
 	.index 8
 	ldx #12
-	ldy #20
+	ldy #BTL_BG2_MENU_FIRST_ROW
 	lda #20
 	sta $5a
 	lda #8
@@ -835,13 +827,14 @@ FrameRight:
 
 FrameAttr:
 	.accu 8
-	; Palette is the row within the window, 0 through 7. Bit 5 is priority.
+	; Palette is the row within the window, 0 through 7. Bit 5 is priority;
+	; bit 1 selects the menu character page at $6000 (BG2 base is $4000).
 	lda $5e
 	sec
 	sbc $5d
 	asl a
 	asl a
-	ora #$20
+	ora #$22
 	sta $2119
 	rts
 
@@ -861,7 +854,7 @@ FrameAddr:
 	clc
 	adc $64
 	clc
-	adc #$5800
+	adc #BTL_BG2_MAP
 	sta $2116
 	sep #$20
 	.accu 8

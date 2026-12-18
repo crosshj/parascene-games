@@ -1,7 +1,8 @@
+import { captureTown } from '../fixtures/battle/town.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { buildRom, captureRom } from '../fixtures/battle/snes-runner.mjs';
+import { buildRom } from '../fixtures/battle/snes-runner.mjs';
 import { address, value, text } from '../fixtures/battle/game-state.mjs';
 
 test('Veyrwood garden opens only through the arch and returns to the path', () => {
@@ -15,7 +16,7 @@ test('Veyrwood garden opens only through the arch and returns to the path', () =
   const place = (frame, px, py) => ['player_x', 'player_y'].map((key, i) =>
     `seed ${frame} ${(address(key) + 1).toString(16)} u16 ${[px, py][i]}`);
   const snapshots = { west: 770, across: 820, tap: 865, inside: 930, north: 1230, back: 1590, released: 1650 };
-  const states = captureRom(rom, [
+  const states = captureTown(rom, [
     'frames 1670', 'pause 1670',
     ...place(740, 20, 49), 'hold 750 16 left',
     ...place(785, x - 12, y), 'hold 790 20 right',
@@ -47,7 +48,7 @@ test('Walk below the tree by Kael’s house and use the shipping bin above the t
   const layout = JSON.parse(readFileSync(new URL('../../assets/veyrwood-town.json', import.meta.url)));
   const bin = layout.stamps.find(s => s.object === 'shipping-bin');
   const snapshots = { start: 740, bend: 770, grass: 805, wall: 870, belowTree: 945, dialog: 1050 };
-  const states = captureRom(rom, [
+  const states = captureTown(rom, [
     'frames 1070', 'pause 1070',
     'hold 750 13 down', 'hold 775 26 left',
     'hold 810 13 up', 'hold 830 32 left',
@@ -66,4 +67,23 @@ test('Walk below the tree by Kael’s house and use the shipping bin above the t
   assert.ok(value(states.wall, 'player_x', 3) / 256 >= 12);
   assert.deepEqual(feet(states.belowTree), [2, 6]);
   assert.match(text(states.dialog).join(' '), /SHIPPING BIN/);
+  assert.equal(value(states.dialog, 'ui_row'), 0);
+});
+
+test('Planting in the garden defaults to YES and plants on A without moving the cursor', () => {
+  const rom = buildRom('dragonkin');
+  const layout = JSON.parse(readFileSync(new URL('../../assets/veyrwood-town.json', import.meta.url)));
+  const garden = layout.stamps.find(s => s.object === 'garden');
+  const gx = garden.x + 32 - 8, gy = garden.y + 64 + 1;
+  const place = (frame, px, py) => ['player_x', 'player_y'].map((key, i) =>
+    `seed ${frame} ${(address(key) + 1).toString(16)} u16 ${[px, py][i]}`);
+  const s = captureTown(rom, [
+    'frames 1120', 'pause 1120',
+    ...place(740, gx, gy - 6), 'hold 750 12 up',
+    ...place(900, 11 * 16, 21 * 16 + 1), 'hold 910 3 up', 'hold 930 3 a', 'hold 990 3 a',
+    'dump 965 wram 0 131072 prompt',
+    'dump 1050 wram 0 131072 planted',
+  ], ['prompt', 'planted']);
+  assert.equal(value(s.prompt, 'ui_row'), 0);
+  assert.equal(value(s.planted, 'farm_plots') & 3, 1);
 });

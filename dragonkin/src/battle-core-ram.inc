@@ -1,3 +1,4 @@
+.define active_ids $7F0877 ; four permanent hero IDs in battle order
 .define btl_hp $7F0200
 .define btl_mp $7F0208
 .define btl_pot $7F020C

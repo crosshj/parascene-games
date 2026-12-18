@@ -78,6 +78,8 @@ set(TOY_INC "${PACK_DIR}/toy.inc")
 set(TITLE_INC "${PACK_DIR}/title.inc")
 set(SONG_INC "${PACK_DIR}/songid.inc")
 set(AUDIO_ASM "${PACK_DIR}/audio.asm")
+set(PLAYLIST_JSON "${PACK_DIR}/playlist.json")
+set(SFX_PLAYLIST_JSON "${PACK_DIR}/sfx-playlist.json")
 set(FIELD_INC "${PACK_DIR}/field-assets.inc")
 set(BATTLE_INC "${PACK_DIR}/battle.inc")
 set(ROM "${PACK_DIR}/dragonkin.sfc")
@@ -107,6 +109,8 @@ add_custom_command(
 		"${PACK_DIR}/stack-expected.png"
 		"${PACK_DIR}/cover.png"
 		"${PACK_DIR}/prompt.inc"
+		"${PACK_DIR}/press.row"
+		"${PACK_DIR}/soon.row"
 COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_screens.py"
 		"${PACK_DIR}"
 	DEPENDS
@@ -153,6 +157,8 @@ add_custom_command(
 	OUTPUT
 		"${SONG_INC}"
 		"${AUDIO_ASM}"
+		"${PLAYLIST_JSON}"
+		"${SFX_PLAYLIST_JSON}"
 		"${PACK_DIR}/audio.bin"
 COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_music.py"
 		"${PACK_DIR}" "${TAD_COMPILER}"
@@ -163,10 +169,40 @@ COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_music.py
 		"${CMAKE_CURRENT_SOURCE_DIR}/audio/effects.txt"
 		"${CMAKE_CURRENT_SOURCE_DIR}/audio/battle.mml"
 		"${CMAKE_CURRENT_SOURCE_DIR}/audio/fanfare.mml"
+		"${CMAKE_CURRENT_SOURCE_DIR}/audio/samples/encounter.mml"
 		"${CMAKE_CURRENT_SOURCE_DIR}/audio/dragonkin.terrificaudio"
 		"${CMAKE_CURRENT_SOURCE_DIR}/src/tad-audio.asm"
 	VERBATIM
 )
+
+set(AUDIO_HARNESS_ROM "${PACK_DIR}/audio-harness.sfc")
+file(GENERATE OUTPUT "${PACK_DIR}/audio-harness.link" CONTENT "[objects]\naudio-harness.o\n")
+add_custom_command(
+	OUTPUT "${AUDIO_HARNESS_ROM}"
+	WORKING_DIRECTORY "${PACK_DIR}"
+	COMMAND "${WLA_65816}" -I "${CMAKE_CURRENT_SOURCE_DIR}/src" -I "${PACK_DIR}"
+		-o audio-harness.o "${CMAKE_CURRENT_SOURCE_DIR}/src/audio-harness.asm"
+	COMMAND "${WLALINK}" audio-harness.link "${AUDIO_HARNESS_ROM}"
+	DEPENDS "${AUDIO_ASM}" "${SONG_INC}" "${PLAYLIST_JSON}"
+		"${CMAKE_CURRENT_SOURCE_DIR}/src/audio-harness.asm"
+		"${CMAKE_CURRENT_SOURCE_DIR}/src/tad-audio.asm"
+	VERBATIM)
+add_custom_target(audio-harness DEPENDS "${AUDIO_HARNESS_ROM}" "${SFX_PLAYLIST_JSON}")
+
+# Serve the opt-in probe through the existing local server's static file handler.
+set(SRAM_PROBE_ROM "${CMAKE_CURRENT_SOURCE_DIR}/../web/sram-audio-probe.sfc")
+file(GENERATE OUTPUT "${PACK_DIR}/sram-audio-probe.link" CONTENT "[objects]\nsram-audio-probe.o\n")
+add_custom_command(
+	OUTPUT "${SRAM_PROBE_ROM}"
+	WORKING_DIRECTORY "${PACK_DIR}"
+	COMMAND "${WLA_65816}" -D SRAM_PROBE -I "${CMAKE_CURRENT_SOURCE_DIR}/src" -I "${PACK_DIR}"
+		-o sram-audio-probe.o "${CMAKE_CURRENT_SOURCE_DIR}/src/audio-harness.asm"
+	COMMAND "${WLALINK}" sram-audio-probe.link "${SRAM_PROBE_ROM}"
+	DEPENDS "${AUDIO_ASM}" "${SONG_INC}" "${PACK_DIR}/audio.bin"
+		"${CMAKE_CURRENT_SOURCE_DIR}/src/audio-harness.asm"
+		"${CMAKE_CURRENT_SOURCE_DIR}/src/tad-audio.asm"
+	VERBATIM)
+add_custom_target(sram-audio-probe DEPENDS "${SRAM_PROBE_ROM}")
 
 add_custom_command(
 	OUTPUT "${ROM}"
@@ -213,11 +249,18 @@ add_custom_command(
 	DEPENDS "${RULES_INC}"
 		"${CMAKE_CURRENT_SOURCE_DIR}/src/main.asm"
 		"${CMAKE_CURRENT_SOURCE_DIR}/src/battle.asm"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/woodland.asm"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/chart.asm"
 		"${CMAKE_CURRENT_SOURCE_DIR}/src/battle-menu.asm"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/field-menu.asm"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/town.asm"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/town-save.asm"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/town-services.asm"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/festival.asm"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/village-song.asm"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/formation.asm"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/scenes.asm"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/gear.asm"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/town-storage.asm"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/town-calendar.asm"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/field-ui-ram.inc"
@@ -301,6 +344,7 @@ add_custom_command(
 		"${CMAKE_CURRENT_SOURCE_DIR}/docs/veyrwood-town-puny.png"
 		"${CMAKE_CURRENT_SOURCE_DIR}/assets/garden.png"
 		"${CMAKE_CURRENT_SOURCE_DIR}/assets/ff1-town-tiles.png"
+		"${CMAKE_CURRENT_SOURCE_DIR}/assets/town-signs.json"
         "${CMAKE_CURRENT_SOURCE_DIR}/assets/farm-tiles.png"
         "${CMAKE_CURRENT_SOURCE_DIR}/assets/veyrwood-farm.json"
         "${CMAKE_CURRENT_SOURCE_DIR}/assets/story-map-edits.json"
@@ -309,7 +353,6 @@ add_custom_command(
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/tile_sheets.py"
         "${CMAKE_CURRENT_SOURCE_DIR}/assets/PUNY_DUNGEON_v1/Tiled/sample-characters.png"
         ${TOWN_OBJECT_SHEETS}
-		"${CMAKE_CURRENT_SOURCE_DIR}/assets/briarwolf.png"
 		"${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_window.py"
 		"${CMAKE_CURRENT_SOURCE_DIR}/../web/brand/m5x7.ttf"
 		"${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_field_assets.py"
@@ -317,10 +360,10 @@ add_custom_command(
 		"${FIELD_ATLAS}"
 		"${CMAKE_CURRENT_SOURCE_DIR}/assets/PUNY_DUNGEON_v1/punyworld-dungeon-tileset.png"
 		"${CMAKE_CURRENT_SOURCE_DIR}/assets/Puny-Characters/Human-Worker-Cyan.png"
-		"${CMAKE_CURRENT_SOURCE_DIR}/assets/Puny-Characters/Orc-Peon-Red.png"
 		"${CMAKE_CURRENT_SOURCE_DIR}/assets/Puny-Characters/Warrior-Blue.png"
 		"${CMAKE_CURRENT_SOURCE_DIR}/assets/Puny-Characters/Archer-Green.png"
 		"${CMAKE_CURRENT_SOURCE_DIR}/assets/Puny-Characters/Mage-Cyan.png"
+		"${CMAKE_CURRENT_SOURCE_DIR}/assets/Puny-Characters/Human-Worker-Red.png"
 	VERBATIM
 )
 
@@ -332,9 +375,22 @@ add_custom_command(
 		"${PACK_DIR}/battle.map"
 		"${PACK_DIR}/battle.pal"
 		"${PACK_DIR}/battle-preview.png"
+		"${PACK_DIR}/WoodChr.bin"
+		"${PACK_DIR}/WoodPal.bin"
+		"${PACK_DIR}/WoodMasks.bin"
+		"${PACK_DIR}/WoodRefs.bin"
+		"${PACK_DIR}/ForestChr.bin"
+		"${PACK_DIR}/ForestPal.bin"
+		"${PACK_DIR}/VillageChr.bin"
+		"${PACK_DIR}/VillagePal.bin"
+		"${PACK_DIR}/chart-obj.chr"
 	COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_battle.py"
 		"${PACK_DIR}"
 	DEPENDS
+		"${CMAKE_CURRENT_SOURCE_DIR}/assets/enemies.png"
+		"${CMAKE_CURRENT_SOURCE_DIR}/assets/forest-chart.png"
+		"${CMAKE_CURRENT_SOURCE_DIR}/assets/village-chart.png"
+		"${CMAKE_CURRENT_SOURCE_DIR}/data/battle-formations.json"
 		"${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_battle.py"
 		"${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_field_assets.py"
 		"${CMAKE_CURRENT_SOURCE_DIR}/screens/battle/forest.png"

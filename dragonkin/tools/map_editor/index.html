@@ -12,7 +12,9 @@
 </div>
 <div class="options"><label title="Show grid on the map and tilesheet"><input id="grid" type="checkbox">Grid</label><label>Map zoom <select id="zoom"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label></div>
 <div id="flips"><label><input type="checkbox" id="flipX">Flip X</label><label><input type="checkbox" id="flipY">Flip Y</label></div>
-<div class="panel-line"><h2>Tilesheet</h2><label title="Tilesheet zoom">Zoom <select id="atlasZoom"><option>1</option><option selected>2</option><option>3</option></select></label><button id="pixels" class="icon" type="button" title="Edit tile pixels" aria-label="Edit tile pixels" ><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-pixels"/></svg></button></div>
+<section id="shopTools" hidden><h2>Door signs</h2><div id="shopBrushes"></div>
+<small>Paint above a door. Erase the sign to restore the building.</small></section>
+<div class="panel-line"><h2>Tilesheet</h2><label title="Tilesheet zoom">Zoom <select id="atlasZoom"><option value="fit" selected>Fit</option><option>1</option><option>2</option><option>3</option></select></label><button id="pixels" class="icon" type="button" title="Edit tile pixels" aria-label="Edit tile pixels" ><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-pixels"/></svg></button></div>
 <select id="sheet" aria-label="Tilesheet"></select><div class="scroll atlas"><canvas id="atlas"></canvas></div><output id="selection"></output>
 <div class="panel-line"><h2>Objects</h2><button id="newObject" class="icon" type="button" title="Build object" aria-label="Build object" ><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-add"/></svg></button><button id="editObject" class="icon" type="button" title="Edit object definition" aria-label="Edit object definition" ><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-edit"/></svg></button></div>
 <select id="objectList" aria-label="Object brush"></select>

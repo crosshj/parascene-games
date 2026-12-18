@@ -420,18 +420,14 @@ def _planar_tile(indices):
     return planar
 
 
-def bake_party(sheets, cells=PARTY_CELLS, bases=PARTY_BASES):
+def bake_party(sheets, cells=PARTY_CELLS):
     """Battle poses for all party members, on one shared OBJ palette.
 
-    Battle has one free sprite palette (OBJ palette 5). Kael, Lyra, Theron,
-    and Mira share it. Each pose is a 16x16 sprite, so the top pair of tiles
-    and the bottom pair live sixteen tile names apart. The blob is eight
-    strips of ten tiles: top then bottom, for each party member in order.
+    Active fighters and reserves share OBJ palette 5. Each pose is a 16x16 sprite, so the top pair of tiles
+    and the bottom pair live sixteen tile names apart. Each hero has two strips of ten tiles, top then bottom.
     """
     import pack_battle
 
-    if len(sheets) != len(bases):
-        raise ValueError("each party member needs a tile base")
     crops = []
     counts = {}
     for source in sheets:
@@ -458,6 +454,15 @@ def bake_party(sheets, cells=PARTY_CELLS, bases=PARTY_BASES):
     reps = pack_battle.median_cut(colors, [counts[color] for color in colors], 15)
     if len(reps) > 15:
         raise ValueError(f"party palette needs {len(reps)} colors")
+
+    # LevelArrowTile in battle.asm uses OBJ palette 5, indices 2 and 3.
+    # Keep the original outline and orange even as recruits change median cut.
+    outline, orange = (0, 0, 0), (30, 21, 10)
+    others = [color for color in reps if color not in (outline, orange)]
+    if len(others) > 13:
+        colors = [color for color in counts if color not in (outline, orange)]
+        others = pack_battle.median_cut(colors, [counts[color] for color in colors], 13)
+    reps = [others[0] if others else outline, outline, orange, *others[1:]]
 
     def nearest(rgb):
         posted = tuple(channel >> 3 for channel in rgb)

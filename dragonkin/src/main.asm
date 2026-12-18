@@ -114,11 +114,8 @@
 .define warp_left $0054
 .define land_px $0056
 .define land_py $0058
-; $005a-$0065 is the warp scan scratch. The blink timer has to survive that.
+; $005a-$0065 is the warp scan scratch. The field clock has to survive that.
 .define idle_time $0066
-.define peon_xh $0067
-.define peon_sx $0068
-.define peon_sy $006a
 .define step_side $006c
 .define garden_exit_held $006d
 .define warp_effect $006e
@@ -126,11 +123,7 @@
 .define WARP_FADE 2
 .define toast_time $0070
 ; Past the direct page and past the audio driver's RAM at $0100-$0117.
-; $005a-$0065 is warp scratch, so the peon and the battle state live above both.
-.define peon_wx $0118
-.define peon_wy $011a
-.define peon_back_x $011c
-.define peon_back_y $011e
+.define BATTLE_SCRIPT_FADE 8
 .define battle $0120
 .define battle_time $0121
 .define battle_pick $0122
@@ -139,7 +132,7 @@
 ; The ground under the enemy when the fight starts. 0 forest, 1 path,
 ; 2 sand, 3 stone, 4 water. It lives past the six hold bytes.
 .define battle_bg $012a
-; 1 when the fight was won. Loss and run leave it clear so the peon stays.
+; 1 when the fight was won. Loss and run leave it clear.
 .define battle_end $012b
 ; Party stats live in the high WRAM bank so a field reload does not clear them.
 ; EnterStory initializes the party before any field input.
@@ -164,6 +157,7 @@
 .define btl_outcome $7F0231
 .define btl_canrun $7F0232
 .define btl_keep $7F0233
+.define btl_pending_arg $7F0235
 ; ATB gauges, phases and queue addresses live in battle-core-ram.inc.
 ; Pace 0 Active, 1 Wait. Meet 0 normal, 1 preemptive, 2 ambush.
 .define btl_pace $7F04FD
@@ -211,6 +205,8 @@
 .define sign_count $0077
 .define sign_open $0078
 .define JOB_BOARD_OPEN 2
+.define SPEECH_OPEN 3
+.define SPEECH_MORE 4
 ; Zero while a sign is held. Once the walker moves, the window counts down
 ; through the stippled tiles. The two light copies hold for two frames.
 ; The two sparse copies hold for one, so the dissolve speeds up as it goes.
@@ -221,26 +217,31 @@
 .define overlay_end $0161
 ; 0 is the blue window block. 1 is the gold signboard block, 128 bytes later.
 .define menu_tone $7F0100
+.define QUICK_LEFT 136
+.define QUICK_TOP 32
+.define QUICK_COLS 14
+.define QUICK_ROWS 8
 .define MENU_TONE_BLUE 0
 .define MENU_TONE_GOLD 1
+.define MENU_TONE_SPEECH 2
+; Battle BG2 map ownership: victory banner rows 0-2, enemy canvases 3-19,
+; and the full-width command/status windows rows 20-27.
+.define BTL_BG2_MAP $5800
+.define BTL_BG2_ENEMY_FIRST_ROW 3
+.define BTL_BG2_MENU_FIRST_ROW 20
+.define BTL_BG2_MENU_ROWS 8
 .define text_ptr $0079
 .define text_x $007c
 .define text_y $007d
 .define text_x0 $007e
 .define oam_n $007f
+.define oam_pos $0080
 ; 8.8 pixels per frame. Diagonal uses the same speed on each axis times 181/256.
 .define MOVE_LO $40
 .define MOVE_HI $01
 .define DIAG_LO $E2
 .define DIAG_HI $00
 .define WALK_PERIOD 10
-; Veyrwood grass two tiles east of the opening spawn, same origin offset as the walker.
-.define PEON_X 260
-.define PEON_Y 369
-.define PEON_STAND 64
-.define PEON_BLINK 66
-.define PEON_HOLD 90
-.define PEON_PERIOD 96
 ; Feet box, centered under the 16-wide sprite and shorter than the body.
 ; Corner correction looks this many pixels along open ground beside a blocked step.
 ; The search stops at the first solid on that side, so a wider reach cannot see through a wall.
@@ -359,8 +360,7 @@ DevSongWait:
 	.accu 8
 	lda tcc__r0
 	beq DevSongWait
-	jsr EnterField
-	jmp Hold
+	jmp StartFieldDev
 .endif
 	lda #$81
 	sta $4200
@@ -406,6 +406,9 @@ ToTitle:
 	.accu 8
 	jsr UploadTitle
 	.accu 8
+.ifdef STORY_ATLAS
+	jsl TitleCheckSaves
+.endif
 	lda #$02
 	sta phase
 SplashOn:
@@ -436,9 +439,36 @@ TitleIdle:
 	jmp Hold
 
 StartField:
-	sep #$20
+	sep #$30
 	.accu 8
+	.index 8
+.ifdef STORY_ATLAS
+	jsl FadeToBlack
+.endif
+StartFieldDev:
+	sep #$30
+	.accu 8
+	.index 8
+.ifdef STORY_ATLAS
+	jsl TitleCheckSaves
+.endif
 	jsr EnterField
+.ifdef STORY_ATLAS
+	jsl DiaryContinue
+	lda.l field_ui
+	bne StartFieldReady
+	jsl BuildFieldOam
+	.accu 8
+	jsr FlushFieldPpu
+	.accu 8
+	lda #$00
+	sta $2100
+	lda #$81
+	sta $4200
+	cli
+	jsl FadeFromBlack
+StartFieldReady:
+.endif
 	jmp Hold
 
 FieldMain:
@@ -449,9 +479,7 @@ FieldMain:
 	bne RunBattle
 	jsl FieldControls
 	.accu 8
-	bcc FieldControlsDone
-	jmp Hold
-FieldControlsDone:
+	bcs FieldBuildAndHold
 	lda toast_time
 	beq StoryToastHeld
 	dec toast_time
@@ -461,8 +489,16 @@ StoryToastHeld:
 .ifdef STORY_ATLAS
 	jsr CheckStoryWarp
 	.accu 8
-	jsr BattleTouch
+	jsr CheckForestEncounter
 	.accu 8
+FieldBuildAndHold:
+	lda battle
+	bne FieldSkipOam
+	lda.l field_ui
+	cmp #2
+	bcs FieldSkipOam
+	jsl BuildFieldOam
+FieldSkipOam:
 .endif
 	jmp Hold
 .ifdef STORY_ATLAS
@@ -504,6 +540,8 @@ EnterField:
 	jsr UpdateFieldCamera
 	.accu 8
 	jsr UpdateFieldPlayer
+	.accu 8
+	jsl BuildFieldOam
 	.accu 8
 	jsr FlushFieldPpu
 	.accu 8
@@ -757,6 +795,18 @@ StepMove:
 	beq StoryTalkNow
 	lda sign_fade
 	bne SignFading
+	; Gold map signs (sign_open == 1 with sign_count > 0) stay open while facing
+	; them; StoryTalk starts their fade once the walker turns or steps away.
+	; Job-board popups and non-gold notices fade on movement.
+	lda sign_count
+	beq SignFadeCheck
+	lda sign_open
+	cmp #1
+	bne SignFadeCheck
+	lda.l menu_tone
+	cmp #MENU_TONE_GOLD
+	beq StoryTalkNow
+SignFadeCheck:
 	lda held+1
 	and #$0f
 	beq StoryTalkNow
@@ -1384,13 +1434,8 @@ StoryIndexed:
 	clc
 	adc tile_x
 	tay
-	sep #$20
-	.accu 8
-	lda [col_ptr],y
-	rep #$20
-	.accu 16
-	and #$0001
-	bne PointYes
+	jsl StoryColSolid
+	bcs PointYes
 .else
 	cmp #FIELD_MAP_H
 	bcs PointYes
@@ -1500,124 +1545,37 @@ ScreenYOk:
 	.index 8
 	rts
 
-; Sprite 1. The red peon stands on the Veyrwood grass east of the spawn and
-; blinks. Any other map hides the slot so the sign glyphs keep their places.
-DrawPeon:
-	php
-	sep #$30
-	.accu 8
-	.index 8
-	inc idle_time
-	lda idle_time
-	cmp #PEON_PERIOD
-	bcc PeonTimed
-	stz idle_time
-PeonTimed:
-	stz peon_xh
-	lda.l btl_gone
-	bne PeonHide
-	lda map_id
-	bne PeonHide
-	rep #$20
-	.accu 16
-	lda peon_wx
-	sec
-	sbc camera_x
-	sta peon_sx
-	lda peon_wy
-	sec
-	sbc camera_y
-	sta peon_sy
-	lda peon_sx
-	bmi PeonXNeg
-	cmp #$0100
-	bcs PeonHide16
-	bra PeonShow
-PeonXNeg:
-	cmp #$fff0
-	bcc PeonHide16
-PeonShow:
-	lda peon_sy
-	bmi PeonHide16
-	cmp #$00e0
-	bcs PeonHide16
-	sep #$20
-	.accu 8
-	lda peon_sx+1
-	and #$01
-	beq PeonXLow
-	lda #$04
-	sta peon_xh
-PeonXLow:
-	lda peon_sx
-	sta $2104
-	lda peon_sy
-	sta $2104
-	lda #PEON_STAND
-	ldx idle_time
-	cpx #PEON_HOLD
-	bcc PeonEyes
-	lda #PEON_BLINK
-PeonEyes:
-	sta $2104
-	; Priority 3, OBJ palette 6. The name stays below 256.
-	lda #$3c
-	sta $2104
-	plp
-	rts
-PeonHide16:
-	sep #$20
-	.accu 8
-PeonHide:
-	stz $2104
-	lda #$f0
-	sta $2104
-	stz $2104
-	stz $2104
-	plp
-	rts
-
 .ifdef STORY_ATLAS
-; The peon is a 16-pixel box. Overlap starts the transition once, and the
-; latch stays set until the two sprites separate again.
-BattleTouch:
+; Count only successful movement in the Veyrwood forest.
+CheckForestEncounter:
 	.accu 8
-	lda.l btl_gone
-	bne TouchOut
 	lda map_id
 	bne TouchOut
-	rep #$20
-	.accu 16
-	lda player_x+1
-	sec
-	sbc peon_wx
-	bpl TouchAbsX
-	eor #$ffff
-	inc a
-TouchAbsX:
-	cmp #16
-	bcs TouchClear
-	lda player_y+1
-	sec
-	sbc peon_wy
-	bpl TouchAbsY
-	eor #$ffff
-	inc a
-TouchAbsY:
-	cmp #16
-	bcs TouchClear
-	sep #$20
-	.accu 8
-	lda battle_latch
+	lda moved
+	beq TouchOut
+	lda sign_open
 	bne TouchOut
-	rep #$20
-	.accu 16
-	lda peon_wx
-	sta peon_back_x
-	lda peon_wy
-	sta peon_back_y
-	sep #$20
-	.accu 8
+	lda.l wood_steps
+	beq TouchRoll
+	dec a
+	sta.l wood_steps
+	rts
+TouchRoll:
+	; Use a separate field roll so walking does not consume battle RNG.
+	lda idle_time
+	eor player_x+1
+	clc
+	adc player_y+1
+	eor.l wood_roll
+	sta.l wood_roll
+	and #$7f
+	clc
+	adc #112
+	sta.l wood_steps
+	lda.l wood_roll
+	lsr a
+	lsr a
+	sta.l wood_roll
 	lda #2
 	sta battle
 	lda #1
@@ -1632,10 +1590,6 @@ TouchAbsY:
 	jsr PlaySong
 	.accu 8
 	rts
-TouchClear:
-	sep #$20
-	.accu 8
-	stz battle_latch
 TouchOut:
 	rts
 
@@ -1643,6 +1597,8 @@ BattleStep:
 	.accu 8
 	inc battle_time
 	lda battle
+	cmp #BATTLE_SCRIPT_FADE
+	beq BattleScriptFade
 	cmp #2
 	beq BattleWhirlpool
 	cmp #6
@@ -1657,10 +1613,17 @@ BattleStep:
 	jsl BattleOam
 	.accu 8
 	rts
+; Town has more than 255 tiles. Fade directly instead of capturing Mode 7.
+BattleScriptFade:
+	lda battle_time
+	cmp #16
+	bcc BattleStepDone
+	bra BattleLoad
 BattleWhirlpool:
 	lda battle_time
 	cmp #WhirlpoolFrames
 	bcc BattleStepDone
+BattleLoad:
 	stz $420c
 	lda #6
 	sta battle
@@ -1689,7 +1652,7 @@ FieldFadeIn:
 BattleStepDone:
 	rts
 
-; Win, loss, and run put the peon a short walk away so the fight can start again.
+; Preserve the new travel countdown across win, loss and flight.
 BattleRestore:
 	sep #$30
 	.accu 8
@@ -1699,10 +1662,10 @@ BattleRestore:
 	stz battle_time
 	lda #1
 	sta battle_latch
-	jsr PlacePeonAway
-	.accu 8
 BattleReload:
 	jsr RestoreFieldDisplay
+	.accu 8
+	jsl FestivalGuardReturn
 	.accu 8
 	stz toast_time
 	stz battle_time
@@ -1725,6 +1688,7 @@ BattleReload:
 RestoreFieldDisplay:
 	sei
 	stz $4200
+	stz $420c
 	lda #$80
 	sta $2100
 	ldx #0
@@ -1747,6 +1711,8 @@ RestoreDisplayLoad:
 	stz $2106
 	jsr UpdateFieldCamera
 	jsr UpdateFieldPlayer
+	jsl BuildFieldOam
+	.accu 8
 	jsr FlushFieldPpu
 	.accu 8
 	rts
@@ -1845,9 +1811,7 @@ OpenFieldScreen:
 	sta $2116
 	ldx #0
 FieldPortraitStrip:
-	lda.l PartyOff,x
-	clc
-	adc #PartyChr
+	jsl FormationStrip
 	sta $4302
 	lda #64
 	sta $4305
@@ -1870,6 +1834,18 @@ FieldPortraitStrip:
 	lda #$81
 	sta $4200
 	cli
+	plp
+	rtl
+
+; Keep the PPU blank until the saved field and its clipping window are ready.
+RevealLoadedField:
+	php
+	sep #$30
+	.accu 8
+	.index 8
+	jsr RestoreFieldDisplay
+	.accu 8
+	jsl OpenLoadWindow
 	plp
 	rtl
 
@@ -1907,93 +1883,6 @@ PlaySongFar:
 	jsr PlaySong
 	rtl
 
-; Eight tries, clockwise-ish, each far enough to see but still on the screen.
-FleeOff:
-	.dw 96, 8, -96, 8, 8, -80, 8, 80
-	.dw 72, -56, -72, 48, 64, 64, -48, -64
-
-PlacePeonAway:
-	php
-	sep #$10
-	.accu 8
-	.index 8
-	ldx #$00
-FleeTry:
-	rep #$20
-	.accu 16
-	txa
-	and #$00ff
-	asl a
-	asl a
-	tay
-	lda player_x+1
-	clc
-	adc.w FleeOff,y
-	sta peon_wx
-	lda player_y+1
-	clc
-	adc.w FleeOff+2,y
-	sta peon_wy
-	jsr PeonFits
-	.accu 16
-	bcc FleeDone
-	sep #$10
-	.index 8
-	inx
-	cpx #$08
-	bne FleeTry
-FleeDone:
-	plp
-	rts
-
-; Carry set when this origin is off the map, inside a wall, or still touching.
-PeonFits:
-	rep #$10
-	.index 16
-	.accu 16
-	lda peon_wx
-	bmi PeonBad
-	cmp #464
-	bcs PeonBad
-	lda peon_wy
-	bmi PeonBad
-	cmp #448
-	bcs PeonBad
-	lda player_x+1
-	sec
-	sbc peon_wx
-	bpl PeonAbsX
-	eor #$ffff
-	inc a
-PeonAbsX:
-	cmp #20
-	bcc PeonBad
-	lda player_y+1
-	sec
-	sbc peon_wy
-	bpl PeonAbsY
-	eor #$ffff
-	inc a
-PeonAbsY:
-	cmp #20
-	bcc PeonBad
-	lda peon_wx
-	clc
-	adc #FEET_X
-	sta feet_x
-	lda peon_wy
-	clc
-	adc #FEET_Y
-	sta feet_y
-	jsr PointSolid
-	.accu 16
-	bcs PeonBad
-	clc
-	rts
-PeonBad:
-	sec
-	rts
-
 BuildMode7:
 	php
 	sei
@@ -2020,7 +1909,7 @@ PickBattleBg:
 	rep #$30
 	.accu 16
 	.index 16
-	lda peon_wx
+	lda player_x+1
 	clc
 	adc #FEET_X
 	lsr a
@@ -2028,7 +1917,7 @@ PickBattleBg:
 	lsr a
 	lsr a
 	sta tile_x
-	lda peon_wy
+	lda player_y+1
 	clc
 	adc #FEET_Y
 	lsr a
@@ -2072,10 +1961,11 @@ BattleBgForest:
 
 ; Battle VRAM, in words:
 ; $0000-$501F  the picture, 8bpp. Tile 0 is empty. Tiles 1-640 are the scene.
-; $5400-$57FF  BG1 tilemap. The bottom eight rows stay empty for the menu.
-; $5800-$5BFF  BG2 tilemap, the two menu windows.
-; $6000-$7EBF  field sprites, moved up so the picture can have the low VRAM.
-; $7FF0        one blank sprite tile, so empty menu cells stay transparent.
+; $5020-$57FF  BG2 enemy characters: transparent tile plus up to 125 art tiles.
+; $5800-$5BFF  BG2 tilemap, enemies above the two menu windows.
+; $5C00-$5FFF  BG1 tilemap. The bottom eight rows stay empty for the menu.
+; $6000-$7EBF  existing BG2 menu characters and OBJ graphics.
+; $7FF0        one blank OBJ tile, so empty actor cells stay transparent.
 ; Picture colors sit at CGRAM 128. Menu palettes 0-7 are colors 0-127.
 BuildBattleScreen:
 	php
@@ -2088,11 +1978,11 @@ BuildBattleScreen:
 	stz $2106
 	lda #$03
 	sta $2105
-	lda #$54
+	lda #$5c
 	sta $2107
 	lda #$58
 	sta $2108
-	lda #$60
+	lda #$40
 	sta $210b
 	lda #$13
 	sta $212c
@@ -2112,13 +2002,15 @@ BuildBattleScreen:
 	; $A0, and the picture palette now lives across those same colors.
 	jsr UploadStoryActorPal
 	.accu 8
-	jsr UploadBriarwolfPal
-	.accu 8
 	jsr UploadBattlePic
 	.accu 8
 	jsl BattleWindows
 	.accu 8
 	jsl BattleBoot
+	.accu 8
+	; UploadWood runs after BattleBoot (WoodInit) so only the active
+	; encounter's distinct enemy types (max 3) are loaded into VRAM.
+	jsl UploadWood
 	.accu 8
 	jsl BattlePaint
 	jsl BattleOam
@@ -2184,7 +2076,7 @@ UploadBattlePic:
 	sta $4305
 	lda #BattleMap
 	sta $4302
-	lda #$5400
+	lda #$5c00
 	sta $2116
 	sep #$20
 	.accu 8
@@ -2272,9 +2164,7 @@ PartyStrip:
 	sta $4305
 	lda.l PartyDst,x
 	sta $2116
-	lda.l PartyOff,x
-	clc
-	adc #PartyChr
+	jsl FormationStrip
 	sta $4302
 	sep #$20
 	.accu 8
@@ -2288,55 +2178,6 @@ PartyStrip:
 	bne PartyStrip
 	sep #$10
 	.index 8
-	; The wolf occupies a 64x64 OBJ name block at tile 384. Upload eight
-	; visible 8x8 tile rows to names 384, 400, ... 496.
-	rep #$20
-	.accu 16
-	lda #PartyChr
-	clc
-	adc #BRIARWOLF_OFF
-	sta $0098
-	lda #BRIARWOLF_VRAM
-	sta $009a
-	sep #$20
-	.accu 8
-	lda #:PartyChr
-	sta $4304
-	lda #$01
-	sta $4300
-	lda #$18
-	sta $4301
-	lda #$80
-	sta $2115
-	ldx #$00
-UploadWolfRow:
-	rep #$20
-	.accu 16
-	lda $0098
-	sta $4302
-	lda $009a
-	sta $2116
-	lda #256
-	sta $4305
-	sep #$20
-	.accu 8
-	lda #$01
-	sta $420b
-	rep #$20
-	.accu 16
-	lda $0098
-	clc
-	adc #512
-	sta $0098
-	lda $009a
-	clc
-	adc #$0100
-	sta $009a
-	sep #$20
-	.accu 8
-	inx
-	cpx #8
-	bcc UploadWolfRow
 	; Eight blue palettes, one per menu row, at colors 0-127. The picture
 	; owns colors 128-191, so it can keep its 63 colors.
 	rep #$20
@@ -2413,8 +2254,8 @@ UploadWolfRow:
 	sta $2115
 	rep #$20
 	.accu 16
-	; Target triangle (508) and rising level arrow (509).
-	lda #$7fc0
+	; Target triangle (364) and rising level arrow (365).
+	lda #$76c0
 	sta $2116
 	lda #64
 	sta $4305
@@ -2433,6 +2274,9 @@ UploadWolfRow:
 	plp
 	rts
 
+ChartClear:
+	jsr ClearOam
+	rtl
 ClearOam:
 	php
 	sep #$20
@@ -2490,6 +2334,11 @@ FlushFieldPpu:
 	sta $210e
 	xba
 	sta $210e
+.ifdef STORY_ATLAS
+	jsl FlushStoryVBlank
+	.accu 8
+	rts
+.else
 	stz $2102
 	stz $2103
 	lda screen_x
@@ -2505,31 +2354,14 @@ FlushFieldPpu:
 	sta $2104
 	lda #$3e
 	sta $2104
-	; Sprite 0 uses the large size selected by OBJSEL ($2101). The size
-	; bit lives in the OAM high table, separately from the four low-table bytes.
-.ifdef STORY_ATLAS
-	jsr DrawPeon
-	.accu 8
-	jsl DrawStoryOverlay
-	.accu 8
-	.index 8
-.endif
 	stz $2102
 	lda #$01
 	sta $2103
-.ifdef STORY_ATLAS
-	; Sprite 0 and the peon are 16x16. peon_xh is $04 when the peon's X uses bit 8.
-	lda #$0a
-	ora peon_xh
-	sta $2104
-.else
 	lda #$02
 	sta $2104
-.endif
-.ifndef STORY_ATLAS
 	stz $2104
-.endif
 	rts
+.endif
 
 Poll:
 	sep #$20
@@ -2753,7 +2585,9 @@ TitleVBlank:
 	jsr TitleLevel
 	.accu 16
 	pha
+.ifndef STORY_ATLAS
 	jsr UpdatePrompt
+.endif
 	.accu 16
 	pla
 	bra StoreLevel
@@ -2780,7 +2614,13 @@ FieldDraw:
 	beq FieldDrawWorld
 	cmp #$0001
 	beq FieldDrawWorld
+	cmp #MAP_UI
+	bne FieldNormalUi
+	jsl ChartPulse
+	bra FieldUiLit
+FieldNormalUi:
 	jsl FieldMenuPaint
+FieldUiLit:
 	.accu 16
 	lda #$000f
 	bra StoreLevel
@@ -2864,6 +2704,7 @@ TitleFade:
 	lsr a
 	rts
 
+.ifndef STORY_ATLAS
 UpdatePrompt:
 	.accu 16
 	lda note
@@ -2922,6 +2763,7 @@ CopyPrompt:
 	rep #$20
 	.accu 16
 	rts
+.endif
 
 .ifdef STORY_ATLAS
 EnterStory:
@@ -2934,10 +2776,16 @@ EnterStory:
 	sta $2100
 	jsr UploadStoryGfx
 	.accu 8
-	; Kael starts on the path south of his door, facing the camera.
-	lda #STORY_OPEN_MAP
+	; The bed occupies (3,4)-(3,5). Start on the first free tile below it.
+	lda #TOWN_HOME_MAP
 	sta map_id
-	jsr LoadStorySpawn
+	rep #$20
+	.accu 16
+	lda #48
+	sta land_px
+	lda #97
+	sta land_py
+	sep #$20
 	.accu 8
 	jsr LoadStoryMap
 	.accu 8
@@ -2948,38 +2796,36 @@ EnterStory:
 	stz garden_exit_held
 	stz warp_effect
 	stz idle_time
-	stz peon_xh
 	stz battle
 	stz battle_time
 	stz battle_latch
 	stz battle_end
 	stz battle_bg
 	lda #$00
+	sta.l scripted_encounter
 	sta.l btl_meet
 	sta.l btl_gone
 	sta.l btl_dragon
 	jsl BattleNewGame
 	lda #0
+	sta.l wood_roll
 	sta.l field_ui
 	sta.l rest_phase
 	.accu 8
-	jsl ResetPeonPosition
+	jsl ResetForestTravel
 	jsr UpdateFieldCamera
 	.accu 8
 	jsr UpdateFieldPlayer
 	.accu 8
 	jsr FlushFieldPpu
 	.accu 8
-	lda #$0f
-	sta $2100
 	lda #$03
 	sta phase
 	stz frame
 	stz anim_time
 	stz anim_frame
-	lda #$81
-	sta $4200
-	cli
+	; Stay in forced blank with NMI off; StartFieldDev either opens CONTINUE
+	; directly via OpenFieldScreen or fades Kael's room in from black.
 	rts
 
 UploadStoryGfx:
@@ -2988,6 +2834,10 @@ UploadStoryGfx:
 	jsr ClearOam
 	stz overlay_end
 	stz shown_anim
+	lda #0
+	sta.l speech_gfx
+	sta.l scene_loaded
+	sta.l field_oam_ready
 	rep #$20
 	.accu 16
 	lda #StoryChrEnd-StoryChr
@@ -3043,27 +2893,6 @@ UploadStoryGfx:
 	sta $212c
 	lda #$03
 	sta $2105
-	rts
-
-LoadStorySpawn:
-	rep #$30
-	.accu 16
-	.index 16
-	lda map_id
-	and #$00ff
-	asl a
-	asl a
-	asl a
-	asl a
-	asl a
-	tax
-	lda.l StoryHeads+24,x
-	sta land_px
-	lda.l StoryHeads+26,x
-	sta land_py
-	sep #$30
-	.accu 8
-	.index 8
 	rts
 
 LoadStoryMap:
@@ -3217,7 +3046,7 @@ StoryGfxReady:
 
 ; The story map palette is 256 colors and occupies all of CGRAM. The sprite
 ; colors have to be written after that, or the walker is a black silhouette.
-; The peon is OBJ palette 6 at $E0 and the walker is palette 7 at $F0.
+; Field guests use OBJ palette 6 at $E0 and the walker is palette 7 at $F0.
 UploadStoryActorPal:
 	rep #$20
 	.accu 16
@@ -3257,31 +3086,6 @@ UploadStoryActorPal:
 	sta $2121
 	lda #$01
 	sta $420b
-	rts
-
-; The wolf uses OBJ palette 6 while a battle is active. The field's peon
-; palette is restored by UploadStoryActorPal when battle ends.
-UploadBriarwolfPal:
-	php
-	rep #$20
-	.accu 16
-	lda #BriarwolfPalEnd-BriarwolfPal
-	sta $4305
-	lda #BriarwolfPal
-	sta $4302
-	sep #$20
-	.accu 8
-	lda #:BriarwolfPal
-	sta $4304
-	lda #$00
-	sta $4300
-	lda #$22
-	sta $4301
-	lda #$e0
-	sta $2121
-	lda #$01
-	sta $420b
-	plp
 	rts
 
 CheckStoryWarp:
@@ -3334,27 +3138,10 @@ WarpScan:
 	lda [warp_ptr],y
 	sta $65
 	iny
-	; The garden arch is centered on a tile boundary. Match the player's
-	; left edge against the left approach cell for a centered 16px opening.
-	lda $62
-	cmp #TOWN_FARM_MAP
-	bne WarpNormalX
-	rep #$20
-	.accu 16
-	lda player_x+1
-	lsr a
-	lsr a
-	lsr a
-	lsr a
-	sep #$20
+	; The garden arch and 8px-offset building doors straddle a tile boundary.
+	jsl StoryWarpMatchX
 	.accu 8
-	cmp $60
-	beq WarpXOk
-	jmp WarpMore
-WarpNormalX:
-	lda $60
-	cmp tile_x
-	beq WarpXOk
+	bcs WarpXOk
 	jmp WarpMore
 WarpXOk:
 	lda $61
@@ -3411,20 +3198,8 @@ WarpDoor:
 WarpDoorMiss:
 	jmp WarpMore
 WarpOverlap:
-	; Side 3: the sprite top is four pixels into the tile above, over the graphic.
-	rep #$20
-	.accu 16
-	lda $61
-	and #$00ff
-	asl a
-	asl a
-	asl a
-	asl a
-	sec
-	sbc #4
-	cmp player_y+1
-	sep #$20
-	.accu 8
+	; Side 3: the sprite top enters the door graphic (or a top-half wall).
+	jsl StoryWarpDoorHit
 	bcs WarpPlace
 	jmp WarpMore
 WarpStair:
@@ -3480,8 +3255,13 @@ WarpPlace:
 	cmp #TOWN_FARM_MAP
 	beq WarpTownArch
 	cmp #FIRST_TOWN_INTERIOR
-	bcs WarpDestinationReady
+	bcs WarpCheckHalfExit
 	lda #4
+	bra WarpOffset
+WarpCheckHalfExit:
+	lda $5b
+	beq WarpDestinationReady
+	lda #8
 	bra WarpOffset
 WarpTownArch:
 	lda #1
@@ -3566,6 +3346,8 @@ StoryTransition:
 	.accu 8
 	jsr UpdateFieldPlayer
 	.accu 8
+	jsl BuildFieldOam
+	.accu 8
 	jsr FlushFieldPpu
 	.accu 8
 	; Keep the destination dark through the first frame of a town arrival.
@@ -3611,16 +3393,170 @@ StoryShowMap:
 
 .section "StoryText" force
 
-; Region name and sign text are sprites, so they stay put while the field scrolls.
-; The name sits in the upper corner away from the walker and clears itself.
-; A sign is read with A or B. Walking leaves it, and the box fades out.
-DrawStoryOverlay:
+; Append one byte to the WRAM shadow OAM buffer during main-loop building.
+; Callers keep 8-bit A and 16-bit X/Y. Preserves A (OamByte), X, and Y.
+OamZero:
+	.accu 8
+	.index 16
+	lda #0
+OamByte:
+	.accu 8
+	.index 16
+	phx
+	ldx oam_pos
+	sta.l field_oam,x
+	inx
+	stx oam_pos
+	plx
+	rts
+
+; Slot 1 is reserved for scene actors. The field clock also seeds travel.
+DrawFieldGuest:
+	php
+	sep #$30
+	.accu 8
+	.index 8
+	inc idle_time
+	jsl SceneActor
+	bcc HideFieldGuest
+	plp
+	rts
+HideFieldGuest:
+	lda #0
+	sta.l field_oam+4
+	sta.l field_oam+6
+	sta.l field_oam+7
+	lda #$f0
+	sta.l field_oam+5
+	plp
+	rts
+
+; Main time (or forced blank): assemble the complete 544-byte field OAM table
+; in WRAM so VBlank only performs a single short DMA instead of poking $2104.
+BuildFieldOam:
+	php
+	sep #$20
+	.accu 8
+	lda #0
+	sta.l field_oam_ready
+	lda screen_x
+	sta.l field_oam
+	lda screen_y
+	sta.l field_oam+1
+	; facing 0 down, 1 up, 2 right, 3 left. Each has its own stride pair.
+	lda facing
+	asl a
+	clc
+	adc walk_frame
+	asl a
+	sta.l field_oam+2
+	lda #$3e
+	sta.l field_oam+3
+	jsr DrawFieldGuest
+	.accu 8
+	rep #$30
+	.accu 16
+	.index 16
+	lda #$0008
+	sta oam_pos
+	lda #$0000
+	ldx #30
+ClearFieldHi:
+	sta.l field_oam_hi,x
+	dex
+	dex
+	bpl ClearFieldHi
+	sep #$20
+	.accu 8
+	jsl DrawStoryOverlay
+	.accu 8
+	sta.l field_oam_hi
+	rep #$30
+	.accu 16
+	.index 16
+	ldx oam_pos
+HideFieldRem:
+	cpx #512
+	bcs FieldOamDone
+	lda #$f000
+	sta.l field_oam,x
+	lda #$0000
+	sta.l field_oam+2,x
+	inx
+	inx
+	inx
+	inx
+	bra HideFieldRem
+FieldOamDone:
+	sep #$20
+	.accu 8
+	lda #1
+	sta.l field_oam_ready
+	plp
+	rtl
+
+; VBlank (or forced blank) only: upload overlay palettes, lazy one-time speech
+; CHR tiles, and DMA the shadow OAM buffer prepared by BuildFieldOam.
+FlushStoryVBlank:
 	php
 	sep #$20
 	rep #$10
 	.accu 8
 	.index 16
+	; Keep palettes, speech CHR, and OAM atomic so a late NMI cannot recolor
+	; the previous frame's sprites mid-build.
+	lda.l field_oam_ready
+	beq FlushStoryDone
+	lda.l field_ui
+	cmp #1
+	bne FlushStoryPal
+	jsr QuickMenuColors
+	bra FlushStoryChr
+FlushStoryPal:
 	jsr MenuColors
+FlushStoryChr:
+	lda sign_open
+	cmp #SPEECH_OPEN
+	bcc FlushStoryDma
+	lda.l speech_gfx
+	bne FlushSpeechReady
+	jsl UploadSpeechCorners
+FlushSpeechReady:
+	lda.l scene_actor
+	beq FlushStoryDma
+	lda.l scene_loaded
+	bne FlushStoryDma
+	jsl UploadSceneActor
+FlushStoryDma:
+	stz $2102
+	stz $2103
+	stz $4300
+	lda #$04
+	sta $4301
+	rep #$20
+	.accu 16
+	lda #(field_oam & $ffff)
+	sta $4302
+	lda #544
+	sta $4305
+	sep #$20
+	.accu 8
+	lda #$7f
+	sta $4304
+	lda #$01
+	sta $420b
+	lda #0
+	sta.l field_oam_ready
+FlushStoryDone:
+	plp
+	rtl
+
+; Region name and sign text are sprites, so they stay put while the field scrolls.
+; The name sits in the upper corner away from the walker and clears itself.
+DrawStoryOverlay:
+	php
+	sep #$20
+	rep #$10
 	.accu 8
 	.index 16
 	lda #2
@@ -3646,24 +3582,19 @@ OverlaySign:
 	.accu 8
 	.index 16
 OverlayPad:
-	; Slots past the previous overlay are already hidden. Rewriting all 114
-	; records can run past VBlank on a water animation upload.
 	lda oam_n
-	pha
-OverlayHide:
-	lda oam_n
-	cmp overlay_end
-	bcs OverlayDone
-	stz $2104
-	lda #$f0
-	sta $2104
-	stz $2104
-	stz $2104
-	inc oam_n
-	bra OverlayHide
-OverlayDone:
-	pla
 	sta overlay_end
+	lda.l field_ui
+	cmp #1
+	beq OverlaySmall
+	lda sign_open
+	cmp #SPEECH_OPEN
+	bcc OverlaySmall
+	lda #$aa
+	bra OverlayMask
+OverlaySmall:
+	lda #$0a
+OverlayMask:
 	plp
 	rtl
 
@@ -3723,21 +3654,46 @@ ToastSpot:
 .include "window.asm"
 
 ; The box sits low unless the walker is already down there.
+; Speech fills the full width flush to the edge; signs keep the small popup.
 DrawSign:
 	.accu 8
 	.index 16
+	lda sign_open
+	cmp #SPEECH_OPEN
+	bcc SignPopup
+	lda #191
+	sta text_y
+	lda screen_y+1
+	bne SpeechHigh
+	lda screen_y
+	cmp #144
+	bcc SpeechDraw
+SpeechHigh:
+	stz text_y
+SpeechDraw:
+	jmp DrawSpeech
+SignPopup:
 	lda #16
 	sta text_x
+	lda sign_fade
+	beq SignPickY
+	lda.l sign_y
+	sta text_y
+	bra SignDraw
+SignPickY:
 	lda #184
 	sta text_y
 	lda screen_y+1
 	bne SignHigh
 	lda screen_y
 	cmp #144
-	bcc SignDraw
+	bcc SignSaveY
 SignHigh:
 	lda #8
 	sta text_y
+SignSaveY:
+	lda text_y
+	sta.l sign_y
 SignDraw:
 	jmp DrawWindow
 
@@ -3794,31 +3750,51 @@ EmitSprite:
 	cmp #40
 	bcs EmitSkip
 	lda text_x
-	sta $2104
+	jsr OamByte
 	lda text_y
-	sta $2104
+	jsr OamByte
 	pla
-	sta $2104
+	jsr OamByte
 	lda #$3e
-	sta $2104
+	jsr OamByte
 	inc oam_n
 	rts
 EmitSkip:
 	pla
 	rts
 
+; Delay before auto-opening a faced sign, minimum frames it stays open before
+; fading, and grace frames after turning away so signs never flash on and off.
+.define SIGN_OPEN_DELAY 15
+.define SIGN_MIN_HOLD 20
+.define SIGN_CLOSE_DELAY 6
+
 StoryTalk:
 	.accu 8
 	.index 8
-	lda edge
-	and #$80
-	bne TalkSigns
-	lda edge+1
-	and #$80
-	beq TalkDone
-TalkSigns:
 	lda sign_count
-	beq TalkDone
+	beq TalkRet
+	lda sign_open
+	beq TalkSigns
+	cmp #1
+	bne TalkRet
+	lda.l menu_tone
+	cmp #MENU_TONE_GOLD
+	bne TalkRet
+	; Let an active dissolve finish instead of snapping the sign back on.
+	lda sign_fade
+	beq TalkTickHold
+	lda #0
+	sta.l sign_dwell
+	sta.l sign_hold
+TalkRet:
+	rtl
+TalkTickHold:
+	lda.l sign_hold
+	beq TalkSigns
+	dec a
+	sta.l sign_hold
+TalkSigns:
 	jsr FrontTile
 	.accu 8
 	.index 8
@@ -3839,6 +3815,42 @@ TalkScan:
 	dey
 	cmp tile_y
 	bne TalkNext
+	lda sign_open
+	bne TalkKeepOpen
+	; A or B opens the sign immediately; auto-open waits while still and facing it.
+	lda edge
+	ora edge+1
+	bmi TalkOpen
+	lda moved
+	bne TalkWaitReset
+	lda.l sign_dwell
+	inc a
+	cmp #SIGN_OPEN_DELAY
+	bcs TalkOpen
+	sta.l sign_dwell
+	plp
+	.accu 8
+	.index 8
+	rtl
+TalkWaitReset:
+	.accu 8
+	.index 16
+	lda #0
+	sta.l sign_dwell
+	plp
+	.accu 8
+	.index 8
+	rtl
+TalkOpen:
+	.accu 8
+	.index 16
+	lda #SIGN_MIN_HOLD
+	sta.l sign_hold
+TalkKeepOpen:
+	.accu 8
+	.index 16
+	lda #0
+	sta.l sign_dwell
 	iny
 	iny
 	lda [sign_ptr],y
@@ -3871,6 +3883,23 @@ TalkNext:
 	plp
 	.accu 8
 	.index 8
+	lda sign_open
+	beq TalkMissClosed
+	lda.l sign_dwell
+	cmp #SIGN_CLOSE_DELAY
+	bcs TalkMaybeFade
+	inc a
+	sta.l sign_dwell
+	rtl
+TalkMaybeFade:
+	lda.l sign_hold
+	bne TalkDone
+	; StoryTalk runs after SignFading, so start at 8 (first valid fade frame).
+	lda #8
+	sta sign_fade
+TalkMissClosed:
+	lda #0
+	sta.l sign_dwell
 TalkDone:
 	rtl
 
@@ -3928,6 +3957,8 @@ FrontOut:
 .ends
 .include "party-assets.inc"
 .include "town.asm"
+.include "woodland.asm"
+.include "chart.asm"
 
 .bank 16 slot 0
 .section "StoryTransitionHelpers" free
@@ -4010,6 +4041,9 @@ AnimWait:
 
 SetStoryToast:
 	.accu 8
+	lda #0
+	sta.l sign_dwell
+	sta.l sign_hold
 	lda phase
 	cmp #3
 	beq StoryToastMap
@@ -4051,6 +4085,92 @@ TownFadeStep:
 	lda.l TownFadeLevels,x
 	sta $2100
 	rts
+
+FadeToBlack:
+	.accu 8
+	.index 8
+	ldx #1
+FadeToBlackLoop:
+	jsr TownFadeStep
+	inx
+	cpx #8
+	bcc FadeToBlackLoop
+	rtl
+
+FadeFromBlack:
+	.accu 8
+	.index 8
+	ldx #7
+FadeFromBlackLoop:
+	dex
+	jsr TownFadeStep
+	cpx #0
+	bne FadeFromBlackLoop
+	rtl
+
+; HDMA 7 writes WH0/WH1. Inverted bounds hide the top and bottom.
+; Split the visible rows in two so each run stays below 128 scanlines.
+OpenLoadWindow:
+	.accu 8
+	.index 8
+	lda #1
+	sta $4370
+	lda #$26
+	sta $4371
+	rep #$20
+	.accu 16
+	lda #(load_window & $ffff)
+	sta $4372
+	sep #$20
+	.accu 8
+	lda #$7f
+	sta $4374
+	lda #$ff
+	sta.l load_window+1
+	sta.l load_window+10
+	lda #0
+	sta.l load_window+2
+	sta.l load_window+11
+	sta.l load_window+12
+	sta $2100
+	lda #$20
+	sta $2125
+	lda #$40
+	sta $2130
+	lda #$81
+	sta $4200
+	cli
+	ldx #0
+LoadWindowStep:
+	wai
+	lda.l LoadHalfHeight,x
+	sta.l load_window+3
+	sta.l load_window+6
+	eor #$ff
+	clc
+	adc #113
+	sta.l load_window
+	sta.l load_window+9
+	lda.l LoadInset,x
+	sta.l load_window+4
+	sta.l load_window+7
+	eor #$ff
+	sta.l load_window+5
+	sta.l load_window+8
+	lda #$80
+	sta $420c
+	inx
+	cpx #19
+	bcc LoadWindowStep
+	wai
+	stz $420c
+	stz $2130
+	stz $2125
+	rtl
+LoadHalfHeight:
+	.db 2, 4, 7, 11, 16, 22, 29, 37, 46, 56, 66, 75, 83, 90, 96, 101, 105, 108, 110
+LoadInset:
+	.db 126, 123, 120, 115, 110, 103, 95, 86, 75, 64, 53, 42, 33, 25, 18, 13, 8, 5, 2
 
 WarpTransition:
 	.accu 8
@@ -4144,27 +4264,24 @@ WarpFaceSouth:
 	bne WarpSetMap
 	stz facing
 WarpSetMap:
-	; Only the town gate resets the position chosen after fleeing.
+	; Give the player safe travel after leaving the village.
 	lda map_id
 	cmp #STORY_OPEN_MAP
 	bne WarpStoreMap
 	lda $62
 	bne WarpStoreMap
-	jsl ResetPeonPosition
+	jsl ResetForestTravel
 WarpStoreMap:
 	lda $62
 	sta map_id
 	rtl
 
-ResetPeonPosition:
-	rep #$20
-	.accu 16
-	lda #PEON_X
-	sta peon_wx
-	lda #PEON_Y
-	sta peon_wy
-	sep #$20
-	.accu 8
+ResetForestTravel:
+	lda idle_time
+	and #63
+	clc
+	adc #128
+	sta.l wood_steps
 	rtl
 .ends
 .endif

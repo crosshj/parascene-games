@@ -305,6 +305,8 @@ StorageReadDone:
 	.accu 16
 	lda.l value
 	jsl TownDiaryNumber
+	.accu 8
+	.index 8
 .endm
 
 StorageCompose:

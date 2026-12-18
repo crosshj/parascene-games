@@ -177,9 +177,7 @@ const server = http.createServer((req, res) => {
     try {
       const game = games(site).find((g) => g.id === page[1]);
       if (game) {
-        let html = fs.readFileSync(path.join(site, "index.html"), "utf8");
-        if (game.id === "dragonkin")
-          html = html.replace("</header>", `<a href="${editorPath}">Map editor</a></header>`);
+        const html = fs.readFileSync(path.join(site, "index.html"), "utf8");
         return send(res, 200, req.method === "HEAD" ? "" : gamePage(html, game), types[".html"]);
       }
     } catch {

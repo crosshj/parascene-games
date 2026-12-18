@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dragonkin SRAM audio test</title>
+  <style>
+    :root { color-scheme: dark; font: 16px/1.5 system-ui, sans-serif; }
+    body { max-width: 560px; margin: 48px auto; padding: 0 20px; }
+    button { font: inherit; padding: 8px 12px; }
+    #game { position: fixed; left: -10000px; top: 0; width: 256px; height: 224px; opacity: 0; pointer-events: none; }
+  </style>
+  <script defer src="sram-audio-probe.js"></script>
+</head>
+<body>
+  <main>
+    <h1>SRAM audio test</h1>
+    <p>Start the music and listen for a few seconds. Then run the test and listen for clicks, gaps, or a restart while it sends 24 SRAM messages.</p>
+    <button id="start" disabled>Start music</button>
+    <button id="run" disabled>Run SRAM test</button>
+    <p id="result" role="status">Loading emulator…</p>
+    <div id="game" aria-hidden="true"></div>
+  </main>
+</body>
+</html>

@@ -20,6 +20,7 @@
 .define MenuTile $7F00F0
 .define MenuAttr $7F00F2
 .define MenuHold $7F00F3
+.define MenuFadeCur $7F00F5
 
 DrawWindow:
 	php
@@ -30,8 +31,15 @@ DrawWindow:
 	jsr MenuLines
 	.accu 8
 	.index 16
+	jsr MenuFadeSetup
+	.accu 8
+	.index 16
+	lda text_y
+	sta.l MenuHold+1
 	ldy #$0000
 WindowRow:
+	lda text_x
+	sta.l MenuHold
 	ldx #$0000
 WindowCol:
 	jsr MenuSprite
@@ -40,6 +48,10 @@ WindowCol:
 	inx
 	cpx #28
 	bcc WindowCol
+	lda.l MenuHold+1
+	clc
+	adc #8
+	sta.l MenuHold+1
 	iny
 	cpy #4
 	bcc WindowRow
@@ -96,6 +108,191 @@ MenuLine2Next:
 MenuLined:
 	rts
 
+; Full-width 32x4 blue JRPG speech box spanning x=0..255. Sprites 2 and 3 are
+; 16x16 left-edge blocks (marked in the OAM high table by DrawStoryOverlay),
+; leaving 120 8x8 sprites for columns 2..31 (124 OAM slots total).
+DrawSpeech:
+	php
+	sep #$20
+	rep #$10
+	.accu 8
+	.index 16
+	jsr MenuLines
+	.accu 8
+	.index 16
+	; Sprite 2: cols 0..1, rows 0..1 (pal 2).
+	jsr OamZero
+	lda text_y
+	jsr OamByte
+	lda #74
+	jsr OamByte
+	lda #$34
+	jsr OamByte
+	; Sprite 3: cols 0..1, rows 2..3 (pal 5).
+	jsr OamZero
+	lda text_y
+	clc
+	adc #16
+	jsr OamByte
+	lda #76
+	jsr OamByte
+	lda #$3a
+	jsr OamByte
+	; Row 0: top border (pal 2).
+	lda text_y
+	sta.l MenuHold
+	lda #$34
+	sta.l MenuAttr
+	lda #MENU_T
+	sta.l MenuTile
+	lda #MENU_TR
+	sta.l MenuTile+1
+	jsr SpeechBar
+	; Row 1: first text line (pal 3).
+	lda text_y
+	clc
+	adc #8
+	sta.l MenuHold
+	lda #$36
+	sta.l MenuAttr
+	sta.l MenuTile+1
+	lda #MENU_FILL
+	sta.l MenuTile
+	ldx #$0000
+	jsr SpeechRow
+	; Row 2: second text line (pal 4) plus down arrow at col 30 if more pages.
+	lda text_y
+	clc
+	adc #16
+	sta.l MenuHold
+	lda #$38
+	sta.l MenuAttr
+	sta.l MenuTile+1
+	lda #MENU_FILL
+	sta.l MenuTile
+	lda sign_open
+	cmp #SPEECH_MORE
+	bne SpeechRow2Go
+	lda #((MENU_DIALOGUE+3) & $ff)
+	sta.l MenuTile
+	lda #$39
+	sta.l MenuTile+1
+SpeechRow2Go:
+	ldx #26
+	jsr SpeechRow
+	; Row 3: bottom border (pal 5).
+	lda text_y
+	clc
+	adc #24
+	sta.l MenuHold
+	lda #$3a
+	sta.l MenuAttr
+	lda #MENU_B
+	sta.l MenuTile
+	lda #MENU_BR
+	sta.l MenuTile+1
+	jsr SpeechBar
+	lda #124
+	sta oam_n
+	plp
+	rts
+
+SpeechBar:
+	.accu 8
+	.index 16
+	lda #16
+	ldy #29
+SpeechBarLoop:
+	jsr OamByte
+	clc
+	adc #8
+	pha
+	lda.l MenuHold
+	jsr OamByte
+	lda.l MenuTile
+	jsr OamByte
+	lda.l MenuAttr
+	jsr OamByte
+	pla
+	dey
+	bne SpeechBarLoop
+	jsr OamByte
+	lda.l MenuHold
+	jsr OamByte
+	lda.l MenuTile+1
+	jsr OamByte
+	lda.l MenuAttr
+	jsr OamByte
+	rts
+
+SpeechRow:
+	.accu 8
+	.index 16
+	lda #16
+	sta.l MenuHold+1
+	ldy #26
+SpeechChar:
+	lda.l MenuHold+1
+	jsr OamByte
+	clc
+	adc #8
+	sta.l MenuHold+1
+	lda.l MenuHold
+	jsr OamByte
+	lda.l MenuLine,x
+	cmp #6
+	bcs SpeechOrd
+	clc
+	adc #((MENU_DIALOGUE-2) & $ff)
+	jsr OamByte
+	lda.l MenuAttr
+	ora #1
+	jsr OamByte
+	bra SpeechCharNext
+SpeechOrd:
+	jsr OamByte
+	lda.l MenuAttr
+	jsr OamByte
+SpeechCharNext:
+	inx
+	dey
+	bne SpeechChar
+	; Cols 28 and 29: right-side padding fill.
+	ldy #2
+SpeechPad:
+	lda.l MenuHold+1
+	jsr OamByte
+	clc
+	adc #8
+	sta.l MenuHold+1
+	lda.l MenuHold
+	jsr OamByte
+	lda #MENU_FILL
+	jsr OamByte
+	lda.l MenuAttr
+	jsr OamByte
+	dey
+	bne SpeechPad
+	; Col 30: padding fill or continuation arrow.
+	lda #240
+	jsr OamByte
+	lda.l MenuHold
+	jsr OamByte
+	lda.l MenuTile
+	jsr OamByte
+	lda.l MenuTile+1
+	jsr OamByte
+	; Col 31: right border.
+	lda #248
+	jsr OamByte
+	lda.l MenuHold
+	jsr OamByte
+	lda #MENU_R
+	jsr OamByte
+	lda.l MenuAttr
+	jsr OamByte
+	rts
+
 ; A is the character. X is the cell in MenuLine. Both survive.
 MenuStore:
 	.accu 8
@@ -121,9 +318,6 @@ MenuHave:
 
 ; X is the column and Y is the row. One sprite, then back to the loops.
 MenuSprite:
-	php
-	sep #$20
-	rep #$10
 	.accu 8
 	.index 16
 	lda oam_n
@@ -132,44 +326,52 @@ MenuSprite:
 	jsr MenuPick
 	.accu 8
 	.index 16
+	lda sign_fade
+	beq MenuNoFade
+	; High-bank dialogue punctuation (>= 256) has no dissolve copies; fall
+	; back to panel fill so adding MenuFadeCur can never wrap past tile 511.
+	lda.l MenuTile+1
+	beq MenuFadeAdd
+	lda #MENU_FILL
+	sta.l MenuTile
+	lda #$00
+	sta.l MenuTile+1
+MenuFadeAdd:
 	rep #$20
 	.accu 16
-	lda text_x
-	and #$00ff
-	sta.l MenuHold
-	txa
-	asl a
-	asl a
-	asl a
-	clc
-	adc.l MenuHold
-	sep #$20
-	.accu 8
-	sta $2104
-	rep #$20
-	.accu 16
-	lda text_y
-	and #$00ff
-	sta.l MenuHold
-	tya
-	asl a
-	asl a
-	asl a
-	clc
-	adc.l MenuHold
-	sep #$20
-	.accu 8
-	sta $2104
-	jsr MenuDissolve
-	.accu 8
-	.index 16
 	lda.l MenuTile
-	sta $2104
+	clc
+	adc.l MenuFadeCur
+	sta.l MenuTile
+	sep #$20
+	.accu 8
+MenuNoFade:
+	lda.l MenuTile+1
+	and #$01
+	ora.l MenuAttr
+	sta.l MenuAttr
+MenuEmit4:
+	phx
+	ldx oam_pos
+	lda.l MenuHold
+	sta.l field_oam,x
+	clc
+	adc #8
+	sta.l MenuHold
+	lda.l MenuHold+1
+	sta.l field_oam+1,x
+	lda.l MenuTile
+	sta.l field_oam+2,x
 	lda.l MenuAttr
-	sta $2104
+	sta.l field_oam+3,x
+	inx
+	inx
+	inx
+	inx
+	stx oam_pos
+	plx
 	inc oam_n
 MenuSkip:
-	plp
 	rts
 
 ; The metal is the outside cells. Everything inside is a character cell.
@@ -204,6 +406,17 @@ MenuTextAt:
 	sep #$20
 	.accu 8
 	lda.l MenuLine,x
+	cmp #6
+	bcs MenuOrdinary
+	; Codes 2..5 are field-only punctuation above tile 255.
+	clc
+	adc #((MENU_DIALOGUE-2) & $ff)
+	sta.l MenuTile
+	lda #1
+	sta.l MenuTile+1
+	plx
+	rts
+MenuOrdinary:
 	sta.l MenuTile
 	lda #$00
 	sta.l MenuTile+1
@@ -246,39 +459,41 @@ MenuChosen:
 	sta.l MenuTile+1
 	rts
 
-; sign_fade counts down while the box dissolves. 8 and 7 share the lightest
-; copy, 6 and 5 the next, then 4 and 2 are the two sparsest copies.
-MenuDissolve:
-	php
-	sep #$20
-	rep #$10
+; Compute the 16-bit dissolve tile offset once per DrawWindow call.
+; sign_fade of 0 selects solid tiles; 8..1 map to steps 1..4; values >= 9 clamp
+; to 8 so MenuFadeOff can never be indexed out of bounds.
+MenuFadeSetup:
 	.accu 8
 	.index 16
-	phx
 	lda sign_fade
-	beq MenuStep0
+	beq MenuFadeStore0
+	cmp #9
+	bcc MenuFadeInRange
+	lda #8
+MenuFadeInRange:
 	dec a
 	lsr a
 	eor #$03
 	inc a
-MenuStep0:
 	asl a
 	rep #$20
 	.accu 16
 	and #$00ff
 	tax
 	lda.l MenuFadeOff,x
-	clc
-	adc.l MenuTile
-	sta.l MenuTile
+	sta.l MenuFadeCur
 	sep #$20
 	.accu 8
-	lda.l MenuTile+1
-	and #$01
-	ora.l MenuAttr
-	sta.l MenuAttr
-	plx
-	plp
+	rts
+MenuFadeStore0:
+	.accu 8
+	.index 16
+	rep #$20
+	.accu 16
+	lda #$0000
+	sta.l MenuFadeCur
+	sep #$20
+	.accu 8
 	rts
 
 MenuFadeOff:
@@ -296,16 +511,28 @@ MenuColors:
 	.accu 16
 	lda.l menu_tone
 	and #$00ff
+	cmp #MENU_TONE_SPEECH
+	bne MenuStandardTone
+	lda #SpeechPal
+	sta $4302
+	sep #$20
+	.accu 8
+	lda #:SpeechPal
+	bra MenuColorSource
+MenuStandardTone:
+	.accu 16
 	xba
 	clc
 	adc #WindowPal
 	sta $4302
-	lda #128
-	sta $4305
 	sep #$20
 	.accu 8
 	lda #:WindowPal
+MenuColorSource:
 	sta $4304
+	lda #128
+	sta $4305
+	stz $4306
 	lda #$00
 	sta $4300
 	lda #$22

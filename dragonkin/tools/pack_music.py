@@ -13,6 +13,7 @@ import random
 import struct
 import subprocess
 import sys
+import json
 import wave
 from pathlib import Path
 
@@ -211,6 +212,37 @@ def main():
         ],
         check=True)
     defines = song_defines(enum_path.read_text())
+    song_ids = {
+        line.split()[1].removeprefix("SONG_").lower(): int(line.split()[2])
+        for line in defines if line.startswith(".define SONG_")
+    }
+    bank = json.loads(PROJECT.read_text())
+    songs = bank["songs"]
+    playlist = sorted(
+        ({"id": song["name"], "number": song_ids[song["name"]],
+          "title": next((line.removeprefix("#Title ").strip()
+                         for line in (PROJECT.parent / song["source"]).read_text().splitlines()
+                         if line.startswith("#Title ")), song["name"])}
+         for song in songs), key=lambda song: song["number"])
+    (out / "playlist.json").write_text(json.dumps(playlist, indent=2) + "\n")
+    sfx_ids = {
+        line.split()[1].removeprefix("SFX_").lower(): int(line.split()[2])
+        for line in defines if line.startswith(".define SFX_")
+    }
+    sfx_titles = {"down": "Enemy defeated", "strike": "Enemy hit", "hurt": "Party hit",
+                  "swipe": "Sword swing", "claw": "Claw swipe", "select": "Confirm",
+                  "back": "Back", "step": "Left step", "step2": "Right step"}
+    sfx_categories = {
+        **{name: "Battle" for name in ("down", "strike", "hurt", "swipe", "claw")},
+        **{name: "Menu" for name in ("select", "back")},
+        **{name: "Movement" for name in ("step", "step2")},
+    }
+    effects = sorted(({"id": name, "number": number,
+                       "title": sfx_titles.get(name, name.replace("_", " ").title()),
+                       "category": sfx_categories.get(name, "Sound effect")}
+                      for name, number in sfx_ids.items()), key=lambda effect: effect["number"])
+    (out / "sfx-playlist.json").write_text(json.dumps(effects, indent=2) + "\n")
+    defines.append(f".define SONG_COUNT {len(playlist)}")
     lines = [
         line for line in asm_path.read_text().splitlines()
         if not line.startswith(".export ")

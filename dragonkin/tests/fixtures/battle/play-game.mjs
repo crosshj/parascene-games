@@ -1,4 +1,5 @@
-import { buildRom, captureRom } from './snes-runner.mjs';
+import { captureParty } from './town.mjs';
+import { buildRom } from './snes-runner.mjs';
 import { address } from './game-state.mjs';
 
 // Drive the actual ROM with controller input. Optional seeds establish fixtures
@@ -13,6 +14,6 @@ export function playGame({ actions, until = ['field_ui', 1], snapshots, seeds = 
     commands.push(`dump until+${offset} wram 0 131072 ${file}`);
     files.push(file);
   }
-  const result = captureRom(buildRom('dragonkin'), commands, files);
+  const result = captureParty(buildRom('dragonkin'), commands, files);
   return Object.fromEntries(Object.keys(snapshots).map(name => [name, result[`${name}.bin`]]));
 }

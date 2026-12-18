@@ -474,6 +474,19 @@ def bake_window(first_tile):
     # Thin HP bar sits after the fade copies so yellow/gauge VRAM slots stay put.
     hpbar_id = first_tile + len(tiles)
     tiles.append(paint_frame(FRAME["hpbar"]))
+    # Field dialogue never dissolves. Store these after the fade sets so the
+    # new punctuation cannot move the battle gauges or the party sprites.
+    dialogue_base = first_tile + len(tiles)
+    for code, char in enumerate("<>:", 2):
+        glyph[code] = code
+        tiles.append(paint_glyph(font, char))
+    glyph[5] = 5
+    triangle = [y + 1 for y in range(8) for _ in range(8)]
+    for y in range(4):
+        for x in range(y, 7 - y):
+            triangle[(y + 3) * 8 + x + 1] = SHADOW
+            triangle[(y + 2) * 8 + x] = WHITE
+    tiles.append(triangle)
     last = first_tile + len(tiles) - 1
     if last > 511:
         raise ValueError(f"menu tile {last} does not fit in a sprite name")
@@ -491,6 +504,7 @@ def bake_window(first_tile):
         f".define MENU_B {names['b']}",
         f".define MENU_L {names['l']}",
         f".define MENU_R {names['r']}",
+        f".define MENU_DIALOGUE {dialogue_base}",
         f".define MENU_HPBAR {hpbar_id}",
         f".define MENU_SET {len(solid)}",
     ]

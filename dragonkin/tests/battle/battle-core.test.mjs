@@ -221,3 +221,12 @@ test('An empty queue changes no actor resources; the enemy may still dequeue', (
   const r = run('CoreDequeue', { enemyHp: 58, queue: [{ actor: 'Enemy', action: 'Fight' }] });
   assert.deepEqual([r.busy, r.action, r.enemyHp, r.outcome], [4, 1, 58, 'success']);
 });
+
+test('Gear permissions and growth belong to the hero occupying a slot', () => {
+  const fixture = { heroIds: [0, 4, 2, 3], attacker: 'Lyra', slot: 'weapon',
+    party: { Lyra: { level: 2, weapon: 'starter-weapon', attack: 12 } } };
+  const bram = run('CoreEquip', { ...fixture, equipment: 'ironbound-blade' });
+  assert.equal(bram.outcome, 'success');
+  assert.equal(bram.experienceNeeded, 20);
+  assert.equal(run('CoreEquip', { ...fixture, equipment: 'wayfarer-sword' }).outcome, 'Invalid selection');
+});
