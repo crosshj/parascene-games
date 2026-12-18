@@ -3,7 +3,9 @@ import argparse
 import json
 from pathlib import Path
 
-ACTIVE = ['kael', 'lyra', 'theron', 'mira']
+# Numeric IDs are persisted in diary v2. Append new recruits, never reorder.
+ROSTER = ['kael', 'lyra', 'theron', 'mira', 'bram', 'nyx', 'oren', 'pella', 'rhydan', 'seris', 'tavi', 'vesper']
+ACTIVE = ROSTER[:4]
 ITEMS = ['potion', 'herb', 'ether']
 
 
@@ -61,10 +63,16 @@ def pack(source, output):
             raise ValueError(f"{item['id']}: invalid item resource")
         if item['field_amount'] != item['battle_amount'] or item['can_revive']:
             raise ValueError(f"{item['id']}: unsupported item effect")
-    ordered = ACTIVE + sorted(set(characters) - set(ACTIVE))
+    if set(characters) != set(ROSTER):
+        raise ValueError('Character list must match the saved roster IDs')
+    ordered = ROSTER
     gear = [None] + list(equipment.values())
     ids = {piece['id']: i for i, piece in enumerate(gear) if piece}
     lines = ['; Generated from data/*.json by pack_rules.py. Do not edit.']
+
+    for i, name in enumerate(ordered):
+        lines.append(f'.define HERO_{name.upper()} {i}')
+    lines.append(f'.define HERO_COUNT {len(ordered)}')
 
     def table(name, values, word=False):
         values = list(values)
@@ -85,7 +93,7 @@ def pack(source, output):
     table('EquipmentKind', [0 if p is None else (1 if p['kind'] == 'weapon' else 2) for p in gear])
     table('EquipmentBonus', [0 if p is None else p.get('attack', p.get('defense')) for p in gear])
     table('EquipmentMight', [0 if p is None else sum(2 * s['level'] for s in p['sockets'] if s and s['gem'] == 'might') for p in gear])
-    table('EquipmentAllowed', [0 if p is None else sum(1 << i for i, id in enumerate(ACTIVE) if id in p['usable_by']) for p in gear])
+    table('EquipmentAllowed', [0 if p is None else sum(1 << i for i, id in enumerate(ROSTER[:5]) if id in p['usable_by']) for p in gear])
     lines.append(f'.define EQUIPMENT_COUNT {len(gear)}')
     table('ItemAmount', [items[id]['field_amount'] for id in ITEMS])
     table('ItemResource', [int(items[id]['resource'] == 'mp') for id in ITEMS])

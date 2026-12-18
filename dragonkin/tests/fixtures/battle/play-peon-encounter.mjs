@@ -1,4 +1,5 @@
-import { buildRom, captureRom } from './snes-runner.mjs';
+import { captureParty } from './town.mjs';
+import { buildRom } from './snes-runner.mjs';
 
 // These are read-only observations of the game ROM, relative to battle initialization.
 const memory = {
@@ -32,7 +33,7 @@ export function playPeonEncounter(checkpoints) {
     for (const field of fields) inputs.push(`watch until+${frames} ${field} ${memory[field]}`);
   }
 
-  const report = JSON.parse(captureRom(buildRom('dragonkin'), inputs));
+  const report = JSON.parse(captureParty(buildRom('dragonkin'), inputs));
   return Object.fromEntries(Object.entries(checkpoints).map(([name, { frames }]) => {
     const frame = report.until_frame + frames;
     const sample = report.samples.find(sample => sample.frame === frame);

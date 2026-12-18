@@ -46,6 +46,7 @@ export function runBattleRoutine(routine, fixture = {}) {
   };
   const get = (symbol, size, index = 0) => result.readUIntLE(addresses.get(symbol) + size * index, size);
   for (const [i, name] of names.entries()) {
+    if (!fixture.blank) put('active_ids', 1, fixture.heroIds?.[i] ?? i, i);
     const data = JSON.parse(readFileSync(new URL(`data/characters/${name.toLowerCase()}.json`, source)));
     const defaults = fixture.blank ? {} : {
       hp: data.hp, maxHp: data.max_hp, mp: data.mp, maxMp: data.max_mp,
@@ -60,7 +61,7 @@ export function runBattleRoutine(routine, fixture = {}) {
   const selections = { attacker: names, target: names, selectedItem: ['Potion', 'Herb', 'Ether'], slot: ['weapon', 'armor'] };
   const defaults = fixture.blank ? {} : { enemyDefense: 2, damageRoll: 1 };
   for (const [key, value] of Object.entries({ ...defaults, ...fixture })) {
-    if (['party', 'queue', 'blank'].includes(key)) continue;
+    if (['party', 'queue', 'blank', 'heroIds'].includes(key)) continue;
     if (!fields[key]) throw new Error(`Unknown fixture field ${key}`);
     const encoded = selections[key] ? selections[key].indexOf(value) : key === 'equipment' ? equipmentIds[value] : value;
     put(...fields[key], encoded);

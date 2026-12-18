@@ -5,6 +5,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
+TOWN_SIGNS = {int(k): v for k, v in json.loads((ROOT / "assets/town-signs.json").read_text()).items()}
+
+
 def catalog():
     entries = {}
 
@@ -23,6 +26,7 @@ def catalog():
     for path in sorted((ROOT / "assets/Puny-Characters").glob("*.png")):
         add(path.stem, path, 32, "library")
     add("Dungeon characters", ROOT / "assets/PUNY_DUNGEON_v1/Tiled/sample-characters.png", 16, "library")
+    entries["FF1"]["signs"] = TOWN_SIGNS
     return entries
 
 

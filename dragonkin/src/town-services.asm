@@ -20,20 +20,14 @@ TownServiceObject:
 	cmp #6
 	bne TownServiceMiss
 	lda map_id
-	cmp #TOWN_INN_MAP
-	beq TownInnOffer
-	cmp #TOWN_APOTHECARY_MAP
-	beq TownPotionOffer
-	cmp #TOWN_GENERAL_STORE_MAP
-	bne TownServiceMiss
-	lda #TOWN_HERB
-	jmp TownOpenChoice
-TownInnOffer:
-	lda #TOWN_PAID_REST
-	jmp TownOpenChoice
-TownPotionOffer:
-	lda #TOWN_POTION
-	jmp TownOpenChoice
+	tax
+	lda.l TownServiceByMap,x
+	beq TownServiceMiss
+	cmp #TOWN_WEAPONS
+	bcc TownSimpleService
+	jmp GearShopOpen
+TownSimpleService:
+	jmp TalkCounter
 TownHouseService:
 	lda tile_x
 	cmp #12
@@ -184,6 +178,19 @@ TownServiceFull:
 TownServicePoor:
 	lda #TOWN_NEED_GOLD
 TownServiceNotice:
+	pha
+	lda.l field_ui
+	bne TownMenuNotice
+	pla
+	cmp #TOWN_NEED_GOLD
+	bne CounterCapacity
+	Speak CounterPoor
+CounterCapacity:
+	.accu 8
+	Speak CounterFull
+TownMenuNotice:
+	.accu 8
+	pla
 	sta.l town_dialog
 	lda #1
 	sta.l ui_row
@@ -235,8 +242,7 @@ TownInnRest:
 	.accu 8
 	lda #TOWN_INN_PRICE
 	jsr TownSpendGold
-	bcc TownServicePoor
-	jsr TownClose
+	bcc TownShopPoor
 	lda #1
 	sta.l rest_phase
 	lda #0
@@ -426,3 +432,24 @@ TownNoSpace: .db "NO ROOM FOR THIS", 0
 TownMoneyNeeded: .db "NOT ENOUGH GOLD", 0
 TownMealNeeded: .db "THERE IS NO STEW READY", 0
 TownNoInjury: .db "KAEL CANNOT USE A MEAL NOW", 0
+
+; A and B are the explicit purchase decision. These counters need no list.
+TalkCounter:
+	.accu 8
+	.index 8
+	sta.l scene_action
+	sec
+	sbc #TOWN_PAID_REST
+	asl a
+	tax
+	rep #$20
+	.accu 16
+	lda.l CounterLines,x
+	jmp SceneOpen
+CounterLines:
+	.dw CounterInn, CounterPotion, CounterHerb
+CounterInn: .db "INNKEEPER",4," Rest for 10G?",1,"A Stay          B Leave",0,0
+CounterPotion: .db "APOTHECARY",4," Potion for 8G?",1,"A Buy           B Leave",0,0
+CounterHerb: .db "CLERK",4," One herb for 4G?",1,"A Buy           B Leave",0,0
+CounterPoor: .db "KAEL",4," I need more crowns.",0,0
+CounterFull: .db "KAEL",4," My bag is full.",0,0

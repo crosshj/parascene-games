@@ -12,7 +12,7 @@ It still has to fit in the field's 640 characters and the 160 BG colors.
 """
 import json
 import struct
-from tile_sheets import SHEETS, object_cells
+from tile_sheets import SHEETS, TOWN_SIGNS, object_cells
 import sys
 from collections import Counter
 from pathlib import Path
@@ -127,6 +127,37 @@ def plan_walls():
 
 def _cell_covered(x, y, w, h, cx, cy):
     return x <= cx * TILE and x + w >= (cx + 1) * TILE and y <= cy * TILE and y + h >= (cy + 1) * TILE
+
+
+HALF_CODES = {0b0011: 2, 0b1100: 4, 0b0101: 6, 0b1010: 8}
+
+
+def building_subtile(buildings, grid):
+    """Return half-cell collision flags (bits 1..3) for 8px-offset building edges."""
+    quads = {}
+    for stamp in buildings:
+        box_w = stamp["w"] if stamp["style"] == "garden" else stamp["w"] - 8
+        x0, y0 = stamp["x"], stamp["y"]
+        x1, y1 = x0 + box_w, y0 + stamp["h"]
+        for cy in range(max(0, y0 // TILE), min(HEIGHT, (y1 + TILE - 1) // TILE)):
+            for cx in range(max(0, x0 // TILE), min(WIDTH, (x1 + TILE - 1) // TILE)):
+                if not _open(grid, cx, cy):
+                    continue
+                ox0 = max(x0, cx * TILE) - cx * TILE
+                ox1 = min(x1, (cx + 1) * TILE) - cx * TILE
+                oy0 = max(y0, cy * TILE) - cy * TILE
+                oy1 = min(y1, (cy + 1) * TILE) - cy * TILE
+                mask = quads.get((cx, cy), 0)
+                if ox0 < 8 and oy0 < 8:
+                    mask |= 1
+                if ox1 > 8 and oy0 < 8:
+                    mask |= 2
+                if ox0 < 8 and oy1 > 8:
+                    mask |= 4
+                if ox1 > 8 and oy1 > 8:
+                    mask |= 8
+                quads[cx, cy] = mask
+    return {pos: HALF_CODES.get(mask, 1) for pos, mask in quads.items() if mask}
 
 
 def _covers_center(stamp, cx, cy):
@@ -373,6 +404,24 @@ BRAM = (
     "...kokwyywkok...", "...kobkyykbok...", "....koyyyook....",
     "..kkkboooobkkk..", ".kttkkboobkkttk.", ".kyyktybbytkyyk.",
     "..kkkttttttkkk..", "....kbbkkbbk....", "...kbbbkkbbbk...", "...kkkk..kkkk...")
+LIO = (
+    "................", "................", ".....kkkkkk.....", "....kttttttkk...",
+    "...kttttttttkyk.", "...ktyyyttyyko..", "...ktykyyykyk...", "....kyyyoyyk....",
+    ".....kooyok.....", "....koyyyook....", "...kykttttkyk...", "....kktyytkk....",
+    ".....kttttk.....", ".....kbbbbk.....", ".....kbkkbk.....", "....kkk..kkk....")
+ELDER = (
+    ".....kkkkkk.....", "....kwwwwwwk....", "...kwwyyyywwk...", "...kwyyyyyywk...",
+    "...kwykyykywk...", "...kwywwwwywk.k.", "....kwwbbwwk.kok", "....ktwwwwtk..k.",
+    "...kttkwwkttkkb.", "..ktttykkyttkyk.", "..kykttyyttkk.b.", "...ktttyytttk.b.",
+    "...ktttyytttk.b.", "...kttyyyyttk.b.", "...kkkkkkkkkk.b.", "....kkk..kkk..k.")
+YARD = (
+    "......kkkk......", ".....kyyyyk.....", ".....kykkyk.....", ".....koyyok.....",
+    "......kbbk......", ".kkkkkkkkkkkkkk.", "kbbbooyyyyoobbbk", ".kkkkoyyyookkkk.",
+    "....kyyttyyk....", "....koyyyyok....", ".....kkkkkk.....", ".......bb.......",
+    ".......bb.......", "......kbbk......", "....kkboobkk....", "...kkkkkkkkkk...")
+FESTIVAL_ACTORS = dict(bram=BRAM, lio=LIO, elder=ELDER, yard=YARD)
+FESTIVAL_OBJECTS = ("wick", "glass", "frame", *FESTIVAL_ACTORS)
+
 CRATE = (
     ".......w........", "......wyw.......", ".......w........", "..kkkkkkkkkkkk..",
     ".koyyyyyyyyyyok.", ".kobbbbbbbbbbok.", ".kkkkkkyykkkkkk.", ".kyoooywwyoooyk.",
@@ -394,6 +443,17 @@ def paint_icon(image, cell, icon):
                 image[(y * TILE + row) * MAP_W + x * TILE + col] = FESTIVAL_COLORS[pixel]
 
 
+def building_role(entry, obj):
+    """Sign IDs always refer to native 16px FF1 cells, even on 8px cottages."""
+    home = (entry["x"], entry["y"]) == (32, 8)
+    if "sign" not in entry:
+        return "kael" if home else entry.get("role", "house")
+    sign = entry["sign"]
+    if home or type(sign) is not int or sign not in TOWN_SIGNS or obj["sheet"] != "FF1":
+        raise ValueError(f"Invalid shop sign on {entry['object']} at {entry['x']},{entry['y']}")
+    return TOWN_SIGNS[sign]
+
+
 def story_map(layout=None, definitions=None):
     sheets = Sheets()
     if layout is None:
@@ -405,6 +465,7 @@ def story_map(layout=None, definitions=None):
     buildings = list(layout.get("buildings", []))
     garden_door = None
     services = {}
+    signs = []
     # Match the editor's mapLayers order, preserving paint order within each layer.
     def foreground(stamp):
         return "object" in stamp or (stamp.get("sheet") == "FF1" and "cells" in stamp)
@@ -422,6 +483,8 @@ def story_map(layout=None, definitions=None):
         if type(x) is not int or type(y) is not int or min(x,y) < 0 or x+w > MAP_W or y+h > MAP_H:
             raise ValueError(f"{obj['name']} is outside the town")
         layers.append(dict(obj, x=x, y=y))
+        if "sign" in entry and "buildingStyle" not in obj:
+            raise ValueError("Signs belong on buildings")
         if entry["object"] in ("shipping-bin", "job-board"):
             if entry["object"] in services or x % TILE or y % TILE or (w, h) != (TILE, TILE):
                 raise ValueError(f"Place one {obj['name']} aligned to the 16px grid")
@@ -433,7 +496,13 @@ def story_map(layout=None, definitions=None):
             garden_door = ((x + w // 2) // TILE - 1, (y + h) // TILE)
             buildings.append(dict(style="garden", x=x, y=y, w=w, h=h))
         if "buildingStyle" in obj:
-            buildings.append(dict(style=obj["buildingStyle"], x=x, y=y, w=w, h=h))
+            role = building_role(entry, obj)
+            offset = 48 if obj["buildingStyle"].startswith("ff1-inn") else 16
+            buildings.append(dict(style=obj["buildingStyle"], role=role, x=x, y=y, w=w, h=h))
+            if "sign" in entry:
+                signs.append(dict(sheet="FF1", tileSize=16, cells=[[entry["sign"]]],
+                                  x=x + offset, y=y + h - 32))
+    layers.extend(signs)
     stamps = list(town_stamps({"stamps": layers}, sheets))
     for stamp in stamps:
         width, height, _ = sheets.get(stamp["sheet"])
@@ -445,33 +514,39 @@ def story_map(layout=None, definitions=None):
         raise ValueError("Veyrwood needs a shipping bin and a job board")
     lamps = []
     festival = layout["festival"]
-    for name in ("bram", "wick", "glass", "frame"):
+    for name in FESTIVAL_OBJECTS:
         x, y = festival[name]
         if not (0 <= x < WIDTH and 0 <= y < HEIGHT - 1):
             raise ValueError(f"Invalid festival cell for {name}")
         services[name] = (x, y)
-        if name != "bram":
+        if name not in FESTIVAL_ACTORS:
             lamps.append([image[(y*TILE + row)*MAP_W + x*TILE + col] if pixel == "."
                           else FESTIVAL_COLORS[pixel]
                           for row, line in enumerate(LAMP) for col, pixel in enumerate(line)])
-        paint_icon(image, (x, y), BRAM if name == "bram" else CRATE)
+        paint_icon(image, (x, y), FESTIVAL_ACTORS.get(name, CRATE))
     grid = collision_grid([s for s in stamps if s["sheet"] == "puny"], buildings, services)
+    subtile = building_subtile(buildings, grid)
     doors = {}
     for stamp in buildings:
         sheet = stamp["style"]
         if sheet == "garden":
             continue
         inn = sheet.startswith("ff1-inn")
-        x = (stamp["x"] + (56 if inn else 24)) // TILE
+        door_px = stamp["x"] + (48 if inn else 16)
+        x = door_px // TILE
         y = (stamp["y"] + stamp["h"]) // TILE
+        half = bool(door_px % TILE)
         if (x, y) in doors or _open(grid, x, y - 1):
             raise ValueError(f"invalid Veyrwood building face at {(x, y - 1)}")
-        role = "inn" if inn else "kael" if (x, y) == SPAWN else "house"
-        doors[x, y] = (role, sheet)
+        role = stamp["role"]
+        doors[x, y] = (role, sheet, half)
+    if doors.get(SPAWN, (None,))[0] != "kael":
+        raise ValueError("Keep Kael's home at its starting door")
     if garden_door is None:
         raise ValueError("Veyrwood needs a garden entrance")
     gx, gy = garden_door
-    _connected(grid, (*doors, garden_door, (gx + 1, gy),
+    _connected(grid, (*doors, *((x + 1, y) for (x, y), (_, _, half) in doors.items() if half),
+                      garden_door, (gx + 1, gy),
                       *((x, y + 1) for x, y in services.values())))
     tilemap, chr_bytes, pal, tiles, colors = pack_graphics(image, building, lamps)
     if grid[KAEL[1]][KAEL[0]] != "kael":
@@ -484,6 +559,7 @@ def story_map(layout=None, definitions=None):
         "services": services,
         "region": "woods",
         "grid": grid,
+        "subtile": subtile,
         "spawn": SPAWN,
         "spawn_at": SPAWN_AT,
         "warps": [],

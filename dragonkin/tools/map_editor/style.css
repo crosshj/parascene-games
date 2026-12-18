@@ -17,3 +17,11 @@ dialog{background:#202825;border:1px solid #586659;border-radius:10px;color:inhe
 
 .builder{display:flex;gap:18px}.builder>div{min-width:0}.builder .pixelScroll{max-width:38vw;max-height:50vh}
 .builder h3{font-size:14px;margin:8px 0}.builder canvas{cursor:crosshair}#objectDialog input[type=number]{width:5em}
+
+#shopTools{border-top:1px solid #445148;padding-top:7px}
+#shopBrushes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:5px 0}
+#shopBrushes button{font-size:11px;padding:4px 0}
+#shopBrushes canvas{margin:auto auto 3px;cursor:pointer}
+#shopTools small{display:block;color:#bac8bc}
+#shopBrushes [aria-pressed=true]{border-color:#ecff8e;background:#425b48}
+.atlas{min-height:160px}

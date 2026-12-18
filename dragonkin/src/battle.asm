@@ -127,6 +127,51 @@ BattleActors:
 	.db 184, 120, THERON_STAND, THERON_ATTR
 	.db 200, 136, MIRA_STAND, MIRA_ATTR
 
+; Party slot X, Y coordinates indexed by (party_count - 1) * 8 + slot * 2.
+; Centered on (176, 112) along the clearing diagonal; 4 heroes keep the original layout.
+PartyFormations:
+	.db 176, 112, 176, 112, 176, 112, 176, 112 ; 1 hero
+	.db 164, 100, 188, 124, 188, 124, 188, 124 ; 2 heroes
+	.db 160,  96, 176, 112, 192, 128, 192, 128 ; 3 heroes
+	.db 152,  88, 168, 104, 184, 120, 200, 136 ; 4 heroes
+
+; Input: A = party slot (0..3). Output: $005b = X, $005a = Y.
+; Preserves X, Y, and processor flags (including 16-bit X).
+PartySlotPos:
+	php
+	rep #$10
+	.index 16
+	phx
+	sep #$30
+	.accu 8
+	.index 8
+	and #3
+	asl a
+	sta $005b
+	lda.l party_count
+	bne PartyPosClamp
+	lda #1
+PartyPosClamp:
+	cmp #5
+	bcc PartyPosIndex
+	lda #4
+PartyPosIndex:
+	dec a
+	asl a
+	asl a
+	asl a
+	ora $005b
+	tax
+	lda.l PartyFormations,x
+	sta $005b
+	lda.l PartyFormations+1,x
+	sta $005a
+	rep #$10
+	.index 16
+	plx
+	plp
+	rts
+
 ; Strike tile, then windup tile, for Kael, Lyra, Theron, and Mira.
 PartySwing:
 	.db KAEL_HIT, KAEL_WIND
@@ -220,23 +265,24 @@ HideBattleSlots:
 	.accu 8
 	ldx #$0004
 BattleActor:
-	lda.l BattleActors,x
-	sta $005b
-	inx
-	lda.l BattleActors,x
-	sta $005a
-	inx
-	lda.l BattleActors,x
-	sta $005c
-	inx
-	lda.l BattleActors,x
-	sta $005d
-	inx
+	.accu 8
+	.index 16
 	txa
 	lsr a
 	lsr a
-	dec a
 	sta $005e
+	dec a
+	jsr PartySlotPos
+	.accu 8
+	.index 16
+	lda.l BattleActors+2,x
+	sta $005c
+	lda.l BattleActors+3,x
+	sta $005d
+	inx
+	inx
+	inx
+	inx
 	jsr PoseSwing
 	.accu 8
 	jsr PartyResultPose
@@ -310,20 +356,19 @@ DamageFirst:
 	stx $009d
 	lda.l btl_dtarget
 	beq DamageEnemy
-	asl a
-	asl a
-	tax
+	dec a
+	jsr PartySlotPos
 	; Right-align at the ally's left edge, centered on the torso.
 	lda $009d
 	asl a
 	asl a
 	asl a
 	clc
-	adc.l BattleActors,x
+	adc $005b
 	sec
 	sbc #26
 	sta $0098
-	lda.l BattleActors+1,x
+	lda $005a
 	clc
 	adc #4
 	bra DamageY
@@ -427,6 +472,12 @@ PartyPoseDead:
 	sep #$10
 	.index 8
 	tax
+	lda.l active_ids,x
+	cmp #$ff
+	bne PartyFallen
+	lda #$f0
+	sta $005a
+PartyFallen:
 	lda.l PartyDead,x
 	rep #$10
 	.index 16
@@ -616,34 +667,29 @@ MarkSlot:
 	cmp #5
 	bcs MarkHide
 	sta $005e
-	asl a
-	asl a
-	tax
-	lda $005e
-	beq MarkEnemyX
-	lda.l BattleActors,x
+	cmp #0
+	beq MarkEnemyPos
+	dec a
+	jsr PartySlotPos
+	lda $005b
 	clc
 	adc #4
-	bra MarkStoreX
-MarkEnemyX:
-	lda.l BattleActors,x
-	clc
-	adc #ENEMY0_MARK_DX
-MarkStoreX:
 	sta $005b
-	inx
-	lda $005e
-	beq MarkEnemyY
-	lda.l BattleActors,x
+	lda $005a
 	sec
 	sbc #6
-	bra MarkStoreY
-MarkEnemyY:
-	lda.l BattleActors,x
+	sta $005a
+	bra MarkEmit
+MarkEnemyPos:
+	lda.l BattleActors
+	clc
+	adc #ENEMY0_MARK_DX
+	sta $005b
+	lda.l BattleActors+1
 	clc
 	adc #ENEMY0_MARK_DY
-MarkStoreY:
 	sta $005a
+MarkEmit:
 	lda $005b
 	sta.l btl_oam+80
 	lda $005a
@@ -664,12 +710,14 @@ LevelIconEach:
 	lda.l VictoryBits,x
 	and.l victory_pending
 	beq LevelIconNext
+	txa
+	jsr PartySlotPos
 	phx
 	txa
 	asl a
 	asl a
 	tax
-	lda.l BattleActors+4,x
+	lda $005b
 	clc
 	adc #4
 	sta.l btl_oam+80,x
@@ -677,7 +725,7 @@ LevelIconEach:
 	lsr a
 	lsr a
 	clc
-	adc.l BattleActors+5,x
+	adc $005a
 	sec
 	sbc #17
 	sta.l btl_oam+81,x

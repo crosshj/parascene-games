@@ -1,12 +1,10 @@
 # The Last Dragonkin — SNES development roadmap
 
-Review snapshot from December 17, 2026 at commit `6de390e`. The status and estimates below describe that revision. The sequence of work is a recommendation.
+See [working status](STATUS.md) for implemented features and verification notes.
 
 **Next milestone — The First Awakening**
 
-Deliver a playable SNES adventure beginning in Kael's home, introducing Veyrwood and its people, restoring the festival lanterns, preparing the party, defeating the Watchtower Warden, and awakening the Ember Wyrm. Every meaningful change must survive saving and restarting the game.
-
-Start with persistent story state, dialogue, and Bram's lantern quest. Then connect equipment, encounter selection, and the Warden. We have enough of the underlying RPG working to prioritize playable story progression. Each new system or tool should help us finish an adventure.
+Start with Kael’s solo search for the lantern parts in the forest outside Veyrwood. Give players time to get to know him and learn combat before Theron joins. The Watchtower and Ember Wyrm awakening follow the village song. The player should be able to save, restart and use the unlocked ability in battle.
 
 ## 1. What we're making
 
@@ -32,94 +30,13 @@ The [SNES port plan](PLAN_snes_port.md) defines the first release. The [prototyp
 
 Treat each finish line as a shippable milestone so we can release, learn, and improve along the way.
 
-## 2. Where we are today
-
-The original port plan describes a four-bank ROM with a title screen, music, and no gameplay. At the reviewed revision, the build is a **1 MiB ROM** with multiple interconnected gameplay systems. Several older plans still describe earlier stages of implementation.
-
-### Verification
-
-Running `npm test` from [dragonkin/](../) exercised isolated assembly routines, data validation, and emulated gameplay.
-
-| Measurement | Result |
-|---|---:|
-| Automated tests | 70 |
-| Passed | 70 |
-| Failed | 0 |
-| Skipped | 0 |
-| Runtime | 129 seconds |
-
-This review combined documentation, source inspection, generated build artifacts, and the automated suite. It did not include an independent manual playthrough, the Windows Mesen sprite/audio regression, or physical hardware verification. Player acceptance of the rebuilt menu, victory, and rest interactions remains open in the [field menu checklist](PLAN_field_menu.md).
-
-### Subsystem assessment
-
-“Established” means the foundation works. Content coverage, balance, polish, and release verification remain separate work.
-
-| Subsystem | Status | Assessment |
-|---|---|---|
-| Native SNES engine | Established | 65816 assembly, WLA-DX, CMake/Ninja, ROM generation and validation. |
-| Boot and presentation | Established | Studio splashes, title, transitions, music, development ROM. |
-| Field exploration | Established | Scrolling, movement, collision, camera, doors, stairs, transitions and interactions. |
-| World geography | Partial | Extensive generated geography exists. Most locations still need meaningful gameplay. |
-| Veyrwood | Established | Functional town with buildings, interiors, services and interactive objects. |
-| Battle engine | Established | ATB combat, encounter transitions, damage, victory, defeat and field restoration. |
-| Battle variety | Partial | One principal working encounter. Multiple enemies and bosses need integration. |
-| Character progression | Established | Individual XP, levels, growth profiles, stat increases and victory presentation. |
-| Field menu | Partial | Party, status, HP/MP, item usage and navigation work. Additional commands remain. |
-| Equipment | Partial | Data and tested stat-changing routines exist. Player-facing equipment management remains. |
-| Inventory and economy | Partial | Currency, consumables, purchases, storage and rewards exist. The broader economy remains. |
-| Farming and village life | Established | Garden, growth, shipping, cooking, storage, calendar and weather foundations. |
-| Saving | Partial | Three diary records, SRAM, checksums and versioning. Campaign persistence and title Continue remain. |
-| Quest systems | Partial | A town board job demonstrates acceptance, delivery and one-time rewards. |
-| Narrative events | Major work remaining | Need reusable scenes, objectives, choices and consequences. |
-| Dragon awakening | Partial | Battle command implementation exists. Story-driven unlocking remains. |
-| Music and sound | Established | TAD integration, music and effects tooling, browser sound-test harness. |
-| Content authoring | Partial | Strong map, tile, data and asset tooling. Story authoring is the biggest missing piece. |
-| Testing and debugging | Established | Headless emulator, WRAM inspection, screenshots, scripted gameplay and regression tests. |
-| Complete campaign | Major work remaining | The main narrative still needs to become a finishable experience. |
-
-### What already works well
-
-**RPG progression.** Explore → encounter an enemy → fight with the party → receive XP and crowns → level up → return to town → recover, purchase supplies and manage resources → explore again.
-
-The [shared battle core](../src/battle-core.asm) and [tests](../tests/battle/) cover equipment restrictions, healing limits, fallen party members, experience thresholds, repeated rewards, battle rollback and party state preservation. These interactions become increasingly difficult to debug as an RPG grows. Preserve that coverage when adding new commands.
-
-**Village life.** Veyrwood has functional doors and interiors, rest, purchases, growing crops, storage and refrigeration, cooking and eating, shipping and payment, seasons and weather, a job board, and diary saves. These give the player a chance to live in the village and get to know its families before the invasion.
-
-**Production tools.** The reviewed build contained 48 generated story map files, including 30 Veyrwood room maps. The source contains 22 [enemy definitions](../data/enemies/) and 14 [equipment definitions](../data/equipment/). These counts measure available material. Each location, enemy, and item still needs its own gameplay integration and verification.
-
-## 3. What is holding us back?
+## 2. Remaining work
 
 ### A. Narrative events
 
-Locations, battles, objects, menus, resources, and a story exist. We need a reusable way to connect them. Use Bram's lantern quest as the first example.
+Extend [spoken scenes](../src/scenes.asm) so new quests can be authored primarily as data. Use the [festival](../src/festival.asm) and [village song](../src/village-song.asm) as references for dialogue, choices, objectives and consequences.
 
-1. Talk to Bram and learn that three lantern parts are missing.
-2. Receive an objective and explore to collect the parts.
-3. Return to Bram. His dialogue responds to the player's progress.
-4. Turn in the parts, receive the reward once, and restore the festival decorations.
-5. Unlock the village song and advance the story.
-
-Author this sequence primarily as data. Generalize the stateful interaction already demonstrated by the [town board](../src/town-services.asm). Each new quest should require progressively less assembly work.
-
-The following is a proposed event vocabulary. Implement the subset needed for the first quest, then add operations as scenes require them.
-
-| Operation | Purpose |
-|---|---|
-| `SAY` | Display dialogue with a speaker. |
-| `CHOICE` | Present a decision. |
-| `IF_FLAG` | Branch based on previous events. |
-| `SET_FLAG` | Record a permanent change. |
-| `GIVE_ITEM` | Grant an item. |
-| `TAKE_ITEM` | Consume an item. |
-| `SET_OBJECTIVE` | Update the current quest. |
-| `START_BATTLE` | Launch a specified encounter. |
-| `MOVE_ACTOR` | Stage a character. |
-| `SET_OBJECT` | Change an object or its visibility. |
-| `PLAY_MUSIC` | Change the scene's music. |
-| `FADE` | Control presentation. |
-| `WARP` | Transfer the party. |
-
-Use the existing Python packing workflow to validate references and compile compact SNES data.
+Add operations as scenes need them, including encounter selection, actor movement, object changes, music, fades and warps. Validate references and compile compact SNES data with the existing Python packers.
 
 ### B. Encounter-driven battles
 
@@ -131,19 +48,7 @@ Make the forest encounter and the Warden use the same engine. Preserve the exist
 
 ### C. Campaign persistence
 
-The [diary](../src/town-save.asm) already uses three 2 KiB records within 8 KiB of SRAM, with a version and checksum. Define the complete persistent game state and extend the format deliberately.
-
-| State | Examples |
-|---|---|
-| Party | HP, MP, XP, levels, equipment, membership |
-| Inventory | Items, quantities, currency, equipment ownership |
-| World | Open doors, collected treasures, defeated enemies |
-| Story | Chapter, quest stages, decisions, awakening |
-| Location | Map and safe resume point |
-| Village | Crops, storage, calendar, shipments, jobs |
-| Relationships | Bonds, recruited characters, completed conversations |
-
-Add New Game and Continue at the title. Test a meaningful story decision across save, power-off, and reload. Verify that the world reflects the decision and that invalid saves are handled safely.
+Extend the [v4 diary](../src/town-save.asm) to record boss victories, the awakening, later chapter decisions and persistent world changes such as collected treasures. Define safe resume points beyond Kael's home. Preserve older saves and test invalid records, defeat, retry and reload after victory.
 
 ### D. From map editing to game authoring
 
@@ -153,54 +58,41 @@ Extend the editor in this order, alongside scenes that need each feature.
 
 1. Collision overlay and editing.
 2. Spawn points and warp destinations.
-3. Named landmarks.
-4. NPC placement.
-5. Interactive objects.
-6. Encounter triggers.
-7. Story conditions and event references.
-8. Quest and scene visualization.
+3. Extend Veyrwood's landmark, NPC and interactive object placement to other maps.
+4. Encounter triggers.
+5. Story conditions and event references.
+6. Quest and scene visualization.
 
 Eventually, selecting the Old Well should reveal its interaction, available dialogue, required story conditions, destination and connected events. Keep the generator and editor in agreement about which data owns each property. We can keep producing the game while the editor grows.
 
-## 4. Next milestone — The First Awakening
+## 3. Next milestone — The First Awakening
 
-Make the opening playable from waking up in Veyrwood through defeating the Watchtower Warden and unlocking Ember Wyrm. This gives the player a miniature RPG adventure with a beginning, a climax and a tangible transformation unique to Dragonkin.
+### First priority — Kael alone in the forest
 
-### Player experience
+The current town pickups and scripted Briarwolf fight let players finish *A Festival Mended* without leaving Veyrwood. The [first morning plan](veyrwood-morning-maps.html) sends Kael through the gate alone. The [prototype search rules](PROTOTYPE_dragonkin.md) place the parts at North Clearing, Lantern Grove and South Trail (tiles 6, 12 and 35).
 
-1. Start a new game.
-2. Meet Kael and his companions, Lyra, Theron and Mira.
-3. Learn about the Lantern Festival.
-4. Speak with Bram.
-5. Recover the missing lantern parts.
-6. Encounter and defeat a Briarwolf.
-7. Return to town and receive a reward.
-8. Rest, buy supplies and equip an upgrade.
-9. Speak with the elder at the well.
-10. Travel to the Watchtower.
-11. Defeat the Watchtower Warden.
-12. Return to the elder and complete the awakening.
-13. Use Ember Wyrm in a subsequent battle.
-14. Save, restart, and continue with the awakening preserved.
+1. Move the three pickups out of town. Use the existing Lantern Grove and establish North Clearing and South Trail as distinct, reachable sites. Update Bram’s directions and the Journal.
+2. Give Kael brief reactions at familiar landmarks that reveal what the festival and the people back home mean to him.
+3. Provide a simple field map showing the village gate, Kael’s position and broad search areas for missing parts. Leave the exact spots for the player to discover. Clear each hint as its part is found.
+4. Introduce weaker enemies through [low-frequency random encounters on designated routes](PLAN_snes_port.md). Let solo Kael practice attacking, defending and healing between stretches of exploration. Keep town safe and remove the town battle requirement from Bram’s turn-in.
+5. Update the [controller-only walkthrough](captures.md#walk-both-festival-quests-from-a-new-game). Verify that a mid-search save preserves collected parts and map hints, that all three parts can be found in any order, and that returning to Bram pays once, recruits Theron and opens the song quest.
 
-### Implementation order
+**Playtest goal.** A new player can find the clearings using the map, learn combat without grinding and return home with a sense of who Kael is.
+
+### After the solo search — The Watchtower and awakening
 
 | Order | Work | Completion test |
 |---:|---|---|
-| 1 | Consolidate documentation and state definitions | The current ROM's behavior is recorded reliably. |
-| 2 | Campaign flags, save extension, New Game and Continue | A world change survives a restart. |
-| 3 | Dialogue, conditions and basic event execution | Bram remembers the player's progress. |
-| 4 | Lantern quest and interactive pickups | Collect three parts and receive the reward exactly once. |
-| 5 | Equipment screen and one purchasable upgrade | Buying and equipping a weapon changes battle damage. |
-| 6 | Encounter definitions and battle dispatch | Two different enemies can be fought through the same engine. |
-| 7 | Watchtower Warden and boss behavior | A distinct boss can be won, lost and retried. |
-| 8 | Awakening and dragon command | Story progression unlocks Ember Wyrm. |
-| 9 | Automated opening walkthrough | The whole sequence completes from a fresh game. |
-| 10 | Player testing and balancing | The opening is understandable, enjoyable and stable. |
+| 1 | Balance shop prices | Quest rewards give players a meaningful choice between supplies and upgrades. |
+| 2 | Extend forest encounter selection to bosses | The same engine runs forest enemies and the Warden independently of the trigger. |
+| 3 | Connect the Watchtower route and boss | The player can reach the Warden, lose, retry and win. Only victory advances the story. |
+| 4 | Return to the elder and awaken Ember Wyrm | The player can use the newly unlocked command in a subsequent battle. |
+| 5 | Extend the diary and automated walkthrough | A fresh game reaches the awakening through ordinary inputs. Continue preserves the unlock and prevents duplicate rewards. |
+| 6 | Playtest the opening on a second emulator or hardware | Check pacing, navigation, audio, menu and rest interactions, difficulty and diary persistence. |
 
 Defer additional standalone gameplay systems until this sequence works.
 
-## 5. How the tools fit together
+## 4. How the tools fit together
 
 The intended production workflow combines the tools we already have with story authoring and chapter testing still to come.
 
@@ -262,24 +154,13 @@ Maintain two kinds of walkthrough.
 
 See the [macOS setup](development-macos.md), [capture commands](captures.md), [Windows and MesenCE workflow](development-windows.md), and [release instructions](releases.md). Rebuild both ROMs after source changes and exercise the full boot sequence on the release ROM.
 
-## 6. Roadmap through completion
+## 5. Roadmap through completion
 
-The [original roadmap](dragonkin-roadmap.html) identifies six useful milestones. Implementation has progressed in several of them at once.
-
-| Original milestone | Assessment |
-|---|---|
-| Character progression | Substantially established. |
-| Attrition and recovery | Core implemented. Encounter variety remains. |
-| Economy and equipment | Partially implemented. |
-| Functional world | Substantial progress beyond the original plan. |
-| Narrative progression | Early foundations. |
-| Mechanical depth | Some systems already implemented ahead of schedule. |
-
-Organize future development around playable chapters. Build the supporting systems as each chapter needs them.
+Organize development around playable chapters. Build the supporting systems as each chapter needs them.
 
 ### Phase 1 — The First Awakening
 
-Establish the complete gameplay and authoring foundation described in section 4. Connect campaign state, saving and Continue, dialogue and event commands, the lantern quest, equipment and upgrades, multiple encounter types, the Warden and Ember Wyrm.
+Complete Kael’s solo forest search, the Watchtower route, Warden battle and persistent awakening described in section 3.
 
 **Exit condition.** A player can complete the opening adventure, become stronger, unlock a dragon ability and retain that progress.
 
@@ -290,14 +171,12 @@ Give the player reasons to care about Veyrwood.
 - Give villagers names, routines and relationships.
 - Integrate existing village services into the opening.
 - Complete the Lantern Festival.
-- Introduce Lio and the village song.
-- Let the player choose whether the keepers carry the melody or the whole village learns it.
 - Recover the sanctuary seal.
 - Defeat the Sanctuary Sentinel.
 - Reveal Kael's mother's message.
 - Introduce festival music and evening presentation.
 
-Use farming, cooking, jobs, the calendar and home life in the story. Let the player help a baker, grow ingredients, deliver food, repair lanterns and learn about the families who live there. When the invasion comes, the player understands what is being lost.
+Use farming, cooking, jobs, the calendar and home life in the story. Let the player help a baker, grow ingredients, deliver food and learn about the families who live there. When the invasion comes, the player understands what is being lost.
 
 **Keep story time and calendar time separate.** The prototype depicts a specific festival morning and subsequent attack. The SNES game has a recurring calendar with seasons and weather. Let the player rest, farm and explore freely. A deliberate story action should advance the festival and raid so an ordinary night of rest cannot skip the festival or destroy the village prematurely.
 
@@ -349,9 +228,9 @@ Finish the remaining meaningful version 0.24 content.
 
 - Ashen Coast, Drowned Memory, Tide Observatory and the Root-Crowned Gate.
 - Optional quests and additional companions.
-- Formation and reserve management.
+- Support multiple reserves and reserve selection before recruiting a sixth hero. Migrate existing party records.
 - Expanded equipment, gem socketing and progression, and crafting.
-- Character bonds, campfire scenes and Team Arts.
+- Expand bond consequences and Team Arts, and add campfire scenes.
 - Additional dragon forms.
 - Chronicle and lore.
 
@@ -382,14 +261,14 @@ By this stage, most work on a new region should involve authoring content. If ev
 - Verify across emulators and physical hardware where available.
 - Finalize distribution and release documentation.
 
-## 7. What to defer
+## 6. What to defer
 
 | Feature | Recommendation |
 |---|---|
 | Online Aetheryn | Defer until the single-player game has a complete chapter. |
 | Additional continents | Keep the plans and generated foundations. Develop them when their stories are ready. |
 | More farming complexity | Use the existing systems in authored quests first. |
-| Full crafting economy | Introduce a meaningful upgrade path first. |
+| Full crafting economy | Balance the existing gear shops first. |
 | Extensive gem fusion | Wait until equipment and basic gems work together. |
 | Large recruitable cast | Establish the original four characters and their identities first. |
 | Comprehensive editor rewrite | Extend the current editor as production demands. |
@@ -398,7 +277,7 @@ By this stage, most work on a new region should involve authoring content. If ev
 
 Preserve the [online plan](PLAN_online.md) as an optional enhancement independent of the native single-player game. The browser emulator and shared-memory experiments give us a way to explore presence later.
 
-## 8. Technical risks to address early
+## 7. Technical risks to address early
 
 ### ROM and hardware budgets
 
@@ -426,34 +305,11 @@ Give characters, enemies, buildings and quests stable identities independent of 
 
 ### Documentation drift
 
-Several plans describe systems that have since been substantially implemented. Keep the existing plans as design history and subsystem references, including the [field menu and rest handoff](PLAN_field_menu_and_rest.md). Maintain three small living documents as the project grows.
+Several plans describe systems that have since been substantially implemented. Keep the existing plans as design history and subsystem references, including the [field menu and rest handoff](PLAN_field_menu_and_rest.md). Keep [STATUS.md](STATUS.md) current and add two references as the project grows.
 
 | Proposed document | Purpose |
 |---|---|
-| `STATUS.md` | What works, what is partial, what comes next and what has been verified. |
 | `CAMPAIGN.md` | Required story beats, optional content, dependencies and chapter completion criteria. |
 | `SYSTEMS.md` | Runtime architecture, state ownership, data formats, tools and hardware budgets. |
 
 Update the relevant status and acceptance evidence with each completed system so future sessions have an accurate starting point.
-
-## 9. How far along are we?
-
-These are rough engineering judgments at the review revision. They are independent estimates of maturity, with no exhaustive task inventory or schedule behind them. Content production, writing, balancing, art and integration still account for a substantial amount of work.
-
-| Area | Estimated maturity |
-|---|---:|
-| Underlying SNES technology | 75–85% |
-| Development and testing infrastructure | 70–80% |
-| Core RPG gameplay systems | 50–65% |
-| World and content authoring tools | 45–60% |
-| First complete playable chapter | 25–35% |
-| Full playable prototype adaptation | 10–20% |
-| Entire envisioned campaign | Too early to estimate reliably |
-
-## 10. Immediate recommendation
-
-Prioritize **The First Awakening**. Begin with persistent story state, dialogue, and Bram's lantern quest. Let a player accept the quest, collect a part, save, restart, and hear Bram acknowledge the progress. Complete the turn-in once, restore the decorations, and verify the change survives another reload.
-
-Then connect the equipment upgrade, encounter selection, the Watchtower Warden, and the Ember Wyrm unlock. Prove the full experience through ordinary controller play.
-
-We've built enough machinery to develop Dragonkin through its adventures, characters and consequences. Veyrwood already has a life of its own. Give the player a home worth remembering before we take it away.

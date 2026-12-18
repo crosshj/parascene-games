@@ -109,6 +109,10 @@ add_custom_command(
 		"${PACK_DIR}/stack-expected.png"
 		"${PACK_DIR}/cover.png"
 		"${PACK_DIR}/prompt.inc"
+		"${PACK_DIR}/cont-on.row"
+		"${PACK_DIR}/cont-off.row"
+		"${PACK_DIR}/start-on.row"
+		"${PACK_DIR}/start-off.row"
 COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_screens.py"
 		"${PACK_DIR}"
 	DEPENDS
@@ -253,6 +257,10 @@ add_custom_command(
         "${CMAKE_CURRENT_SOURCE_DIR}/src/town-save.asm"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/town-services.asm"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/festival.asm"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/village-song.asm"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/formation.asm"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/scenes.asm"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/gear.asm"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/town-storage.asm"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/town-calendar.asm"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/field-ui-ram.inc"
@@ -336,6 +344,7 @@ add_custom_command(
 		"${CMAKE_CURRENT_SOURCE_DIR}/docs/veyrwood-town-puny.png"
 		"${CMAKE_CURRENT_SOURCE_DIR}/assets/garden.png"
 		"${CMAKE_CURRENT_SOURCE_DIR}/assets/ff1-town-tiles.png"
+		"${CMAKE_CURRENT_SOURCE_DIR}/assets/town-signs.json"
         "${CMAKE_CURRENT_SOURCE_DIR}/assets/farm-tiles.png"
         "${CMAKE_CURRENT_SOURCE_DIR}/assets/veyrwood-farm.json"
         "${CMAKE_CURRENT_SOURCE_DIR}/assets/story-map-edits.json"
@@ -352,10 +361,10 @@ add_custom_command(
 		"${FIELD_ATLAS}"
 		"${CMAKE_CURRENT_SOURCE_DIR}/assets/PUNY_DUNGEON_v1/punyworld-dungeon-tileset.png"
 		"${CMAKE_CURRENT_SOURCE_DIR}/assets/Puny-Characters/Human-Worker-Cyan.png"
-		"${CMAKE_CURRENT_SOURCE_DIR}/assets/Puny-Characters/Orc-Peon-Red.png"
 		"${CMAKE_CURRENT_SOURCE_DIR}/assets/Puny-Characters/Warrior-Blue.png"
 		"${CMAKE_CURRENT_SOURCE_DIR}/assets/Puny-Characters/Archer-Green.png"
 		"${CMAKE_CURRENT_SOURCE_DIR}/assets/Puny-Characters/Mage-Cyan.png"
+		"${CMAKE_CURRENT_SOURCE_DIR}/assets/Puny-Characters/Human-Worker-Red.png"
 	VERBATIM
 )
 

@@ -26,6 +26,11 @@
 .define TOWN_BRAM 20
 .define TOWN_FESTIVAL_PAID 21
 .define TOWN_FESTIVAL_FULL 22
+.define TOWN_SONG 23
+.define TOWN_SWITCH 24
+.define TOWN_WEAPONS 25
+.define TOWN_ARMOR 26
+.define TOWN_EQUIP 27
 .define TOWN_DIARY 32
 .define TOWN_DIARY_SLOTS 33
 .define TOWN_DIARY_CONFIRM 34
@@ -45,6 +50,7 @@ TownClearState:
 	bpl TownClearState
 	lda #1
 	sta.l town_day
+	jsr ReserveInit
 	plx
 	plp
 	rtl
@@ -83,8 +89,6 @@ TownCheckHome:
 	lda #TOWN_CALENDAR
 	jmp TownOpenChoice
 TownHomeFurniture:
-	cmp #4
-	beq TownCheckDiary
 	cmp #3
 	bne TownAdditionalObject
 	lda tile_y
@@ -94,10 +98,9 @@ TownHomeFurniture:
 	bne TownAdditionalObject
 TownCheckBed:
 	jmp TownSleep
-TownCheckDiary:
-	lda tile_y
-	cmp #4
-	bne TownNoObject
+TownOpenSave:
+	.accu 8
+	.index 8
 	lda #0
 	sta.l diary_notice
 	ldy #0
@@ -135,7 +138,7 @@ TownHarvestPrompt:
 TownPlantPrompt:
 	jsr FarmPlantingChoice
 TownOpenChoice:
-	ldy #1
+	ldy #0
 TownOpenDialog:
 	sta.l town_dialog
 	tya
@@ -160,6 +163,18 @@ TownNonStorageInput:
 	bcc TownChoiceInput
 	jmp DiaryInput
 TownChoiceInput:
+	cmp #TOWN_WEAPONS
+	bcc TownEarlierGearInput
+	jmp GearInput
+TownEarlierGearInput:
+	cmp #TOWN_SWITCH
+	bne TownNotSwitch
+	jmp FormationInput
+TownNotSwitch:
+	cmp #TOWN_SONG
+	bcc TownEarlierInput
+	jmp SongInput
+TownEarlierInput:
 	cmp #TOWN_JOURNAL
 	bcc TownRegularChoice
 	jmp FestivalInput
@@ -260,7 +275,10 @@ TownDayMax:
 	sec
 	rtl
 TownCancel:
+	lda.l field_ui
+	beq TownFieldDone
 	jsr TownClose
+TownFieldDone:
 	rtl
 TownClose:
 	lda #0
@@ -291,6 +309,18 @@ TownComposeOther:
 	bcc TownComposeChoice
 	jmp DiaryCompose
 TownComposeChoice:
+	cmp #TOWN_WEAPONS
+	bcc TownEarlierGearCompose
+	jmp GearCompose
+TownEarlierGearCompose:
+	cmp #TOWN_SWITCH
+	bne TownNotSwitchCompose
+	jmp FormationCompose
+TownNotSwitchCompose:
+	cmp #TOWN_SONG
+	bcc TownEarlierCompose
+	jmp SongCompose
+TownEarlierCompose:
 	cmp #TOWN_JOURNAL
 	bcc TownRegularCompose
 	jmp FestivalCompose
@@ -535,7 +565,169 @@ FarmWriteMask:
 	jsr TownCopyText
 .endm
 
+; Input: 16-bit A/X/Y, Y = tile_y * map_w + tile_x, feet_x/feet_y = pixel point.
+; Output: C set if point is blocked, C clear if open. Preserves 16-bit A/X/Y.
+StoryColSolid:
+	.accu 16
+	.index 16
+	sep #$20
+	.accu 8
+	lda [col_ptr],y
+	and #$0f
+	beq StoryColOpen
+	lsr a
+	bcs StoryColHit
+	dec a
+	beq StoryColTop
+	dec a
+	beq StoryColBot
+	dec a
+	beq StoryColLeft
+	dec a
+	beq StoryColRight
+	bra StoryColHit
+StoryColTop:
+	lda feet_y
+	and #$08
+	beq StoryColHit
+	bra StoryColOpen
+StoryColBot:
+	lda feet_y
+	and #$08
+	bne StoryColHit
+	bra StoryColOpen
+StoryColLeft:
+	lda feet_x
+	and #$08
+	beq StoryColHit
+	bra StoryColOpen
+StoryColRight:
+	lda feet_x
+	and #$08
+	bne StoryColHit
+StoryColOpen:
+	rep #$20
+	.accu 16
+	clc
+	rtl
+StoryColHit:
+	rep #$20
+	.accu 16
+	sec
+	rtl
+
+; Input: 8-bit A, 16-bit X/Y. $60 = warp x, $62 = dest map, $65 = raw side byte.
+; Saves bit 7 of $65 (half-tile X straddling x and x+1) in $5b and strips it
+; from $65. Output: C set if player matches warp X.
+StoryWarpMatchX:
+	.accu 8
+	.index 16
+	lda $65
+	and #$80
+	sta $5b
+	lda $65
+	and #$7f
+	sta $65
+	cmp #WARP_NORTH_DOOR
+	bne StoryWarpCheckFarm
+	lda $5b
+	bne StoryWarpHalfX
+StoryWarpCheckFarm:
+	lda $62
+	cmp #TOWN_FARM_MAP
+	bne StoryWarpNormX
+StoryWarpHalfX:
+	rep #$20
+	.accu 16
+	lda player_x+1
+	lsr a
+	lsr a
+	lsr a
+	lsr a
+	sep #$20
+	.accu 8
+	cmp $60
+	beq StoryWarpXHit
+	clc
+	rtl
+StoryWarpNormX:
+	lda $60
+	cmp tile_x
+	beq StoryWarpXHit
+	clc
+	rtl
+StoryWarpXHit:
+	sec
+	rtl
+
+; Input: 8-bit A, 16-bit X/Y. $60/$61 = door tile_x/tile_y.
+; Output: C set if player_y+1 reaches the door face (adjusted for top-half walls).
+StoryWarpDoorHit:
+	.accu 8
+	.index 16
+	phy
+	rep #$20
+	.accu 16
+	lda $61
+	and #$00ff
+	tay
+	beq StoryWarpRow0
+	lda #$0000
+StoryWarpMul:
+	clc
+	adc map_w
+	dey
+	bne StoryWarpMul
+StoryWarpRow0:
+	pha
+	lda $60
+	and #$00ff
+	clc
+	adc 1,s
+	tay
+	pla
+	sep #$20
+	.accu 8
+	lda [col_ptr],y
+	and #$0f
+	cmp #$02
+	beq StoryWarpHalf
+	rep #$20
+	.accu 16
+	lda $61
+	and #$00ff
+	asl a
+	asl a
+	asl a
+	asl a
+	sec
+	sbc #4
+	bra StoryWarpCmp
+StoryWarpHalf:
+	.accu 8
+	rep #$20
+	.accu 16
+	lda $61
+	and #$00ff
+	asl a
+	asl a
+	asl a
+	asl a
+	sec
+	sbc #2
+StoryWarpCmp:
+	.accu 16
+	cmp player_y+1
+	sep #$20
+	.accu 8
+	ply
+	rtl
+
+.include "scenes.asm"
 .include "festival.asm"
+.include "village-song.asm"
+.include "formation.asm"
+.include "gear.asm"
 .include "town-services.asm"
 .include "town-storage.asm"
 .include "town-calendar.asm"

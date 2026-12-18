@@ -5,13 +5,13 @@
 .define FEST_MENDED 16
 .define FEST_READY FEST_ACCEPTED+FEST_WICK+FEST_GLASS+FEST_FRAME
 
-FestivalX: .db FESTIVAL_BRAM_X, FESTIVAL_WICK_X, FESTIVAL_GLASS_X, FESTIVAL_FRAME_X
-FestivalY: .db FESTIVAL_BRAM_Y, FESTIVAL_WICK_Y, FESTIVAL_GLASS_Y, FESTIVAL_FRAME_Y
+FestivalX: .db FESTIVAL_BRAM_X, FESTIVAL_WICK_X, FESTIVAL_GLASS_X, FESTIVAL_FRAME_X, FESTIVAL_LIO_X, FESTIVAL_ELDER_X, FESTIVAL_YARD_X
+FestivalY: .db FESTIVAL_BRAM_Y, FESTIVAL_WICK_Y, FESTIVAL_GLASS_Y, FESTIVAL_FRAME_Y, FESTIVAL_LIO_Y, FESTIVAL_ELDER_Y, FESTIVAL_YARD_Y
 FestivalBit: .db 0, FEST_WICK, FEST_GLASS, FEST_FRAME
 FestivalFind:
 	.accu 8
 	.index 8
-	ldx #3
+	ldx #6
 FestivalScan:
 	lda.l FestivalX,x
 	cmp tile_x
@@ -31,16 +31,56 @@ FestivalMatch:
 FestivalJournal:
 	.accu 8
 	.index 8
+	lda.l festival_flags
+	and #FEST_MENDED
+	beq LanternJournal
+	jmp SongJournal
+LanternJournal:
 	lda #TOWN_JOURNAL
 	ldy #0
 	jmp TownOpenDialog
 FestivalInteract:
+	cpx #4
+	bcc FestivalOriginal
+	jmp SongMeet
+FestivalOriginal:
 	cpx #0
-	bne FestivalCrate
-	lda #TOWN_BRAM
-	ldy #0
-	jmp TownOpenDialog
+	beq BramTalk
+	jmp FestivalCrate
+BramTalk:
+	lda.l festival_flags
+	and #$1f
+	beq BramAsk
+	cmp #FEST_READY
+	beq BramReturn
+	and #FEST_MENDED
+	bne BramLit
+	Speak BramProgress
+BramLit:
+	.accu 8
+	Speak BramThanks
+BramAsk:
+	.accu 8
+	lda #SCENE_JOB
+	sta.l scene_action
+	rep #$20
+	.accu 16
+	lda #BramRequest
+	jmp SceneOpen
+BramReturn:
+	.accu 8
+	lda #SCENE_REWARD
+	sta.l scene_action
+	rep #$20
+	.accu 16
+	lda #BramOffer
+	jmp SceneOpen
+BramRequest: .db "BRAM",4," Find my three",1,"lantern parts? A Yes B No",0,0
+BramOffer: .db "BRAM",4," All three parts!",1,"Hand them over? A Yes B No",0,0
+BramProgress: .db "BRAM",4," Still missing parts.",1,"Check your journal.",0,0
+BramThanks: .db "BRAM",4," The lanterns glow!",1,"Listen to Lio's song.",0,0
 FestivalCrate:
+	.accu 8
 	lda.l festival_flags
 	and #FEST_MENDED
 	bne FestivalLit
@@ -126,15 +166,14 @@ FestivalInput:
 	bmi FestivalClose
 	lda edge
 	bpl FestivalIdle
-	lda.l town_dialog
-	cmp #TOWN_BRAM
-	bne FestivalClose
-	lda.l festival_flags
-	and #$1f
-	beq FestivalAccept
-	and #$1f
-	cmp #FEST_READY
-	bne FestivalClose
+	bra FestivalClose
+FestivalIdle:
+	sec
+	rtl
+FestivalClose:
+	jmp TownCancel
+
+FestivalPay:
 	; Check both limits before awarding anything.
 	lda.l btl_pot
 	cmp #254
@@ -155,77 +194,50 @@ FestivalInput:
 	lda.l festival_flags
 	ora #FEST_MENDED
 	sta.l festival_flags
-	lda #TOWN_FESTIVAL_PAID
-	bra FestivalShow
+	lda #HERO_THERON
+	jsr JoinHero
+	Speak LanternReward
 FestivalGoldFull:
 	sep #$20
 	.accu 8
 FestivalFull:
-	lda #TOWN_FESTIVAL_FULL
-	bra FestivalShow
+	Speak LanternFull
 FestivalAccept:
+	.accu 8
 	lda.l festival_flags
 	ora #FEST_ACCEPTED
 	sta.l festival_flags
-	lda #TOWN_JOURNAL
-FestivalShow:
-	sta.l town_dialog
-	jsl FieldMenuCompose
-FestivalIdle:
-	sec
-	rtl
-FestivalClose:
-	jmp TownCancel
+	Speak LanternAccepted
+LanternAccepted: .db "BRAM",4," Wick, glass, frame.",1,"I marked your journal.",0,0
+LanternFull: .db "BRAM",4," Make room for 90G",1,"and two potions first.",0,0
+LanternReward:
+	.db "BRAM",4," Let there be light!",1,"Take 90G and two potions.",0
+TheronEntry:
+	.db "THERON",4," Hear that tune?",1,"Let's find Lio together.",0
+	.db "Theron joined the party.",0,0
 
 FestivalCompose:
+	.accu 8
 	php
 	TownText 4, 6, FestivalTitle
-	lda.l town_dialog
-	cmp #TOWN_FESTIVAL_FULL
-	bne FestivalCheckDone
-	TownText 10, 4, FestivalCapacity
-	jmp FestivalDismiss
-FestivalCheckDone:
 	lda.l festival_flags
 	and #FEST_MENDED
 	beq FestivalPending
 	TownText 9, 4, FestivalThanks
-	lda.l town_dialog
-	cmp #TOWN_FESTIVAL_PAID
-	bne FestivalCompleted
-	TownText 12, 4, FestivalReward
-FestivalCompleted:
 	jmp FestivalDismiss
 FestivalPending:
 	lda.l festival_flags
 	and #$1f
 	bne FestivalActive
-	lda.l town_dialog
-	cmp #TOWN_BRAM
-	beq FestivalOffer
 	TownText 10, 4, FestivalMeet
 	jmp FestivalDismiss
-FestivalOffer:
-	TownText 8, 4, FestivalPlea
-	TownText 10, 4, FestivalAsk
-	TownText 20, 4, FestivalYes
-	plp
-	rtl
 FestivalActive:
 	lda.l festival_flags
 	and #$1f
 	cmp #FEST_READY
 	bne FestivalMissing
-	lda.l town_dialog
-	cmp #TOWN_BRAM
-	beq FestivalReturn
 	TownText 10, 4, FestivalGoBack
 	jmp FestivalDismiss
-FestivalReturn:
-	TownText 9, 4, FestivalReady
-	TownText 20, 4, FestivalGive
-	plp
-	rtl
 FestivalMissing:
 	lda.l festival_flags
 	and #$1f
@@ -269,6 +281,8 @@ FestivalGoBack: .db "RETURN TO BRAM AT BOARD", 0
 FestivalReady: .db "BRAM: ALL THREE PARTS!", 0
 FestivalGive: .db "A GIVE PARTS   B WAIT", 0
 FestivalThanks: .db "BRAM: THE LANTERNS GLOW!", 0
+FestivalReserve: .db "BRAM JOINS THE RESERVE", 0
+FestivalLio: .db "FIND LIO IN THE SQUARE", 0
 FestivalReward: .db "GOT 90G AND 2 POTIONS", 0
 FestivalCapacity: .db "MAKE ROOM FOR 90G AND 2P", 0
 

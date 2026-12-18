@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import { playGame } from '../fixtures/battle/play-game.mjs';
 import { walkToPeon } from '../fixtures/battle/play-peon-encounter.mjs';
 import { address, party, value, seed } from '../fixtures/battle/game-state.mjs';
@@ -33,6 +34,11 @@ test('All four XP meters fill together, then each profile keeps its own remainde
   assert.deepEqual(charging, Array(4).fill(charging[0]));
   assert.ok(charging[0] > 0 && charging[0] < 24, `still below the fastest threshold: ${charging[0]}`);
   assert.equal(value(r.lyra, 'victory_pending'), 0b0010);
+  // The arrow shares OBJ palette 5 with every recruit. Its two colors
+  // must survive changes to the party sprite quantization.
+  const palette = readFileSync(new URL('../../build/party.pal', import.meta.url));
+  assert.equal(palette.readUInt16LE(2 * 2), 0x0000, 'black arrow outline');
+  assert.equal(palette.readUInt16LE(3 * 2), 0x2abe, 'orange arrow fill');
   assert.deepEqual(arrow(r.lyra, 1).slice(2), [0xfd, 0x3b]);
   assert.ok(arrow(r.risen, 1)[1] < arrow(r.lyra, 1)[1]);
   assert.equal(row(r.lyra, 1).toString('ascii', 0, 13), '>Lyra   Lv  4');

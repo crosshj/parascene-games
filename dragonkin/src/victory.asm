@@ -32,8 +32,19 @@ VictoryStartEach:
 	.accu 16
 	lda.l core_oldexp,x
 	sta.l victory_exp,x
+	sep #$20
+	.accu 8
+	txa
+	lsr a
+	cmp.l party_count
+	rep #$20
+	.accu 16
+	lda #0
+	bcs VictoryStoreLeft
 	lda #RULE_VICTORY_EXPERIENCE
+VictoryStoreLeft:
 	sta.l victory_left,x
+VictoryEmpty:
 	sep #$20
 	.accu 8
 	plx
@@ -171,8 +182,12 @@ VictoryThreshold:
 	txa
 	lsr a
 	tax
+	lda.l active_ids,x
+	phx
+	tax
 	lda.l GrowthStep,x
 	tay
+	plx
 	lda.l victory_level,x
 	rep #$20
 	.accu 16

@@ -20,30 +20,17 @@ GLASS = "#507582"
 LIGHT = "#90bdac"
 ROOF_ACCENTS = {"n": "#ba823d", "w": "#ad652e", "c": "#84753d", "p": "#766280"}
 WALL_INK = {"n": "#efe6d4", "w": "#f6e6c4", "c": "#d6e0ec"}
-FACILITIES = {
-    (9, 3): "library",
-    (22, 3): "chapel",
-    (27, 3): "guild",
-    (4, 8): "carpenter",
-    (8, 8): "smithy",
-    (12, 8): "town hall",
-    (19, 8): "clinic",
-    (25, 8): "clothier",
-    (28, 8): "tavern",
-    (5, 13): "farm supply",
-    (9, 13): "general store",
-    (22, 13): "apothecary",
-    (25, 13): "fish shop",
-    (22, 20): "market",
-}
-COUNTERS = {"guild", "carpenter", "smithy", "clinic", "clothier", "farm supply",
+COUNTERS = {"weapon shop", "armor shop", "guild", "carpenter", "smithy", "clinic", "clothier", "farm supply",
             "general store", "apothecary", "fish shop", "market"}
+SHOP_KEEPERS = {"inn", "general store", "apothecary", "weapon shop", "armor shop"}
+KEEPER_SPRITE = Image.open(ROOT / "assets/Puny-Characters/Character-Base.png").convert("RGBA").crop((8, 8, 24, 24))
 FARM_WIDTH, FARM_HEIGHT = 31, 30
 FARM_ENTRANCE = (FARM_WIDTH // 2, FARM_HEIGHT - 1)
 FARM_SPAWN = (FARM_ENTRANCE[0], FARM_ENTRANCE[1] - 1)
 FARM_LAYOUT = ROOT / "assets/veyrwood-farm.json"
 ENTER_NORTH = 5
 EXIT_SOUTH = 4
+HALF_X = 0x80
 
 
 def room_colors(sheet):
@@ -139,6 +126,10 @@ def draw_room(role, number, sheet):
             draw.polygon([(px, y + h // 2 - 3), (px + 2, y + h // 2),
                           (px, y + h // 2 + 3), (px - 2, y + h // 2)], fill=LINEN)
 
+    def keeper(x, y):
+        block(x, y)
+        image.paste(KEEPER_SPRITE, (x * CELL, y * CELL), KEEPER_SPRITE)
+
     if role == "kael":
         bed(3, 4)
         cabinet(4, 4)
@@ -166,6 +157,7 @@ def draw_room(role, number, sheet):
     elif role == "inn":
         rug(92, 119, 72, 20)
         cabinet(6, 4, 4)
+        keeper(8, 5)
         table(6, 6, 4)
         for x in (2, 4, 11, 13):
             bed(x, 4)
@@ -194,11 +186,13 @@ def draw_room(role, number, sheet):
             table(10, y, 3)
     elif role in COUNTERS:
         cabinet(3, 4, 10)
+        if role in SHOP_KEEPERS:
+            keeper(8, 5)
         table(5, 6, 6)
         cabinet(2, 6)
         if role == "clinic":
             bed(12, 7)
-        if role == "smithy":
+        if role == "weapon shop":
             rect(2 * CELL + 3, 6 * CELL + 4, 9, 8, INK)
             rect(2 * CELL + 5, 6 * CELL + 6, 5, 4, GOLD)
         rug(105, 135, 46, 18)
@@ -316,19 +310,18 @@ def add_rooms(maps, town, town_index):
     atlas = InteriorAtlas()
     doors = sorted(town["doors"], key=lambda cell: (cell[1], cell[0]))
     for number, (x, y) in enumerate(doors):
-        role, sheet = town["doors"][x, y]
-        if role == "house":
-            role = FACILITIES.get((x, y), role)
+        role, sheet, half = town["doors"][x, y]
+        flag = HALF_X if half else 0
         image, grid, spawn, exit_cell = draw_room(role, number, sheet)
         check_room(grid, spawn, exit_cell)
-        town["warps"].append((x, y, len(maps), *spawn, ENTER_NORTH))
+        town["warps"].append((x, y, len(maps), *spawn, ENTER_NORTH | flag))
         maps.append({
             "name": f"veyrwood-room-{x}-{y}",
             "title": {"kael": "KAEL'S HOUSE", "house": "VEYRWOOD HOME", "inn": "VEYRWOOD INN"}.get(role, role.upper()),
             "region": town["region"],
             "grid": grid,
             "spawn": spawn,
-            "warps": [(*exit_cell, town_index, x, y, EXIT_SOUTH)],
+            "warps": [(*exit_cell, town_index, x, y, EXIT_SOUTH | flag)],
             "tilemap": atlas.add(image),
             "veyrwood_atlas": True,
             "role": role,

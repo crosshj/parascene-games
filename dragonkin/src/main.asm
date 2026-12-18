@@ -212,6 +212,8 @@
 .define sign_count $0077
 .define sign_open $0078
 .define JOB_BOARD_OPEN 2
+.define SPEECH_OPEN 3
+.define SPEECH_MORE 4
 ; Zero while a sign is held. Once the walker moves, the window counts down
 ; through the stippled tiles. The two light copies hold for two frames.
 ; The two sparse copies hold for one, so the dissolve speeds up as it goes.
@@ -222,13 +224,19 @@
 .define overlay_end $0161
 ; 0 is the blue window block. 1 is the gold signboard block, 128 bytes later.
 .define menu_tone $7F0100
+.define QUICK_LEFT 136
+.define QUICK_TOP 32
+.define QUICK_COLS 14
+.define QUICK_ROWS 8
 .define MENU_TONE_BLUE 0
 .define MENU_TONE_GOLD 1
+.define MENU_TONE_SPEECH 2
 .define text_ptr $0079
 .define text_x $007c
 .define text_y $007d
 .define text_x0 $007e
 .define oam_n $007f
+.define oam_pos $0080
 ; 8.8 pixels per frame. Diagonal uses the same speed on each axis times 181/256.
 .define MOVE_LO $40
 .define MOVE_HI $01
@@ -360,8 +368,7 @@ DevSongWait:
 	.accu 8
 	lda tcc__r0
 	beq DevSongWait
-	jsr EnterField
-	jmp Hold
+	jmp StartFieldDev
 .endif
 	lda #$81
 	sta $4200
@@ -407,6 +414,9 @@ ToTitle:
 	.accu 8
 	jsr UploadTitle
 	.accu 8
+.ifdef STORY_ATLAS
+	jsl TitleCheckSaves
+.endif
 	lda #$02
 	sta phase
 SplashOn:
@@ -437,11 +447,35 @@ TitleIdle:
 	jmp Hold
 
 StartField:
-	sep #$20
+	sep #$30
 	.accu 8
+	.index 8
+.ifdef STORY_ATLAS
+	jsl FadeToBlack
+.endif
+StartFieldDev:
+	sep #$30
+	.accu 8
+	.index 8
+.ifdef STORY_ATLAS
+	jsl TitleCheckSaves
+.endif
 	jsr EnterField
 .ifdef STORY_ATLAS
 	jsl DiaryContinue
+	lda.l field_ui
+	bne StartFieldReady
+	jsl BuildFieldOam
+	.accu 8
+	jsr FlushFieldPpu
+	.accu 8
+	lda #$00
+	sta $2100
+	lda #$81
+	sta $4200
+	cli
+	jsl FadeFromBlack
+StartFieldReady:
 .endif
 	jmp Hold
 
@@ -453,9 +487,7 @@ FieldMain:
 	bne RunBattle
 	jsl FieldControls
 	.accu 8
-	bcc FieldControlsDone
-	jmp Hold
-FieldControlsDone:
+	bcs FieldBuildAndHold
 	lda toast_time
 	beq StoryToastHeld
 	dec toast_time
@@ -467,6 +499,14 @@ StoryToastHeld:
 	.accu 8
 	jsr BattleTouch
 	.accu 8
+FieldBuildAndHold:
+	lda battle
+	bne FieldSkipOam
+	lda.l field_ui
+	cmp #2
+	bcs FieldSkipOam
+	jsl BuildFieldOam
+FieldSkipOam:
 .endif
 	jmp Hold
 .ifdef STORY_ATLAS
@@ -508,6 +548,8 @@ EnterField:
 	jsr UpdateFieldCamera
 	.accu 8
 	jsr UpdateFieldPlayer
+	.accu 8
+	jsl BuildFieldOam
 	.accu 8
 	jsr FlushFieldPpu
 	.accu 8
@@ -761,6 +803,18 @@ StepMove:
 	beq StoryTalkNow
 	lda sign_fade
 	bne SignFading
+	; Gold map signs (sign_open == 1 with sign_count > 0) stay open while facing
+	; them; StoryTalk starts their fade once the walker turns or steps away.
+	; Job-board popups and non-gold notices fade on movement.
+	lda sign_count
+	beq SignFadeCheck
+	lda sign_open
+	cmp #1
+	bne SignFadeCheck
+	lda.l menu_tone
+	cmp #MENU_TONE_GOLD
+	beq StoryTalkNow
+SignFadeCheck:
 	lda held+1
 	and #$0f
 	beq StoryTalkNow
@@ -1388,13 +1442,8 @@ StoryIndexed:
 	clc
 	adc tile_x
 	tay
-	sep #$20
-	.accu 8
-	lda [col_ptr],y
-	rep #$20
-	.accu 16
-	and #$0001
-	bne PointYes
+	jsl StoryColSolid
+	bcs PointYes
 .else
 	cmp #FIELD_MAP_H
 	bcs PointYes
@@ -1502,83 +1551,6 @@ ScreenYOk:
 	sep #$30
 	.accu 8
 	.index 8
-	rts
-
-; Sprite 1. The red peon stands on the Veyrwood grass east of the spawn and
-; blinks. Any other map hides the slot so the sign glyphs keep their places.
-DrawPeon:
-	php
-	sep #$30
-	.accu 8
-	.index 8
-	inc idle_time
-	lda idle_time
-	cmp #PEON_PERIOD
-	bcc PeonTimed
-	stz idle_time
-PeonTimed:
-	stz peon_xh
-	lda.l btl_gone
-	bne PeonHide
-	lda map_id
-	bne PeonHide
-	rep #$20
-	.accu 16
-	lda peon_wx
-	sec
-	sbc camera_x
-	sta peon_sx
-	lda peon_wy
-	sec
-	sbc camera_y
-	sta peon_sy
-	lda peon_sx
-	bmi PeonXNeg
-	cmp #$0100
-	bcs PeonHide16
-	bra PeonShow
-PeonXNeg:
-	cmp #$fff0
-	bcc PeonHide16
-PeonShow:
-	lda peon_sy
-	bmi PeonHide16
-	cmp #$00e0
-	bcs PeonHide16
-	sep #$20
-	.accu 8
-	lda peon_sx+1
-	and #$01
-	beq PeonXLow
-	lda #$04
-	sta peon_xh
-PeonXLow:
-	lda peon_sx
-	sta $2104
-	lda peon_sy
-	sta $2104
-	lda #PEON_STAND
-	ldx idle_time
-	cpx #PEON_HOLD
-	bcc PeonEyes
-	lda #PEON_BLINK
-PeonEyes:
-	sta $2104
-	; Priority 3, OBJ palette 6. The name stays below 256.
-	lda #$3c
-	sta $2104
-	plp
-	rts
-PeonHide16:
-	sep #$20
-	.accu 8
-PeonHide:
-	stz $2104
-	lda #$f0
-	sta $2104
-	stz $2104
-	stz $2104
-	plp
 	rts
 
 .ifdef STORY_ATLAS
@@ -1764,6 +1736,8 @@ RestoreDisplayLoad:
 	stz $2106
 	jsr UpdateFieldCamera
 	jsr UpdateFieldPlayer
+	jsl BuildFieldOam
+	.accu 8
 	jsr FlushFieldPpu
 	.accu 8
 	rts
@@ -1862,9 +1836,7 @@ OpenFieldScreen:
 	sta $2116
 	ldx #0
 FieldPortraitStrip:
-	lda.l PartyOff,x
-	clc
-	adc #PartyChr
+	jsl FormationStrip
 	sta $4302
 	lda #64
 	sta $4305
@@ -1887,6 +1859,18 @@ FieldPortraitStrip:
 	lda #$81
 	sta $4200
 	cli
+	plp
+	rtl
+
+; Keep the PPU blank until the saved field and its clipping window are ready.
+RevealLoadedField:
+	php
+	sep #$30
+	.accu 8
+	.index 8
+	jsr RestoreFieldDisplay
+	.accu 8
+	jsl OpenLoadWindow
 	plp
 	rtl
 
@@ -2289,9 +2273,7 @@ PartyStrip:
 	sta $4305
 	lda.l PartyDst,x
 	sta $2116
-	lda.l PartyOff,x
-	clc
-	adc #PartyChr
+	jsl FormationStrip
 	sta $4302
 	sep #$20
 	.accu 8
@@ -2507,6 +2489,11 @@ FlushFieldPpu:
 	sta $210e
 	xba
 	sta $210e
+.ifdef STORY_ATLAS
+	jsl FlushStoryVBlank
+	.accu 8
+	rts
+.else
 	stz $2102
 	stz $2103
 	lda screen_x
@@ -2522,31 +2509,14 @@ FlushFieldPpu:
 	sta $2104
 	lda #$3e
 	sta $2104
-	; Sprite 0 uses the large size selected by OBJSEL ($2101). The size
-	; bit lives in the OAM high table, separately from the four low-table bytes.
-.ifdef STORY_ATLAS
-	jsr DrawPeon
-	.accu 8
-	jsl DrawStoryOverlay
-	.accu 8
-	.index 8
-.endif
 	stz $2102
 	lda #$01
 	sta $2103
-.ifdef STORY_ATLAS
-	; Sprite 0 and the peon are 16x16. peon_xh is $04 when the peon's X uses bit 8.
-	lda #$0a
-	ora peon_xh
-	sta $2104
-.else
 	lda #$02
 	sta $2104
-.endif
-.ifndef STORY_ATLAS
 	stz $2104
-.endif
 	rts
+.endif
 
 Poll:
 	sep #$20
@@ -2770,7 +2740,9 @@ TitleVBlank:
 	jsr TitleLevel
 	.accu 16
 	pha
+.ifndef STORY_ATLAS
 	jsr UpdatePrompt
+.endif
 	.accu 16
 	pla
 	bra StoreLevel
@@ -2881,6 +2853,7 @@ TitleFade:
 	lsr a
 	rts
 
+.ifndef STORY_ATLAS
 UpdatePrompt:
 	.accu 16
 	lda note
@@ -2939,6 +2912,7 @@ CopyPrompt:
 	rep #$20
 	.accu 16
 	rts
+.endif
 
 .ifdef STORY_ATLAS
 EnterStory:
@@ -2951,10 +2925,16 @@ EnterStory:
 	sta $2100
 	jsr UploadStoryGfx
 	.accu 8
-	; Kael starts on the path south of his door, facing the camera.
-	lda #STORY_OPEN_MAP
+	; The bed occupies (3,4)-(3,5). Start on the first free tile below it.
+	lda #TOWN_HOME_MAP
 	sta map_id
-	jsr LoadStorySpawn
+	rep #$20
+	.accu 16
+	lda #48
+	sta land_px
+	lda #97
+	sta land_py
+	sep #$20
 	.accu 8
 	jsr LoadStoryMap
 	.accu 8
@@ -2988,16 +2968,13 @@ EnterStory:
 	.accu 8
 	jsr FlushFieldPpu
 	.accu 8
-	lda #$0f
-	sta $2100
 	lda #$03
 	sta phase
 	stz frame
 	stz anim_time
 	stz anim_frame
-	lda #$81
-	sta $4200
-	cli
+	; Stay in forced blank with NMI off; StartFieldDev either opens CONTINUE
+	; directly via OpenFieldScreen or fades Kael's room in from black.
 	rts
 
 UploadStoryGfx:
@@ -3006,6 +2983,10 @@ UploadStoryGfx:
 	jsr ClearOam
 	stz overlay_end
 	stz shown_anim
+	lda #0
+	sta.l speech_gfx
+	sta.l scene_loaded
+	sta.l field_oam_ready
 	rep #$20
 	.accu 16
 	lda #StoryChrEnd-StoryChr
@@ -3061,27 +3042,6 @@ UploadStoryGfx:
 	sta $212c
 	lda #$03
 	sta $2105
-	rts
-
-LoadStorySpawn:
-	rep #$30
-	.accu 16
-	.index 16
-	lda map_id
-	and #$00ff
-	asl a
-	asl a
-	asl a
-	asl a
-	asl a
-	tax
-	lda.l StoryHeads+24,x
-	sta land_px
-	lda.l StoryHeads+26,x
-	sta land_py
-	sep #$30
-	.accu 8
-	.index 8
 	rts
 
 LoadStoryMap:
@@ -3352,27 +3312,10 @@ WarpScan:
 	lda [warp_ptr],y
 	sta $65
 	iny
-	; The garden arch is centered on a tile boundary. Match the player's
-	; left edge against the left approach cell for a centered 16px opening.
-	lda $62
-	cmp #TOWN_FARM_MAP
-	bne WarpNormalX
-	rep #$20
-	.accu 16
-	lda player_x+1
-	lsr a
-	lsr a
-	lsr a
-	lsr a
-	sep #$20
+	; The garden arch and 8px-offset building doors straddle a tile boundary.
+	jsl StoryWarpMatchX
 	.accu 8
-	cmp $60
-	beq WarpXOk
-	jmp WarpMore
-WarpNormalX:
-	lda $60
-	cmp tile_x
-	beq WarpXOk
+	bcs WarpXOk
 	jmp WarpMore
 WarpXOk:
 	lda $61
@@ -3429,20 +3372,8 @@ WarpDoor:
 WarpDoorMiss:
 	jmp WarpMore
 WarpOverlap:
-	; Side 3: the sprite top is four pixels into the tile above, over the graphic.
-	rep #$20
-	.accu 16
-	lda $61
-	and #$00ff
-	asl a
-	asl a
-	asl a
-	asl a
-	sec
-	sbc #4
-	cmp player_y+1
-	sep #$20
-	.accu 8
+	; Side 3: the sprite top enters the door graphic (or a top-half wall).
+	jsl StoryWarpDoorHit
 	bcs WarpPlace
 	jmp WarpMore
 WarpStair:
@@ -3498,8 +3429,13 @@ WarpPlace:
 	cmp #TOWN_FARM_MAP
 	beq WarpTownArch
 	cmp #FIRST_TOWN_INTERIOR
-	bcs WarpDestinationReady
+	bcs WarpCheckHalfExit
 	lda #4
+	bra WarpOffset
+WarpCheckHalfExit:
+	lda $5b
+	beq WarpDestinationReady
+	lda #8
 	bra WarpOffset
 WarpTownArch:
 	lda #1
@@ -3584,6 +3520,8 @@ StoryTransition:
 	.accu 8
 	jsr UpdateFieldPlayer
 	.accu 8
+	jsl BuildFieldOam
+	.accu 8
 	jsr FlushFieldPpu
 	.accu 8
 	; Keep the destination dark through the first frame of a town arrival.
@@ -3629,16 +3567,235 @@ StoryShowMap:
 
 .section "StoryText" force
 
-; Region name and sign text are sprites, so they stay put while the field scrolls.
-; The name sits in the upper corner away from the walker and clears itself.
-; A sign is read with A or B. Walking leaves it, and the box fades out.
-DrawStoryOverlay:
+; Append one byte to the WRAM shadow OAM buffer during main-loop building.
+; Callers keep 8-bit A and 16-bit X/Y. Preserves A (OamByte), X, and Y.
+OamZero:
+	.accu 8
+	.index 16
+	lda #0
+OamByte:
+	.accu 8
+	.index 16
+	phx
+	ldx oam_pos
+	sta.l field_oam,x
+	inx
+	stx oam_pos
+	plx
+	rts
+
+; Sprite 1. The red peon stands on the Veyrwood grass east of the spawn and
+; blinks. Any other map hides the slot so the sign glyphs keep their places.
+DrawPeon:
+	php
+	sep #$30
+	.accu 8
+	.index 8
+	inc idle_time
+	lda idle_time
+	cmp #PEON_PERIOD
+	bcc PeonTimed
+	stz idle_time
+PeonTimed:
+	stz peon_xh
+	jsl SceneActor
+	bcc PeonNormal
+	plp
+	rts
+PeonNormal:
+	lda.l btl_gone
+	bne PeonHide
+	lda map_id
+	bne PeonHide
+	rep #$20
+	.accu 16
+	lda peon_wx
+	sec
+	sbc camera_x
+	sta peon_sx
+	lda peon_wy
+	sec
+	sbc camera_y
+	sta peon_sy
+	lda peon_sx
+	bmi PeonXNeg
+	cmp #$0100
+	bcs PeonHide16
+	bra PeonShow
+PeonXNeg:
+	cmp #$fff0
+	bcc PeonHide16
+PeonShow:
+	jsl QuickMenuCoversPeon
+	bcs PeonHide16
+	lda peon_sy
+	bmi PeonHide16
+	cmp #$00e0
+	bcs PeonHide16
+	sep #$20
+	.accu 8
+	lda peon_sx+1
+	and #$01
+	beq PeonXLow
+	lda #$04
+	sta peon_xh
+PeonXLow:
+	lda peon_sx
+	sta.l field_oam+4
+	lda peon_sy
+	sta.l field_oam+5
+	lda #PEON_STAND
+	ldx idle_time
+	cpx #PEON_HOLD
+	bcc PeonEyes
+	lda #PEON_BLINK
+PeonEyes:
+	sta.l field_oam+6
+	; Priority 3, OBJ palette 6. The name stays below 256.
+	lda #$3c
+	sta.l field_oam+7
+	plp
+	rts
+PeonHide16:
+	sep #$20
+	.accu 8
+PeonHide:
+	lda #0
+	sta.l field_oam+4
+	sta.l field_oam+6
+	sta.l field_oam+7
+	lda #$f0
+	sta.l field_oam+5
+	plp
+	rts
+
+; Main time (or forced blank): assemble the complete 544-byte field OAM table
+; in WRAM so VBlank only performs a single short DMA instead of poking $2104.
+BuildFieldOam:
+	php
+	sep #$20
+	.accu 8
+	lda #0
+	sta.l field_oam_ready
+	lda screen_x
+	sta.l field_oam
+	lda screen_y
+	sta.l field_oam+1
+	; facing 0 down, 1 up, 2 right, 3 left. Each has its own stride pair.
+	lda facing
+	asl a
+	clc
+	adc walk_frame
+	asl a
+	sta.l field_oam+2
+	lda #$3e
+	sta.l field_oam+3
+	jsr DrawPeon
+	.accu 8
+	rep #$30
+	.accu 16
+	.index 16
+	lda #$0008
+	sta oam_pos
+	lda #$0000
+	ldx #30
+ClearFieldHi:
+	sta.l field_oam_hi,x
+	dex
+	dex
+	bpl ClearFieldHi
+	sep #$20
+	.accu 8
+	jsl DrawStoryOverlay
+	.accu 8
+	ora peon_xh
+	sta.l field_oam_hi
+	rep #$30
+	.accu 16
+	.index 16
+	ldx oam_pos
+HideFieldRem:
+	cpx #512
+	bcs FieldOamDone
+	lda #$f000
+	sta.l field_oam,x
+	lda #$0000
+	sta.l field_oam+2,x
+	inx
+	inx
+	inx
+	inx
+	bra HideFieldRem
+FieldOamDone:
+	sep #$20
+	.accu 8
+	lda #1
+	sta.l field_oam_ready
+	plp
+	rtl
+
+; VBlank (or forced blank) only: upload overlay palettes, lazy one-time speech
+; CHR tiles, and DMA the shadow OAM buffer prepared by BuildFieldOam.
+FlushStoryVBlank:
 	php
 	sep #$20
 	rep #$10
 	.accu 8
 	.index 16
+	; Keep palettes, speech CHR, and OAM atomic so a late NMI cannot recolor
+	; the previous frame's sprites mid-build.
+	lda.l field_oam_ready
+	beq FlushStoryDone
+	lda.l field_ui
+	cmp #1
+	bne FlushStoryPal
+	jsr QuickMenuColors
+	bra FlushStoryChr
+FlushStoryPal:
 	jsr MenuColors
+FlushStoryChr:
+	lda sign_open
+	cmp #SPEECH_OPEN
+	bcc FlushStoryDma
+	lda.l speech_gfx
+	bne FlushSpeechReady
+	jsl UploadSpeechCorners
+FlushSpeechReady:
+	lda.l scene_actor
+	beq FlushStoryDma
+	lda.l scene_loaded
+	bne FlushStoryDma
+	jsl UploadSceneActor
+FlushStoryDma:
+	stz $2102
+	stz $2103
+	stz $4300
+	lda #$04
+	sta $4301
+	rep #$20
+	.accu 16
+	lda #(field_oam & $ffff)
+	sta $4302
+	lda #544
+	sta $4305
+	sep #$20
+	.accu 8
+	lda #$7f
+	sta $4304
+	lda #$01
+	sta $420b
+	lda #0
+	sta.l field_oam_ready
+FlushStoryDone:
+	plp
+	rtl
+
+; Region name and sign text are sprites, so they stay put while the field scrolls.
+; The name sits in the upper corner away from the walker and clears itself.
+DrawStoryOverlay:
+	php
+	sep #$20
+	rep #$10
 	.accu 8
 	.index 16
 	lda #2
@@ -3664,24 +3821,19 @@ OverlaySign:
 	.accu 8
 	.index 16
 OverlayPad:
-	; Slots past the previous overlay are already hidden. Rewriting all 114
-	; records can run past VBlank on a water animation upload.
 	lda oam_n
-	pha
-OverlayHide:
-	lda oam_n
-	cmp overlay_end
-	bcs OverlayDone
-	stz $2104
-	lda #$f0
-	sta $2104
-	stz $2104
-	stz $2104
-	inc oam_n
-	bra OverlayHide
-OverlayDone:
-	pla
 	sta overlay_end
+	lda.l field_ui
+	cmp #1
+	beq OverlaySmall
+	lda sign_open
+	cmp #SPEECH_OPEN
+	bcc OverlaySmall
+	lda #$aa
+	bra OverlayMask
+OverlaySmall:
+	lda #$0a
+OverlayMask:
 	plp
 	rtl
 
@@ -3741,21 +3893,46 @@ ToastSpot:
 .include "window.asm"
 
 ; The box sits low unless the walker is already down there.
+; Speech fills the full width flush to the edge; signs keep the small popup.
 DrawSign:
 	.accu 8
 	.index 16
+	lda sign_open
+	cmp #SPEECH_OPEN
+	bcc SignPopup
+	lda #191
+	sta text_y
+	lda screen_y+1
+	bne SpeechHigh
+	lda screen_y
+	cmp #144
+	bcc SpeechDraw
+SpeechHigh:
+	stz text_y
+SpeechDraw:
+	jmp DrawSpeech
+SignPopup:
 	lda #16
 	sta text_x
+	lda sign_fade
+	beq SignPickY
+	lda.l sign_y
+	sta text_y
+	bra SignDraw
+SignPickY:
 	lda #184
 	sta text_y
 	lda screen_y+1
 	bne SignHigh
 	lda screen_y
 	cmp #144
-	bcc SignDraw
+	bcc SignSaveY
 SignHigh:
 	lda #8
 	sta text_y
+SignSaveY:
+	lda text_y
+	sta.l sign_y
 SignDraw:
 	jmp DrawWindow
 
@@ -3812,31 +3989,51 @@ EmitSprite:
 	cmp #40
 	bcs EmitSkip
 	lda text_x
-	sta $2104
+	jsr OamByte
 	lda text_y
-	sta $2104
+	jsr OamByte
 	pla
-	sta $2104
+	jsr OamByte
 	lda #$3e
-	sta $2104
+	jsr OamByte
 	inc oam_n
 	rts
 EmitSkip:
 	pla
 	rts
 
+; Delay before auto-opening a faced sign, minimum frames it stays open before
+; fading, and grace frames after turning away so signs never flash on and off.
+.define SIGN_OPEN_DELAY 15
+.define SIGN_MIN_HOLD 20
+.define SIGN_CLOSE_DELAY 6
+
 StoryTalk:
 	.accu 8
 	.index 8
-	lda edge
-	and #$80
-	bne TalkSigns
-	lda edge+1
-	and #$80
-	beq TalkDone
-TalkSigns:
 	lda sign_count
-	beq TalkDone
+	beq TalkRet
+	lda sign_open
+	beq TalkSigns
+	cmp #1
+	bne TalkRet
+	lda.l menu_tone
+	cmp #MENU_TONE_GOLD
+	bne TalkRet
+	; Let an active dissolve finish instead of snapping the sign back on.
+	lda sign_fade
+	beq TalkTickHold
+	lda #0
+	sta.l sign_dwell
+	sta.l sign_hold
+TalkRet:
+	rtl
+TalkTickHold:
+	lda.l sign_hold
+	beq TalkSigns
+	dec a
+	sta.l sign_hold
+TalkSigns:
 	jsr FrontTile
 	.accu 8
 	.index 8
@@ -3857,6 +4054,42 @@ TalkScan:
 	dey
 	cmp tile_y
 	bne TalkNext
+	lda sign_open
+	bne TalkKeepOpen
+	; A or B opens the sign immediately; auto-open waits while still and facing it.
+	lda edge
+	ora edge+1
+	bmi TalkOpen
+	lda moved
+	bne TalkWaitReset
+	lda.l sign_dwell
+	inc a
+	cmp #SIGN_OPEN_DELAY
+	bcs TalkOpen
+	sta.l sign_dwell
+	plp
+	.accu 8
+	.index 8
+	rtl
+TalkWaitReset:
+	.accu 8
+	.index 16
+	lda #0
+	sta.l sign_dwell
+	plp
+	.accu 8
+	.index 8
+	rtl
+TalkOpen:
+	.accu 8
+	.index 16
+	lda #SIGN_MIN_HOLD
+	sta.l sign_hold
+TalkKeepOpen:
+	.accu 8
+	.index 16
+	lda #0
+	sta.l sign_dwell
 	iny
 	iny
 	lda [sign_ptr],y
@@ -3889,6 +4122,23 @@ TalkNext:
 	plp
 	.accu 8
 	.index 8
+	lda sign_open
+	beq TalkMissClosed
+	lda.l sign_dwell
+	cmp #SIGN_CLOSE_DELAY
+	bcs TalkMaybeFade
+	inc a
+	sta.l sign_dwell
+	rtl
+TalkMaybeFade:
+	lda.l sign_hold
+	bne TalkDone
+	; StoryTalk runs after SignFading, so start at 8 (first valid fade frame).
+	lda #8
+	sta sign_fade
+TalkMissClosed:
+	lda #0
+	sta.l sign_dwell
 TalkDone:
 	rtl
 
@@ -4028,6 +4278,9 @@ AnimWait:
 
 SetStoryToast:
 	.accu 8
+	lda #0
+	sta.l sign_dwell
+	sta.l sign_hold
 	lda phase
 	cmp #3
 	beq StoryToastMap
@@ -4069,6 +4322,92 @@ TownFadeStep:
 	lda.l TownFadeLevels,x
 	sta $2100
 	rts
+
+FadeToBlack:
+	.accu 8
+	.index 8
+	ldx #1
+FadeToBlackLoop:
+	jsr TownFadeStep
+	inx
+	cpx #8
+	bcc FadeToBlackLoop
+	rtl
+
+FadeFromBlack:
+	.accu 8
+	.index 8
+	ldx #7
+FadeFromBlackLoop:
+	dex
+	jsr TownFadeStep
+	cpx #0
+	bne FadeFromBlackLoop
+	rtl
+
+; HDMA 7 writes WH0/WH1. Inverted bounds hide the top and bottom.
+; Split the visible rows in two so each run stays below 128 scanlines.
+OpenLoadWindow:
+	.accu 8
+	.index 8
+	lda #1
+	sta $4370
+	lda #$26
+	sta $4371
+	rep #$20
+	.accu 16
+	lda #(load_window & $ffff)
+	sta $4372
+	sep #$20
+	.accu 8
+	lda #$7f
+	sta $4374
+	lda #$ff
+	sta.l load_window+1
+	sta.l load_window+10
+	lda #0
+	sta.l load_window+2
+	sta.l load_window+11
+	sta.l load_window+12
+	sta $2100
+	lda #$20
+	sta $2125
+	lda #$40
+	sta $2130
+	lda #$81
+	sta $4200
+	cli
+	ldx #0
+LoadWindowStep:
+	wai
+	lda.l LoadHalfHeight,x
+	sta.l load_window+3
+	sta.l load_window+6
+	eor #$ff
+	clc
+	adc #113
+	sta.l load_window
+	sta.l load_window+9
+	lda.l LoadInset,x
+	sta.l load_window+4
+	sta.l load_window+7
+	eor #$ff
+	sta.l load_window+5
+	sta.l load_window+8
+	lda #$80
+	sta $420c
+	inx
+	cpx #19
+	bcc LoadWindowStep
+	wai
+	stz $420c
+	stz $2130
+	stz $2125
+	rtl
+LoadHalfHeight:
+	.db 2, 4, 7, 11, 16, 22, 29, 37, 46, 56, 66, 75, 83, 90, 96, 101, 105, 108, 110
+LoadInset:
+	.db 126, 123, 120, 115, 110, 103, 95, 86, 75, 64, 53, 42, 33, 25, 18, 13, 8, 5, 2
 
 WarpTransition:
 	.accu 8

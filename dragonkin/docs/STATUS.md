@@ -1,18 +1,27 @@
 # Dragonkin working status
 
-Updated December 17, 2026. Use the [roadmap](_ROADMAP.md) for the larger plan. Its opening assessment describes the earlier baseline.
+Updated December 17, 2026. See the [roadmap](_ROADMAP.md) for the larger plan and the [play instructions](../Readme.md) for controls and locations.
 
 ## Playable now
 
-**A Festival Mended** connects Bram, three pickups, the Journal, a scripted Briarwolf fight, a one-time payout and three restored lanterns. See the [play instructions](../Readme.md). This is the first playable quest on the way to The First Awakening. The village song, Warden and awakening remain ahead.
+**Opening & dialogue** start a new game with Kael alone beside his bed inside his house, stepping through a three-page spoken scene before handing over movement. Spoken dialogue (`src/scenes.asm`, `DrawSpeech` in `src/window.asm`) uses a full-width 32×4 classic blue gradient box flush to the left/right edges (placed at bottom or top away from Kael), with speaker names, a downward continuation triangle (`▼`), and fresh button-press dismissal (no walk-away). Regular signs and the post-sleep notice keep the smaller 28×4 brown/gold popup with walk-away fade.
 
-* [Festival logic](../src/festival.asm) uses the field window and town menu. Positions live in [the town layout](../assets/veyrwood-town.json). The editor's Move tool and town packer share the same icons and coordinates. Dialogue and reward logic are still assembly.
-* The south crate offers a scripted battle. The temporary forest enemy remains a repeatable combat fixture. Its victories do not advance this quest. Walking into enemies is optional for future designs. Town uses a fade because the Mode 7 transition has a 255-tile limit.
-* The diary's former zero-filled byte at `$7F084F` holds wick, glass, frame, accepted, mended and guard victory in bits 0 through 5. Keep those meanings stable. The v1 record size and CRC coverage are unchanged. The standard ROM offers Continue when any slot validates. Loading from the title resumes outside Kael's home.
-* The [capture tool](captures.md) can pass SRAM between emulator processes. From `dragonkin`, run `node --test tests/battle/festival.test.mjs` for the quest or `npm test` for all suites. Tests position the player at landmarks and use controller input for interactions. Cold-boot fixtures seed quest progress before writing a real diary slot.
+**A Festival Mended** connects Bram, three pickups, a scripted Briarwolf encounter (scaled to 30 HP for solo Kael), the Journal, a one-time payout and restored lanterns. The temporary roaming forest enemy remains a combat fixture. The town fight uses a fade because the Mode 7 transition has a 255-tile limit.
+
+**The Song Before Dawn** opens after the lanterns are restored. Lio sings first, then Lyra in the yard, then the elder at the well (asking the elder early points Kael to Lyra first). The Journal records a permanent choice between the keepers and the village. Both pay 90 crowns. Lyra gains two bond points for the keepers or each active hero gains one for the village.
+
+## Party and saves
+
+* **Story-driven party progression** matches `veyrwood-morning-maps.html`: Kael starts solo (`party_count = 1`). Theron joins on lantern turn-in, Lyra joins after her verse in the yard, and Mira joins after the elder's verse at the well (each sliding in beside Kael as he turns to face them). Bram remains the quest giver for now. Battle ATB, targeting, victory XP, field menus, gear, and saves all handle 1–4 active heroes.
+* [Switch](../src/formation.asm) exchanges the reserve with any companion from Party, preserves gear and progression, and checks for a conscious fighter. Status shows bonds. Only active fighters receive battle XP.
+* [pack_rules.py](../tools/pack_rules.py) fixes twelve permanent character IDs. Five have playable combat data. Four active IDs map slot-based stats to portraits, battle poses, ATB speed, growth, skills, gear permissions and team partners. One reserve record holds the inactive hero.
+* [Door signs](TILES.md) select inn, item and gear counters per building. Simple counters (inn, potion, herb) use the full-width blue speech prompt (`A Stay/Buy`, `B Leave`); [Equip](../src/gear.asm) and gear shops stay full-screen menus.
+* [Diary v5](../src/town-save.asm) saves the map, facing and exact field coordinates after the 15 shared gear counts added in v4. CRC lengths are 107, 126, 139, 154 and 162 bytes. Saves before v4 start with zero spares. Version 1 diaries call `LegacyCampaignInit` to preserve their pre-recruitment four-hero party (plus Bram if lanterns were completed). Versions 2–3 initialize the reserve and keep their saved `roster_mask`. Loading recounts `party_count` and restores the saved position. Versions 1–4 retain the current position, which is Kael’s home on title Continue. The standard ROM offers Continue when a slot validates.
+* [Festival interactions](../src/festival.asm) and [song dialogue](../src/village-song.asm) share town input and [scenes.asm](../src/scenes.asm). The [town layout](../assets/veyrwood-town.json) drives locations, collision, editor icons and lantern placement. Check directional hints after moving landmarks.
+* From dragonkin, run `node --test --test-concurrency=1 tests/battle/festival.test.mjs tests/battle/formation.test.mjs` or `npm test`. Fixtures position the player at landmarks. They exercise controller input, the bedside scene, both endings, cold boots, v1 through v3 migration and reserve exclusion from rewards.
 
 ## Next session
 
-1. Play from the house without position shortcuts. Check navigation, Journal clues, controller feel, battle audio and lantern appearance. Verify diary persistence on another emulator or hardware.
-2. Use Lio's Song Before Dawn as the second quest. Derive its availability from the mended bit. Extract shared dialogue, condition and reward data from these two quests as needed.
-3. Generalize encounter selection before adding the Warden. Keep battle identity separate from how an encounter starts. Connect equipment and shop preparation, then award Ember Wyrm from the Warden victory.
+1. The [controller-only walkthrough](captures.md#walk-both-festival-quests-from-a-new-game) covers both quests from home through the village ending. Check pacing, audio, navigation and diary persistence by hand on a second emulator or hardware.
+2. Balance shop prices against the first two quests, then generalize encounter selection for the Watchtower Warden and tie its victory to the Ember Wyrm. Keep the trigger independent of battle identity.
+3. Before recruiting a sixth hero, expand the single reserve record and add reserve selection. Add their art, gear permissions, speed and skills. Keep stable IDs and migrate v4 saves. Check linker space before adding code to banks 0 and 1. Bank 26 holds formation and town logic.

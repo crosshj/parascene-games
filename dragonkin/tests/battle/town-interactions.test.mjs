@@ -1,8 +1,9 @@
+import { captureTown } from '../fixtures/battle/town.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { buildRom, captureRom } from '../fixtures/battle/snes-runner.mjs';
-import { address, seed, value } from '../fixtures/battle/game-state.mjs';
+import { address, seed, text, value } from '../fixtures/battle/game-state.mjs';
 
 function position(frame, x, y) {
   return ['player_x', 'player_y'].map((key, i) =>
@@ -11,7 +12,7 @@ function position(frame, x, y) {
 
 function run(commands, snapshots) {
   const count = Math.max(...Object.values(snapshots)) + 10;
-  return captureRom(buildRom('dragonkin'), [
+  return captureTown(buildRom('dragonkin'), [
     `frames ${count}`, `pause ${count}`, ...commands,
     ...Object.entries(snapshots).map(([name, frame]) => `dump ${frame} wram 0 131072 ${name}`),
   ], Object.keys(snapshots));
@@ -83,4 +84,32 @@ test('The gate fades both ways and resets enemy position without reviving a defe
   assert.equal(value(again, 'map_id'), 0);
   assert.deepEqual(enemy(again), enemy(start));
   assert.equal(value(again, 'btl_gone'), 1);
+});
+
+test('Room chest, herb cabinet, and refrigerator open and close cleanly after loading a save', () => {
+  const rom = buildRom('dragonkin');
+  const { 'output.srm': sram } = captureRom(rom, [
+    'frames 1130', 'pause 1130',
+    'hold 760 3 a', 'hold 810 3 a', 'hold 860 3 a',
+    'hold 900 3 start', 'hold 930 3 up', 'hold 960 3 a', 'hold 1010 3 a', 'hold 1040 3 a', 'hold 1070 3 a',
+    'save-sram',
+  ], ['output.srm']);
+  for (const [title, px, py, dir] of [
+    ['HOUSE CHEST', 12 * 16, 7 * 16 + 1, 'down'],
+    ['HERB CABINET', 3 * 16, 7 * 16 + 1, 'down'],
+    ['REFRIGERATOR', 12 * 16, 5 * 16 + 1, 'up'],
+  ]) {
+    const s = captureRom(rom, [
+      'frames 1280', 'pause 1280',
+      'hold 790 3 a', 'hold 840 3 a',
+      ...position(960, px, py), `hold 970 3 ${dir}`,
+      'hold 990 3 a', 'dump 1050 wram 0 131072 mode',
+      'hold 1090 3 a', 'dump 1140 wram 0 131072 item',
+      'hold 1180 3 b', 'hold 1220 3 b', 'dump 1260 wram 0 131072 closed',
+    ], ['mode', 'item', 'closed'], sram);
+    assert.equal(value(s.mode, 'town_dialog'), 35);
+    assert.match(text(s.mode).join(' '), new RegExp(title));
+    assert.equal(value(s.item, 'town_dialog'), 36);
+    assert.equal(value(s.closed, 'field_ui'), 0);
+  }
 });

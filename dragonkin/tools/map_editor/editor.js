@@ -71,9 +71,51 @@ function selectSheet(name) {
   refreshObjects();
   renderAtlas();
 }
+// A sign belongs to a placed building. Moving, cloning and undoing the
+// house therefore move its service as well as its visible FF1 tile.
+function signCell(item) {
+  if (!item.object) return null;
+  const obj = definition(item);
+  if (!obj.buildingStyle || obj.sheet !== "FF1") return null;
+  return [item.x + (obj.buildingStyle.startsWith("ff1-inn") ? 48 : 16),
+          item.y + obj.cells.length * objectSize(obj) - 32];
+}
+function signHit(x, y) {
+  return doc.stamps.findLast(item => {
+    const cell = signCell(item);
+    return cell && x >= cell[0] && x < cell[0]+16 && y >= cell[1] && y < cell[1]+16;
+  });
+}
+function signBrush() {
+  if (!town() || !tileMode() || $("sheet").value !== "FF1" || cellSize() !== 16 ||
+      brush.w !== 16 || brush.h !== 16) return null;
+  const id = atlasTiles().cells[0][0];
+  return catalog.FF1.signs[id] ? id : null;
+}
+function renderSigns() {
+  $("shopTools").hidden = !town();
+  if (!town()) return;
+  $("shopBrushes").replaceChildren();
+  const labels = {inn:"Inn","general store":"Items","weapon shop":"Arms","armor shop":"Armor",apothecary:"Potion"};
+  for (const id of [67,66,68,56,53]) {
+    const role = catalog.FF1.signs[id], btn=document.createElement("button");
+    const icon=document.createElement("canvas");
+    const sx=id%16*16, sy=Math.floor(id/16)*16;
+    context(icon,16,16,1.5).drawImage(images.get(catalog.FF1.path),sx,sy,16,16,0,0,16,16);
+    btn.type="button"; btn.dataset.sign=id; btn.title=role+" · FF1 "+id;
+    btn.append(icon,labels[role]);
+    btn.onclick=()=>{
+      $("cellSize").value="16"; $("mode").value="tile"; selectSheet("FF1");
+      brush={sx,sy,w:16,h:16}; setTool("paint"); renderAtlas();
+      message("Place the "+role+" sign one tile above a door.");
+    };
+    $("shopBrushes").append(btn);
+  }
+}
 function renderAtlas() {
   $("ghost").hidden = true;
-  const img = source(), z = Number($("atlasZoom").value);
+  const img = source(), z = Number($("atlasZoom").value) || 1;
+  atlas.style.maxWidth = $("atlasZoom").value === "fit" ? "100%" : "";
   const ctx = context(atlas, img.width, img.height, z);
   ctx.drawImage(img, 0, 0);
   if ($("grid").checked) {
@@ -87,7 +129,11 @@ function renderAtlas() {
   ctx.strokeStyle = "#ecff8e";
   ctx.strokeRect(brush.sx+1/z, brush.sy+1/z, brush.w-2/z, brush.h-2/z);
   const selected=atlasTiles();
-  $("selection").textContent = "Tile "+selected.cells[0][0]+" · "+selected.cells[0].length+" × "+selected.cells.length+" cells";
+  const id=signBrush();
+  for(const b of $("shopBrushes").children)b.setAttribute("aria-pressed",String(Number(b.dataset.sign)===id));
+  const m=metrics($("sheet").value,cellSize());
+  $("selection").textContent = (id ? catalog.FF1.signs[id]+" · " : "")+"Tile "+selected.cells[0][0]+
+    " · "+selected.cells[0].length+" × "+selected.cells.length+" · "+m.cols+" × "+m.rows+" sheet";
 
 }
 function definition(stamp) {
@@ -125,8 +171,13 @@ function renderMap() {
         ctx.drawImage(img, s.sx,s.sy,s.w,s.h,s.x,s.y,s.w,s.h);
       }
     }
+    const ff1 = images.get(catalog.FF1.path);
+    for (const item of doc.stamps) if (item.sign != null) {
+      const [x,y]=signCell(item);
+      ctx.drawImage(ff1,item.sign%16*16,Math.floor(item.sign/16)*16,16,16,x,y,16,16);
+    }
     for (const [name, [x, y]] of Object.entries(doc.festival)) {
-      const icon = name === "bram" ? festivalArt.bram : festivalArt.crate;
+      const icon = festivalArt.actors[name] ?? festivalArt.crate;
       icon.forEach((line, row) => [...line].forEach((pixel, col) => {
         if (pixel === ".") return;
         ctx.fillStyle = `rgb(${festivalArt.colors[pixel].join(",")})`;
@@ -177,10 +228,20 @@ async function openScene(key) {
   undo = []; redo = []; saved = snapshot();
   $("flips").hidden = town();
   $("sheet").replaceChildren();
+  const groups = new Map();
+  const titles = {puny:"Puny World · town variant",Overworld:"Puny World · overworld",FF1:"FF1 · buildings and signs"};
   for (const [name,s] of Object.entries(catalog)) {
-    const label = canPlaceSheet(name) ? name : name + " · browse";
-    $("sheet").add(new Option(label,name));
+    const group = s.group===key || name===doc.sheet ? "Current map" :
+      s.packed ? "Generated ROM sheets" : s.group==="library" ? "Object sources" : "Terrain and buildings";
+    if(!groups.has(group))groups.set(group,[]);
+    groups.get(group).push(new Option((titles[name] || name)+(canPlaceSheet(name)?"":" · browse"),name));
   }
+  for(const label of ["Current map","Terrain and buildings","Object sources","Generated ROM sheets"]){
+    if(!groups.has(label))continue;
+    const group=document.createElement("optgroup");group.label=label;
+    group.append(...groups.get(label));$("sheet").append(group);
+  }
+  renderSigns();
   $("cellSize").value=String(doc.baseSize || 16);
   selectSheet(town() ? "FF1" : terrainSheet());
   $("mode").value="object";
@@ -192,7 +253,7 @@ function point(canvas,event,z) {
   return [Math.floor((event.clientX-box.left)/z),Math.floor((event.clientY-box.top)/z)];
 }
 function atlasCell(event) {
-  const pos = point(atlas,event,Number($("atlasZoom").value));
+  const pos = point(atlas,event,atlas.getBoundingClientRect().width/source().width);
   const m=metrics($("sheet").value,cellSize());
   return pos.map((n,i)=>Math.max(0,Math.min((i?m.rows:m.cols)-1,Math.floor(m.logical(Math.max(0,n))/m.size))));
 }
@@ -227,6 +288,16 @@ function setTool(value) {
 $("tools").onclick = e => {const button=e.target.closest("[data-tool]");if(button)setTool(button.dataset.tool);};
 function paint(x,y) {
   if (x<0 || y<0 || x>=doc.width*16 || y>=doc.height*16) return;
+  if (town() && tileMode()) {
+    const id = signBrush(), house = signHit(x,y);
+    if (tool==="paint" && id) {
+      if (!house || (house.x===32 && house.y===8)) { message("Choose a door sign position outside Kael’s home."); return; }
+      house.sign=id; renderMap(); message(catalog.FF1.signs[id]+" · sign attached"); return;
+    }
+    if (house?.sign != null && tool==="erase") {
+      delete house.sign; renderMap(); message("Door sign removed"); return;
+    }
+  }
   if (!tileMode()) {
     if(tool==="paint") {
       if(activeObject) placeObject(activeObject,x,y);
@@ -276,7 +347,22 @@ function paint(x,y) {
 }
 function mapPointer(e) {
   const snap=cellSize();
-  const cell=point(map,e,Number($("zoom").value)).map(n=>Math.floor(n/snap));
+  const pixel=point(map,e,Number($("zoom").value));
+  const cell=pixel.map(n=>Math.floor(n/snap));
+  if(town() && tileMode() && (signBrush() || tool==="erase" || tool==="pick")){
+    const house=signHit(...pixel);
+    if(house && (signBrush() || house.sign!=null)) {
+      const [x,y]=signCell(house);
+      $("coords").textContent=house.sign!=null ? catalog.FF1.signs[house.sign] : "Door sign";
+      if(stroke && !stroke.single) {paint(x,y);stroke.single=true;}
+      if(!stroke && tool==="paint"){
+        const ghost=$("ghost"),z=Number($("zoom").value);
+        ghost.hidden=false;ghost.style.left=x*z+"px";ghost.style.top=y*z+"px";
+        context(ghost,16,16,z).drawImage(source(),brush.sx,brush.sy,16,16,0,0,16,16);
+      }
+      return;
+    }
+  }
   $("coords").textContent=cell[0]*snap+", "+cell[1]*snap+" px";
   if(tool==="select"){
     if(stroke){const [ax,ay]=stroke.anchor;
@@ -618,6 +704,11 @@ $("cellSize").onchange=()=>{
 
 // Resolve the visible source tile while retaining its atlas coordinates and flips.
 function sampleMap(x,y) {
+  const house=town() && signHit(x,y);
+  if(house?.sign!=null){
+    const [sx,sy]=signCell(house);
+    return {sheet:"FF1",u:house.sign%16*16+x-sx,v:Math.floor(house.sign/16)*16+y-sy,flip:0};
+  }
   const layers=mapLayers();
   for(let i=layers.length-1;i>=0;i--){
     const item=layers[i],obj=definition(item);
@@ -682,6 +773,15 @@ function groupSelection(rect) {
     const w=obj.cells?obj.cells[0].length*size:stamp.w,h=obj.cells?obj.cells.length*size:stamp.h;
     if(stamp.x+w<=rect.x || stamp.y+h<=rect.y || stamp.x>=rect.x+rect.w || stamp.y>=rect.y+rect.h){
       remaining.push(stamp);continue;
+    }
+    // A bounded selection can cut through the sparse town terrain layer.
+    if(town() && !stamp.object && stamp.cells && stamp.sheet==="puny" && size===8 &&
+       stamp.x===0 && stamp.y===0 && w===doc.width*16 && h===doc.height*16) {
+      const copy=structuredClone(stamp);
+      for(let y=rect.y;y<rect.y+rect.h;y+=8)
+        for(let x=rect.x;x<rect.x+rect.w;x+=8)copy.cells[y/8][x/8]=-1;
+      remaining.push(copy);
+      continue;
     }
     if(stamp.object || !inside(stamp.x,stamp.y,w,h))return null;
   }

@@ -61,7 +61,6 @@ FieldControls:
 	lda.l rest_phase
 	beq FieldNotResting
 	jsr RestInput
-	sec
 	rtl
 FieldNotResting:
 	lda.l field_ui
@@ -78,6 +77,12 @@ FieldTownInput:
 FieldTryOpen:
 	lda sign_open
 	beq FieldCheckObject
+	cmp #SPEECH_OPEN
+	bcc FieldBoardCheck
+	jsl SceneInput
+	sec
+	rtl
+FieldBoardCheck:
 	cmp #JOB_BOARD_OPEN
 	bne FieldControlsFree
 	jsl TownBoardInput
@@ -112,7 +117,7 @@ FieldControlsFree:
 
 ; 1 quick menu, 5 party, 6 character commands, 4 status, 2 items, 3 target.
 ; B backs up one level. Start closes from the quick menu.
-; Inventory, Map, Config, Save, Equip, Skills, and Switch stay visible and do not confirm.
+; Inventory, Map, Config, and Skills stay visible and do not confirm.
 FieldMenuInput:
 	lda edge
 	ora edge+1
@@ -138,20 +143,22 @@ UiSubmenu:
 	lda edge+1
 	and #3
 	beq UiConfirm
-	lda.l ui_ally
-	inc a
-	ldx edge+1
-	txa
+	lda edge+1
 	and #2
 	beq UiStatusRight
 	lda.l ui_ally
+	bne UiStatusPrev
+	lda.l party_count
+UiStatusPrev:
 	dec a
 	bra UiStatusStore
 UiStatusRight:
 	lda.l ui_ally
 	inc a
+	cmp.l party_count
+	bcc UiStatusStore
+	lda #0
 UiStatusStore:
-	and #3
 	sta.l ui_ally
 	bra UiConfirm
 UiVertical:
@@ -162,8 +169,17 @@ UiVertical:
 	sta.l ui_reason
 	lda.l field_ui
 	tax
+	cpx #3
+	beq UiPartyCount
+	cpx #5
+	bne UiFixedCount
+UiPartyCount:
+	lda.l party_count
+	bra UiCountReady
+UiFixedCount:
 	lda.l UiRowCount,x
 	beq UiConfirm
+UiCountReady:
 	sta $98
 	lda edge+1
 	and #8
@@ -213,11 +229,16 @@ UiQuickConfirm:
 	lda.l ui_row
 	beq UiOpenPartyScreen
 	cmp #3
-	bne UiQuickInactive
+	beq UiOpenJournal
+	cmp #5
+	beq UiOpenSave
+	jmp UiRepaint
+UiOpenJournal:
 	jsl FestivalJournal
 	rts
-UiQuickInactive:
-	jmp UiRepaint
+UiOpenSave:
+	jsl TownOpenSave
+	rts
 UiOpenPartyScreen:
 	lda #5
 	sta.l field_ui
@@ -237,8 +258,18 @@ UiPartyConfirm:
 UiCommandConfirm:
 	lda.l ui_row
 	beq UiOpenStatus
+	cmp #1
+	bne UiOtherCommand
+	jsl GearOpen
+	rts
+UiOtherCommand:
 	cmp #3
 	beq UiOpenItems
+	cmp #4
+	bne UiCommandInactive
+	jsl FormationOpen
+	rts
+UiCommandInactive:
 	jmp UiRepaint
 UiOpenItems:
 	lda #2
@@ -445,7 +476,8 @@ UiTargetLine:
 	jsr UiTargetValue
 	plx
 	inx
-	cpx #4
+	txa
+	cmp.l party_count
 	bne UiTargetLine
 	lda.l ui_row
 	jsr UiListLine
@@ -454,6 +486,7 @@ UiTargetLine:
 UiComposeReason:
 	jsr UiReason
 UiComposeFinish:
+	jsl CampaignPanel
 	jsr UiExpand
 	lda #1
 	sta.l ui_dirty
@@ -494,6 +527,8 @@ UiCharacterName:
 	; Caller supplies character index in A and a line starting at column 3.
 	inc line_c
 	inc line_c
+	tax
+	lda.l active_ids,x
 	asl a
 	tax
 	rep #$20
@@ -740,7 +775,8 @@ UiRosterStats:
 UiRosterSkipStats:
 	plx
 	inx
-	cpx #4
+	txa
+	cmp.l party_count
 	beq UiRosterGold
 	jmp UiRosterLine
 UiRosterGold:
@@ -834,11 +870,14 @@ UiCommandLabel:
 	jsr UiWrite
 	plx
 	phx
-	cpx #1
-	beq UiCommandDim
 	cpx #2
 	beq UiCommandDim
 	cpx #4
+	bne UiCommandNext
+	lda.l ui_ally
+	beq UiCommandDim
+	lda.l roster_mask
+	and #(1 << HERO_BRAM)
 	bne UiCommandNext
 UiCommandDim:
 	jsr UiDim
@@ -920,6 +959,12 @@ UiCompactFraction:
 	lda $a2
 	jmp UiCompactNumber
 
+GearApplyFar:
+	jsr CoreEquip
+	rtl
+GearNameFar:
+	jsr UiEquipmentName
+	rtl
 UiEquipmentName:
 	asl a
 	tax
@@ -1164,8 +1209,10 @@ UiPartyFrames:
 	jsr UiCommandBox
 UiPartyPortraits:
 	ldy #4*64+3*2
+	lda.l party_count
+	and #$ff
+	tax
 	lda #256
-	ldx #4
 UiRosterPortrait:
 	jsr UiPortrait
 	clc
@@ -1183,8 +1230,10 @@ UiTargetFrames:
 	cmp #3
 	bne UiStatusFrame
 	ldy #6*64+2
+	lda.l party_count
+	and #$ff
+	tax
 	lda #256
-	ldx #4
 	bra UiRosterPortrait
 UiStatusFrame:
 	cmp #4
@@ -1268,7 +1317,12 @@ UiBarSlot:
 	jsr UiOneBar
 	plx
 	inx
-	cpx #4
+	sep #$20
+	.accu 8
+	txa
+	cmp.l party_count
+	rep #$20
+	.accu 16
 	bne UiBarSlot
 	plp
 	rts
@@ -1664,6 +1718,15 @@ RestShowMessage:
 	stz sign_fade
 	bra RestInputDone
 RestMessageInput:
+	; Let the normal sign fade handle the very first movement frame.
+	lda held+1
+	and #$0f
+	beq RestCheckButtons
+	lda #0
+	sta.l rest_phase
+	clc
+	rts
+RestCheckButtons:
 	jsr PressedA
 	bcs RestDismiss
 	jsr PressedB
@@ -1673,6 +1736,7 @@ RestDismiss:
 	lda #0
 	sta.l rest_phase
 RestInputDone:
+	sec
 	rts
 RestBrightness:
 	php
@@ -1742,9 +1806,34 @@ QuickGrid:
 	.db "Config    "
 	.db "Save      "
 
+; Sprite 1 wins OBJ overlap against the later menu cells. Return carry
+; set only when a 16x16 enemy touches the open panel. Keep signed screen
+; coordinates in 16 bits so a sprite left of the screen cannot wrap.
+QuickMenuCoversPeon:
+	.accu 16
+	lda.l field_ui
+	and #$ff
+	cmp #1
+	bne QuickClear
+	lda peon_sx
+	cmp #QUICK_LEFT-15
+	bcc QuickClear
+	cmp #QUICK_LEFT+QUICK_COLS*8
+	bcs QuickClear
+	lda peon_sy
+	cmp #QUICK_TOP-15
+	bcc QuickClear
+	cmp #QUICK_TOP+QUICK_ROWS*8
+	bcs QuickClear
+	sec
+	rtl
+QuickClear:
+	clc
+	rtl
+
 ; Start menu. Fourteen by eight sprites on the right, so the field stays visible.
-; Only Party confirms. The other labels use the gray ink in OBJ palette 5.
-DrawQuickMenu:
+; Party, Journal, and Save confirm. Other labels use gray ink in OBJ palette 5.
+QuickMenuColors:
 	php
 	sep #$20
 	rep #$10
@@ -1770,6 +1859,15 @@ DrawQuickMenu:
 	sta $2122
 	pla
 	sta.l menu_tone
+	plp
+	rts
+
+DrawQuickMenu:
+	php
+	sep #$20
+	rep #$10
+	.accu 8
+	.index 16
 	ldy #$0000
 QuickRow:
 	ldx #$0000
@@ -1778,10 +1876,10 @@ QuickCol:
 	.accu 8
 	.index 16
 	inx
-	cpx #14
+	cpx #QUICK_COLS
 	bne QuickCol
 	iny
-	cpy #8
+	cpy #QUICK_ROWS
 	bne QuickRow
 	plp
 	rts
@@ -1805,10 +1903,10 @@ QuickCell:
 	asl a
 	asl a
 	clc
-	adc #136
+	adc #QUICK_LEFT
 	sep #$20
 	.accu 8
-	sta $2104
+	jsr OamByte
 	rep #$20
 	.accu 16
 	tya
@@ -1817,17 +1915,17 @@ QuickCell:
 	asl a
 	asl a
 	clc
-	adc #32
+	adc #QUICK_TOP
 	sep #$20
 	.accu 8
-	sta $2104
+	jsr OamByte
 	jsr QuickLook
 	.accu 8
 	.index 16
 	lda.l MenuTile
-	sta $2104
+	jsr OamByte
 	lda.l MenuAttr
-	sta $2104
+	jsr OamByte
 	inc oam_n
 QuickSkip:
 	ply
@@ -1908,6 +2006,8 @@ QuickMute:
 	dec a
 	beq QuickLookDone
 	cmp #3
+	beq QuickLookDone
+	cmp #5
 	beq QuickLookDone
 	lda.l MenuTile
 	cmp #MENU_FILL
