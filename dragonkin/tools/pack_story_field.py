@@ -32,10 +32,6 @@ PARTY = (
     ACTOR.with_name("Human-Worker-Red.png"),
 )
 PARTY_NAMES = ("KAEL", "LYRA", "THERON", "MIRA")
-# Enemy formation is a list of (x, y, width, height) offsets from the group's
-# anchor, in pixels. Each entry uses the Briarwolf art and a grid of 16x16 OBJ
-# pieces; multiple entries make a group while larger dimensions make a boss.
-BATTLE_ENEMY_FORMATION = ((0, 0, 64, 64),)
 # Field wolf sits at tile (1, 0) of sample-characters.png (16x16 body at y=14..29).
 PEON_CROP = (16, 14, 32, 30)
 
@@ -1745,143 +1741,7 @@ def bake_field_wolf(source):
     return bytes(chr_data), pal_data
 
 
-def enemy_fade_chr(peon_chr):
-    """Four Bayer dissolves of the 64x64 Briarwolf atlas, then an empty one."""
-    # The upload stream is compact, while live OBJ storage has a 16-name
-    # stride. Pull only the eight visible tiles from each padded atlas row.
-    tiles = [peon_chr[(row * 16 + col) * 32:(row * 16 + col + 1) * 32]
-             for row in range(8) for col in range(8)]
-    blob = bytearray()
-    for threshold in (4, 8, 12, 15):
-        blob += b"".join(_punch_tile(tile, threshold) for tile in tiles)
-    blob += bytes(64 * 32)
-    return bytes(blob)
-
-
-def bake_briarwolf(source):
-    """Pack the reference wolf into a 64x64, four-bit OBJ atlas."""
-    import pack_battle
-
-    width, height, pixels = pack_sprites.read_png(source)
-    opaque = [(x, y) for y in range(height) for x in range(width)
-              if pixels[y * width + x][3] >= 128]
-    if not opaque:
-        raise ValueError("Briarwolf artwork has no opaque pixels")
-    x0 = min(x for x, _y in opaque)
-    x1 = max(x for x, _y in opaque) + 1
-    y0 = min(y for _x, y in opaque)
-    y1 = max(y for _x, y in opaque) + 1
-    crop_w, crop_h = x1 - x0, y1 - y0
-    # Keep the reference's low silhouette inside a 64x64 boss frame. The
-    # transparent margins give later formations room to position the paws.
-    draw_w = 56
-    draw_h = max(1, min(42, (crop_h * draw_w + crop_w // 2) // crop_w))
-    left, top = (64 - draw_w) // 2, (64 - draw_h) // 2
-    sampled = [None] * (64 * 64)
-    counts = {}
-    for y in range(draw_h):
-        sy = y0 + min(crop_h - 1, y * crop_h // draw_h)
-        for x in range(draw_w):
-            sx = x0 + min(crop_w - 1, x * crop_w // draw_w)
-            pixel = pixels[sy * width + sx]
-            if pixel[3] < 128:
-                continue
-            color = tuple(channel >> 3 for channel in pixel[:3])
-            sampled[(top + y) * 64 + left + x] = color
-            counts[color] = counts.get(color, 0) + 1
-    # AttackPal turns only index 1 white. Reserve it for the near-black ink
-    # around the silhouette, jaw and legs, independent of median-cut ordering.
-    def ink(rgb):
-        return max(rgb) <= 2
-
-    fur = [rgb for rgb in counts if not ink(rgb)]
-    if not fur or len(fur) == len(counts):
-        raise ValueError("Briarwolf requires both outline ink and fur colors")
-    colors = [(0, 0, 0)] + pack_battle.median_cut(fur, [counts[c] for c in fur], 14)
-
-    def nearest(color):
-        if ink(color):
-            return 1
-        return min(range(1, len(colors)), key=lambda i: sum((color[k] - colors[i][k]) ** 2 for k in range(3))) + 1
-
-    indices = [0 if color is None else nearest(color) for color in sampled]
-    # Each root gets its own cells in the atlas, in formation order. Scale
-    # the whole silhouette into smaller frames instead of cropping its corner.
-    tiles = [bytes(32)] * 128
-    anchors = []
-    feet_rows = []
-    cell = 0
-    for ox, oy, w, h in BATTLE_ENEMY_FORMATION:
-        visible = []
-        for cy in range(0, h, 16):
-            for cx in range(0, w, 16):
-                base = (cell // 4) * 32 + (cell % 4) * 2
-                cell += 1
-                for ty in (0, 8):
-                    for tx in (0, 8):
-                        tile = []
-                        for y in range(cy + ty, cy + ty + 8):
-                            for x in range(cx + tx, cx + tx + 8):
-                                index = indices[(y * 64 // h) * 64 + x * 64 // w]
-                                tile.append(index)
-                                if index:
-                                    visible.append((ox + x, oy + y))
-                        tiles[base + ty * 2 + tx // 8] = bytes(pack_field_assets._planar_tile(tile))
-        left = min(x for x, y in visible)
-        right = max(x for x, y in visible) + 1
-        center = (left + right) // 2
-        # Ignore a raised tail outside the triangle's eight-pixel footprint.
-        top = min(y for x, y in visible if center - 4 <= x < center + 4)
-        mid = (min(y for x, y in visible) + max(y for x, y in visible) + 1) // 2
-        anchors.append((center - 4, top - 6, right + 2, mid - 7))
-        feet_rows.append(max(y for x, y in visible))
-    palette = [(0, 0, 0)] + colors
-    palette += [(0, 0, 0)] * (16 - len(palette))
-    pal_data = b"".join(struct.pack("<H", pack_field_assets.snes_color(tuple(c << 3 for c in color))) for color in palette)
-    return b"".join(tiles), pal_data, anchors, feet_rows
-
-
-def battle_enemy_obj_parts(wolf_base, attr):
-    """Expand the data-driven formation into 16x16 SNES OBJ entries.
-
-    SNES large-object name selection differs from the linear 8x8 tile order.
-    Building composites from 16x16 objects makes the tile stepping explicit:
-    each cell advances two names across and 32 names down.
-    """
-    if not BATTLE_ENEMY_FORMATION:
-        raise ValueError("empty enemy formation")
-    parts = []
-    for offset_x, offset_y, width, height in BATTLE_ENEMY_FORMATION:
-        if width < 16 or height < 16 or width > 64 or height > 64:
-            raise ValueError("battle enemy sizes must be 16..64 pixels")
-        if width % 16 or height % 16 or offset_x % 8 or offset_y % 8:
-            raise ValueError("enemy sizes use 16px steps and positions use 8px steps")
-        for row in range(height // 16):
-            for col in range(width // 16):
-                # SNES OBJ rows stride 16 names; each 16px composite row uses
-                # two such rows, so the next composite starts 32 names down.
-                atlas_row, atlas_col = divmod(len(parts), 4)
-                tile = (wolf_base + atlas_row * 32 + atlas_col * 2) & 0xFF
-                parts.append((offset_x + col * 16, offset_y + row * 16, tile, attr))
-    if len(parts) > 16:
-        raise ValueError("battle enemy formation exceeds its 16 OBJ-piece budget")
-    return parts
-
-
-def _punch_tile(tile, threshold):
-    out = bytearray(tile)
-    bayer = pack_window.BAYER
-    for y in range(8):
-        for x in range(8):
-            if bayer[y & 3][x & 3] < threshold:
-                bit = ~(0x80 >> x) & 0xFF
-                for plane in range(4):
-                    index = (y * 2 if plane < 2 else 16 + y * 2) + (plane & 1)
-                    out[index] &= bit
-    return bytes(out)
-
-
-def party_asm(out, wolf_base, wolf_offset, anchors, enemy_parts, feet_rows):
+def party_asm(out):
     """Tile numbers and the shared battle palette for the party.
 
     Each member's stand is the base tile. Windup, strike, victory, and death
@@ -1906,31 +1766,9 @@ def party_asm(out, wolf_base, wolf_offset, anchors, enemy_parts, feet_rows):
     lines.append("PartyPal:")
     lines.append(f'\t.incbin "{(out / "party.pal").resolve().as_posix()}"')
     lines.append("PartyPalEnd:")
-    lines.append(f".define BRIARWOLF_TILE ${wolf_base & 0xFF:02X}")
-    lines.append(f".define BRIARWOLF_ATTR ${0x3C | (1 if wolf_base >= 256 else 0):02X}")
-    lines.append(f".define BRIARWOLF_VRAM ${0x6000 + wolf_base * 16:04X}")
-    lines.append(f".define BRIARWOLF_OFF {wolf_offset}")
-    # Center the formation horizontally on the enemy side, and align its actual
-    # visible paw midpoint vertically with the party's shared ground baseline
-    # (y=112 + 14px sprite bottom = 126) instead of the padded 64x64 frame box.
-    left = min(x for x, y, w, h in BATTLE_ENEMY_FORMATION)
-    right = max(x + w for x, y, w, h in BATTLE_ENEMY_FORMATION)
-    top = min(y for x, y, w, h in BATTLE_ENEMY_FORMATION)
-    bottom = max(y + h for x, y, w, h in BATTLE_ENEMY_FORMATION)
-    mid_feet = (min(feet_rows) + max(feet_rows)) // 2
-    origin_x = min(80 - ((left + right + 8) // 16) * 8, 136 - right)
-    origin_y = min(126 - mid_feet, 152 - (max(feet_rows) + 1))
-    if origin_x + left < 0 or origin_y + top < 8:
-        raise ValueError("enemy formation exceeds the battlefield")
-    lines.append(f".define FORMATION_X {origin_x & 255}")
-    lines.append(f".define FORMATION_Y {origin_y & 255}")
-    for i, (mx, my, dx, dy) in enumerate(anchors):
-        for key, value in zip(("MARK_DX", "MARK_DY", "DAMAGE_DX", "DAMAGE_DY"), (mx, my, dx, dy)):
-            lines.append(f".define ENEMY{i}_{key} {value & 255}")
-    lines.append(f".define PARTY_OAM_OFFSET {4 * len(enemy_parts)}")
-    lines.append("BriarwolfPal:")
-    lines.append(f'\t.incbin "{(out / "briarwolf.pal").resolve().as_posix()}"')
-    lines.append("BriarwolfPalEnd:")
+    # Reserve OAM slots 0-15 (64 bytes) so party heroes start at slot 16,
+    # keeping target marker (slot 20) and damage digits (slot 21+) fixed.
+    lines.append(".define PARTY_OAM_OFFSET 64")
     lines.append("PartyDst:")
     destinations = []
     offsets = []
@@ -2236,14 +2074,6 @@ def bake(out):
     # West windup and strike, indexed for the walker palette. They occupy the
     # two free frames after the peon's own poses. Battle draws them on palette 7.
     peon_chr = pack_field_assets.stamp_frames(peon_chr, ACTOR, ((4, 6), (7, 6)), actor_colors, 5)
-    wolf_base = 384
-    enemy_parts = battle_enemy_obj_parts(wolf_base & 255, 0x3D)
-    wolf_chr, wolf_pal, anchors, feet_rows = bake_briarwolf(Path(__file__).resolve().parents[1] / "assets" / "briarwolf.png")
-    (out / "briarwolf.chr").write_bytes(wolf_chr)
-    (out / "briarwolf.pal").write_bytes(wolf_pal)
-    if len(wolf_chr) != 128 * 32:
-        raise ValueError(f"Briarwolf OBJ atlas is {len(wolf_chr)} bytes; expected 128 SNES tile names")
-    (out / "enemy-fade.chr").write_bytes(enemy_fade_chr(wolf_chr))
     font_chr, glyph_table = build_font()
     digit_chr = build_digits(glyph_table)
     # The walker owns tiles 0-31 and the glyphs own 32-63. The peon is the next
@@ -2305,20 +2135,13 @@ def bake(out):
     menu_pal_hdma.append(0x00)
     (out / "battle-menu-pal-hdma.bin").write_bytes(menu_pal_hdma)
     party_chr, party_pal = pack_field_assets.bake_party(PARTY)
-    wolf_chr_offset = len(party_chr)
-    if wolf_base + 128 > 512:
-        raise ValueError("Briarwolf graphics exceed the OBJ character address range")
-    # Both halves of the 128-name monster page are occupied by wild art.
-    # The cursor and level arrow share the gap above the last party strip.
+    # The cursor and level arrow occupy OBJ tiles 364 and 365 above the party strips.
     party_end = max(pack_field_assets.PARTY_BASES) + 16 + 2 * len(pack_field_assets.PARTY_CELLS)
-    if party_end > 364 or wolf_base < 366:
+    if party_end > 364:
         raise ValueError("Actor graphics overlap battle UI tiles 364 and 365")
-    party_chr += wolf_chr
     (out / "party.chr").write_bytes(party_chr)
     (out / "party.pal").write_bytes(party_pal)
-    (out / "window.inc").write_text(
-        window_asm + party_asm(out, wolf_base, wolf_chr_offset, anchors, enemy_parts, feet_rows)
-    )
+    (out / "window.inc").write_text(window_asm + party_asm(out))
     (out / "party-assets.inc").write_text(party_data_asm(out))
     pack_window.preview(out / "window-preview.png", window_tiles, gold_rows, blue_rows)
     # OBJ palette 6, then the walker at palette 7. The story BG stops at color
@@ -2557,52 +2380,12 @@ def bake(out):
     lines.append(f'\t.incbin "{source("story.pal")}"')
     lines.append("StoryPalEnd:")
     lines.append(".ends")
-    _, _, first_w, first_h = BATTLE_ENEMY_FORMATION[0]
-    first_bytes = first_w * first_h // 64
     size_flags = [0] * 8
-    for sprite in range(len(enemy_parts) + len(PARTY_NAMES)):
+    for sprite in range(16 + len(PARTY_NAMES)):
         size_flags[sprite // 4] |= 2 << (2 * (sprite & 3))
-    # The composited enemy renderer lives after the water animation in bank 3.
-    # Entries are dx, dy, tile, attr; appending formation roots creates groups.
     lines.extend([
         "",
-        ".bank 3 slot 0",
-        ".org $4A00",
-        '.section "BattleEnemyRenderer" force',
-        "DrawBattleEnemyParts:",
-        "\tphp",
-        "\tsep #$20",
-        "\trep #$10",
-        "\t.accu 8",
-        "\t.index 16",
-        "\tldx #$0000",
-        "DrawBattleEnemyPart:",
-        "\tlda.l BattleEnemyParts,x",
-        "\tclc",
-        "\tadc $0096",
-        "\tsta.l btl_oam,x",
-        "\tinx",
-        "\tlda.l BattleEnemyParts,x",
-        "\tclc",
-        "\tadc $0097",
-        "\tsta.l btl_oam,x",
-        "\tinx",
-        "\tlda.l BattleEnemyParts,x",
-        "\tsta.l btl_oam,x",
-        "\tinx",
-        "\tlda.l BattleEnemyParts,x",
-        # Only the active root changes palette. The current encounter targets root zero.
-        f"\tcpx #{first_bytes}",
-        "\tbcs EnemyKeepPalette",
-        "\tand #$01",
-        "\tora $0098",
-        "EnemyKeepPalette:",
-        "\tsta.l btl_oam,x",
-        "\tinx",
-        f"\tcpx #{len(enemy_parts) * 4}",
-        "\tbcc DrawBattleEnemyPart",
-        "\tplp",
-        "\trtl",
+        '.section "BattleOamSetup" superfree',
         "BattleSetOamSizeFlags:",
         "\tphp",
         "\tsep #$20",
@@ -2616,20 +2399,6 @@ def bake(out):
     lines.extend([
         "\tplp",
         "\trtl",
-        f"BattleEnemyPartCount = {len(enemy_parts)}",
-        "BattleEnemyParts:",
-    ])
-    for dx, dy, tile, part_attr in enemy_parts:
-        lines.append(f"\t.db {dx & 255}, {dy & 255}, ${tile:02X}, ${part_attr:02X}")
-    lines.append(".ends")
-    lines.extend([
-        "",
-        ".bank 3 slot 0",
-        ".org $5000",
-        '.section "EnemyFade" force',
-        "EnemyFade:",
-        f'\t.incbin "{source("enemy-fade.chr")}"',
-        "EnemyFadeEnd:",
         ".ends",
     ])
     for item in maps:

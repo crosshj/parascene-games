@@ -353,7 +353,6 @@ add_custom_command(
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/tile_sheets.py"
         "${CMAKE_CURRENT_SOURCE_DIR}/assets/PUNY_DUNGEON_v1/Tiled/sample-characters.png"
         ${TOWN_OBJECT_SHEETS}
-		"${CMAKE_CURRENT_SOURCE_DIR}/assets/briarwolf.png"
 		"${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_window.py"
 		"${CMAKE_CURRENT_SOURCE_DIR}/../web/brand/m5x7.ttf"
 		"${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_field_assets.py"
@@ -391,6 +390,7 @@ add_custom_command(
 		"${CMAKE_CURRENT_SOURCE_DIR}/assets/enemies.png"
 		"${CMAKE_CURRENT_SOURCE_DIR}/assets/forest-chart.png"
 		"${CMAKE_CURRENT_SOURCE_DIR}/assets/village-chart.png"
+		"${CMAKE_CURRENT_SOURCE_DIR}/data/battle-formations.json"
 		"${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_battle.py"
 		"${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_field_assets.py"
 		"${CMAKE_CURRENT_SOURCE_DIR}/screens/battle/forest.png"

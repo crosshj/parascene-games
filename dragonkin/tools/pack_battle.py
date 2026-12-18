@@ -206,8 +206,10 @@ def pack_enemy_atlas(out, lines):
             high[y] = plane2
         return bytes(low + high)
 
-    tile_ids = {}
-    tile_data = [bytes(24)]  # BG tile 258 is the transparent stencil hole.
+    tile_data = [bytes(24)]  # Tile 0 is the dedicated transparent stencil hole ($5020).
+    species_chr_offsets = []
+    species_unique_counts = []
+    unique_count_by_id = {}
     masks = bytearray()
     refs = bytearray()
     mask_offsets = []
@@ -262,6 +264,9 @@ def pack_enemy_atlas(out, lines):
         heights.append(height_tiles)
         anchors_x.append(anchor[0] // 8)
         anchors_y.append(anchor[1] // 8)
+        species_chr_offsets.append(len(tile_data) * 24)
+        species_tile_ids = {}
+        species_unique = 0
         mask = bytearray((width_tiles * height_tiles + 7) // 8)
         for ty in range(height_tiles):
             for tx in range(width_tiles):
@@ -272,15 +277,35 @@ def pack_enemy_atlas(out, lines):
                 slot = ty * width_tiles + tx
                 mask[slot >> 3] |= 1 << (slot & 7)
                 encoded = encode_3bpp(tile)
-                if encoded not in tile_ids:
-                    tile_ids[encoded] = len(tile_data)
+                if encoded not in species_tile_ids:
+                    species_tile_ids[encoded] = species_unique
+                    species_unique += 1
                     tile_data.append(encoded)
-                refs.append(tile_ids[encoded] + 1)
+                refs.append(species_tile_ids[encoded])
+        if species_unique > 125:
+            raise ValueError(f"{record['id']}: needs {species_unique} unique tiles; battle BG reserve holds 125 art tiles")
+        species_unique_counts.append(species_unique)
+        unique_count_by_id[record["id"]] = species_unique
         masks.extend(mask)
         counts.append(sum(bin(byte).count("1") for byte in mask))
+
+    # WoodChr is indexed with a 16-bit byte offset inside one 32 KB LoROM bank.
+    if len(tile_data) * 24 > 0x8000:
+        raise ValueError(f"enemy atlas CHR is {len(tile_data) * 24} bytes; exceeds one 32 KB LoROM bank")
+
     # VRAM $5020-$57FF holds ($5800 - $5020) / 16 = 126 4bpp tiles (1 blank + 125 art).
-    if len(tile_data) > 126:
-        raise ValueError(f"enemy atlas needs {len(tile_data)} tiles including the empty stencil tile; battle BG reserve holds 126")
+    # UploadWood loads only the active encounter's distinct enemy types (max 3).
+    formations = json.loads((ROOT / "data/battle-formations.json").read_text(encoding="utf-8"))
+    for encounter in formations.get("encounters", []):
+        types = encounter.get("types", [])
+        if not 1 <= len(types) <= 3:
+            raise ValueError(f"{encounter.get('id')}: encounters support 1..3 enemy types in VRAM")
+        needed = 1 + sum(unique_count_by_id[group["enemy"]] for group in types)
+        if needed > 126:
+            raise ValueError(
+                f"{encounter.get('id')}: needs {needed} VRAM tiles including the empty stencil tile; "
+                f"battle BG reserve holds 126"
+            )
 
     outputs = {
         "WoodChr.bin": b"".join(tile_data),
@@ -291,13 +316,17 @@ def pack_enemy_atlas(out, lines):
     for filename, data in outputs.items():
         (out / filename).write_bytes(data)
     lines.extend([
-        ".bank 14 slot 0", ".org $3000", '.section "WoodEnemyData" force',
+        '.section "WoodEnemyChr" superfree',
         "WoodChr:", f'\t.incbin "{(out / "WoodChr.bin").resolve().as_posix()}"', "WoodChrEnd:",
+        ".ends",
+        '.section "WoodEnemyData" superfree',
         "WoodPal:", f'\t.incbin "{(out / "WoodPal.bin").resolve().as_posix()}"', "WoodPalEnd:",
         "WoodMasks:", f'\t.incbin "{(out / "WoodMasks.bin").resolve().as_posix()}"', "WoodMasksEnd:",
         "WoodRefs:", f'\t.incbin "{(out / "WoodRefs.bin").resolve().as_posix()}"', "WoodRefsEnd:",
         "WoodMaskOffset:", "\t.dw " + ", ".join(map(str, mask_offsets)),
         "WoodRefOffset:", "\t.dw " + ", ".join(map(str, ref_offsets)),
+        "WoodSpeciesChrOffset:", "\t.dw " + ", ".join(map(str, species_chr_offsets)),
+        "WoodSpeciesUniqueCount:", "\t.db " + ", ".join(map(str, species_unique_counts)),
         "WoodWidth:", "\t.db " + ", ".join(map(str, widths)),
         "WoodHeight:", "\t.db " + ", ".join(map(str, heights)),
         "WoodAnchorX:", "\t.db " + ", ".join(map(str, anchors_x)),

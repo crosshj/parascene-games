@@ -123,3 +123,11 @@
 .define wood_draw_slot $7F0E60
 .define wood_draw_row $7F0E61
 .define wood_palcount $7F0E62
+.define wood_type_species $7F0E63 ; 3 bytes: distinct species IDs (1..N) loaded into VRAM
+.define wood_type_base $7F0E66    ; 3 bytes: BG2 tile low-byte base ($03..$7F) per type
+.define wood_tilebase $7F0E69
+.define wood_vram_next $7F0E6A
+.define wood_type_idx $7F0E6B
+.define wood_curid $7F0E6C
+.define wood_enc_off $7F0E6D      ; 2 bytes: wood_encounter * BATTLE_MAX_ENEMY_TYPES
+.define wood_tilecnt $7F0E6F      ; 2 bytes: tile count remaining for WoodUploadTiles

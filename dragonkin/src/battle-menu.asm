@@ -76,7 +76,6 @@ NameTheron: .db "Theron", 0
 NameMira: .db "Mira", 0
 NameBram: .db "Bram", 0
 NameHammer: .db "Hammer Blow", 0
-NameWolf: .db "Briarwolf", 0
 NameHearth: .db "Hearth Strike", 0
 NameCross: .db "Cross Cut", 0
 NameArcane: .db "Arcane Shot", 0

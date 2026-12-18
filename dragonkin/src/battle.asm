@@ -30,11 +30,6 @@ BattleNoWildBg:
 	beq VIn
 	jsr MaybePaint
 	.accu 8
-	lda.l wood_id
-	bne BattleNoMelt
-	jsr MeltDma
-BattleNoMelt:
-	.accu 8
 	lda #$0f
 	plp
 	rtl
@@ -130,11 +125,11 @@ WhirlpoolStep:
 	lda.l WhirlpoolIndex+3,x
 	rts
 
-; One enemy on the left, four party members on the right. All party sprites
-; face west and use OBJ palette 5. X, Y, tile, attribute. Feet stay above the
-; menu at y=160.
+; Slot 0 is unused padding (all enemies render on BG2). Four party members sit
+; on the right, facing west with OBJ palette 5. X, Y, tile, attribute. Feet
+; stay above the menu at y=160.
 BattleActors:
-	.db FORMATION_X, FORMATION_Y, BRIARWOLF_TILE, BRIARWOLF_ATTR
+	.db 0, 0, 0, 0
 	.db 152, 88, KAEL_STAND, KAEL_ATTR
 	.db 168, 104, LYRA_STAND, LYRA_ATTR
 	.db 184, 120, THERON_STAND, THERON_ATTR
@@ -250,37 +245,7 @@ HideBattleSlots:
 	bpl HideBattleSlots
 	sep #$20
 	.accu 8
-	lda.l wood_id
-	beq DrawGuard
-	jsl WoodOam
-	bra DrawHeroes
-DrawGuard:
-	; The enemy is a composite made from 16x16 OBJ pieces. This keeps the
-	; renderer independent of SNES large-object tile-name quirks.
-	ldx #$0000
-	lda.l BattleActors,x
-	sta $005b
-	inx
-	lda.l BattleActors,x
-	sta $005a
-	inx
-	lda.l BattleActors,x
-	sta $005c
-	inx
-	lda.l BattleActors,x
-	sta $005d
-	stz $005e
-	jsr PoseSwing
-	.accu 8
-	lda $005b
-	sta $0096
-	lda $005a
-	sta $0097
-	lda $005d
-	sta $0098
-	jsl DrawBattleEnemyParts
-	.accu 8
-	DrawHeroes:
+DrawHeroes:
 	ldx #$0004
 BattleActor:
 	.accu 8
@@ -391,8 +356,6 @@ DamageFirst:
 	adc #4
 	bra DamageY
 DamageEnemy:
-	lda.l wood_id
-	beq GuardDamage
 	phx
 	lda.l wood_damage
 	jsl WoodPosition
@@ -402,15 +365,6 @@ DamageEnemy:
 	adc #49
 	sta $98
 	lda $5a
-	bra DamageY
-GuardDamage:
-	lda.l BattleActors
-	clc
-	adc #ENEMY0_DAMAGE_DX
-	sta $0098
-	lda.l BattleActors+1
-	clc
-	adc #ENEMY0_DAMAGE_DY
 DamageY:
 	sta $0099
 	ldx $009d
@@ -515,87 +469,6 @@ PartyFallen:
 	sta $005c
 	plx
 PartyResultOut:
-	rts
-; Upload one stipple of the 64x64 Briarwolf atlas. Each 8x8 tile row is 16
-; names apart in OBJ VRAM, so send its eight rows to separate destinations.
-MeltDma:
-	php
-	sep #$20
-	.accu 8
-	lda.l btl_ash
-	beq MeltDmaOut
-	dec a
-	rep #$20
-	.accu 16
-	and #$00ff
-	asl a
-	asl a
-	asl a
-	asl a
-	asl a
-	asl a
-	asl a
-	asl a
-	asl a
-	asl a
-	asl a
-	clc
-	adc #EnemyFade
-	sta $0098
-	sep #$20
-	.accu 8
-	lda #:EnemyFade
-	sta $4304
-	lda #$01
-	sta $4300
-	lda #$18
-	sta $4301
-	lda #$80
-	sta $2115
-	sep #$10
-	.index 8
-	ldx #$00
-MeltDmaRow:
-	rep #$20
-	.accu 16
-	lda $0098
-	sta $4302
-	lda #BRIARWOLF_VRAM
-	sta $009a
-	txa
-	and #$00ff
-	asl a
-	asl a
-	asl a
-	asl a
-	asl a
-	asl a
-	asl a
-	asl a
-	clc
-	adc $009a
-	sta $2116
-	lda #256
-	sta $4305
-	sep #$20
-	.accu 8
-	lda #$01
-	sta $420b
-	rep #$20
-	.accu 16
-	lda $0098
-	clc
-	adc #256
-	sta $0098
-	sep #$20
-	.accu 8
-	inx
-	cpx #8
-	bcc MeltDmaRow
-	lda #$00
-	sta.l btl_ash
-MeltDmaOut:
-	plp
 	rts
 
 ; The target marker sits over the actor whose turn it is, or the ally being
@@ -714,8 +587,6 @@ MarkSlotValid:
 	sta $005a
 	bra MarkEmit
 MarkEnemyPos:
-	lda.l wood_id
-	beq GuardMark
 	lda.l wood_cursor
 	jsl WoodPosition
 	lda.l wood_cursor
@@ -755,16 +626,6 @@ MarkEnemyPos:
 	sbc $0098
 	sec
 	sbc #8
-	sta $005a
-	bra MarkEmit
-GuardMark:
-	lda.l BattleActors
-	clc
-	adc #ENEMY0_MARK_DX
-	sta $005b
-	lda.l BattleActors+1
-	clc
-	adc #ENEMY0_MARK_DY
 	sta $005a
 MarkEmit:
 	lda $005b

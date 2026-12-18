@@ -1,4 +1,4 @@
-; Species zero is the scripted guard. Wild IDs follow the JSON table.
+; All enemies use BG2 tilemaps. Species IDs 1..N follow enemies.png sheet order; 0 is an empty slot.
 .section "Woodland" superfree
 
 WoodInit:
@@ -171,17 +171,6 @@ WoodCycle:
 	sta.l wood_cursor
 	rtl
 WoodName:
-	lda.l wood_id
-	bne WoodLocal
-	rep #$20
-	.accu 16
-	lda #NameWolf
-	sta src_c
-	sep #$20
-	.accu 8
-	lda #:NameWolf
-	rtl
-WoodLocal:
 	lda.l wood_cursor
 	tax
 	lda.l wood_id,x
@@ -243,9 +232,27 @@ WoodBgSlot:
 	bne WoodBgHasEnemy
 	jmp WoodBgNextSlot
 WoodBgHasEnemy:
+	sta.l wood_curid
+	ldx #0
+WoodBgFindType:
+	lda.l wood_type_species,x
+	cmp.l wood_curid
+	beq WoodBgTypeFound
+	inx
+	cpx #BATTLE_MAX_ENEMY_TYPES
+	bcc WoodBgFindType
+WoodBgTypeFound:
+	lda.l wood_type_base,x
+	sta.l wood_tilebase
+	rep #$20
+	.accu 16
+	lda.l wood_curid
+	and #$00ff
 	dec a
-	sta.l wood_species
 	tax
+	sep #$20
+	.accu 8
+	sta.l wood_species
 	lda.l WoodWidth,x
 	sta.l wood_width
 	lda.l WoodHeight,x
@@ -377,7 +384,7 @@ WoodBgMaskReady:
 	.accu 8
 	lda.l WoodRefs,x
 	clc
-	adc #$01
+	adc.l wood_tilebase
 	sta $005a
 	lda.l wood_show
 	beq WoodBgTransparent
@@ -446,29 +453,123 @@ WoodBgDone:
 	plp
 	rtl
 
-WoodOam:
-	; Wild enemy art is composed on BG2. OAM remains for party and effects.
-	rtl
-
+; Upload only the active encounter's distinct enemy species (at most
+; BATTLE_MAX_ENEMY_TYPES = 3) into the BG2 enemy reserve at VRAM $5020-$57FF
+; (1 blank stencil tile + up to 125 art tiles). Must run during forced blank
+; after WoodInit has populated wood_encounter.
 UploadWood:
 	php
 	sei
 	rep #$30
 	.accu 16
 	.index 16
-	lda #0
-	sta.l wood_srcptr
-	sta.l wood_tileidx
 	lda #$5020
 	sta $2116
 	sep #$20
 	.accu 8
 	lda #$80
 	sta $2115
-	; WoodChr begins with a dedicated blank tile, then the unique enemy art.
-	lda #:WoodChr
-	sta $4304
+	ldx #0
+	lda #0
+WoodClearTypes:
+	sta.l wood_type_species,x
+	sta.l wood_type_base,x
+	inx
+	cpx #BATTLE_MAX_ENEMY_TYPES
+	bcc WoodClearTypes
+	; Tile 0 of WoodChr is the dedicated blank stencil tile at $5020 ($0102).
 	rep #$20
+	.accu 16
+	lda #0
+	sta.l wood_srcptr
+	lda #1
+	sta.l wood_tilecnt
+	jsr WoodUploadTiles
+	sep #$20
+	.accu 8
+	lda #1
+	sta.l wood_vram_next
+	; wood_enc_off = wood_encounter * 3 (BATTLE_MAX_ENEMY_TYPES).
+	rep #$20
+	.accu 16
+	lda.l wood_encounter
+	and #$00ff
+	sta.l wood_enc_off
+	asl a
+	clc
+	adc.l wood_enc_off
+	sta.l wood_enc_off
+	sep #$20
+	.accu 8
+	lda #0
+	sta.l wood_type_idx
+WoodUploadTypeLoop:
+	rep #$20
+	.accu 16
+	lda.l wood_type_idx
+	and #$00ff
+	cmp #BATTLE_MAX_ENEMY_TYPES
+	bcs WoodUploadDone
+	clc
+	adc.l wood_enc_off
+	tax
+	sep #$20
+	.accu 8
+	lda.l FormationEncounterTypes,x
+	beq WoodUploadDone
+	sta.l wood_curid
+	rep #$20
+	.accu 16
+	lda.l wood_type_idx
+	and #$00ff
+	tax
+	sep #$20
+	.accu 8
+	lda.l wood_curid
+	sta.l wood_type_species,x
+	; BG2 CHR base is $4000, so $5020 is tile $0102; offset wood_vram_next -> low byte + $02.
+	lda.l wood_vram_next
+	clc
+	adc #$02
+	sta.l wood_type_base,x
+	rep #$20
+	.accu 16
+	lda.l wood_curid
+	and #$00ff
+	dec a
+	tax
+	lda.l WoodSpeciesUniqueCount,x
+	and #$00ff
+	sta.l wood_tilecnt
+	sep #$20
+	.accu 8
+	clc
+	adc.l wood_vram_next
+	sta.l wood_vram_next
+	rep #$20
+	.accu 16
+	txa
+	asl a
+	tax
+	lda.l WoodSpeciesChrOffset,x
+	sta.l wood_srcptr
+	lda.l wood_tilecnt
+	beq WoodUploadNextType
+	jsr WoodUploadTiles
+WoodUploadNextType:
+	sep #$20
+	.accu 8
+	lda.l wood_type_idx
+	inc a
+	sta.l wood_type_idx
+	jmp WoodUploadTypeLoop
+WoodUploadDone:
+	plp
+	rtl
+
+; Expand wood_tilecnt 3bpp tiles starting at WoodChr + wood_srcptr to 4bpp VRAM.
+; Expects and returns .accu 16, .index 16 with wood_tilecnt > 0.
+WoodUploadTiles:
 	.accu 16
 	.index 16
 WoodUploadTile:
@@ -506,15 +607,11 @@ WoodUploadPlane2:
 	sta.l wood_srcptr
 	dey
 	bne WoodUploadPlane2
-	lda.l wood_tileidx
-	inc a
-	sta.l wood_tileidx
-	lda.l wood_tileidx
-	tax
-	cpx #WoodUniqueTileCount
-	bcc WoodUploadTile
-	plp
-	rtl
+	lda.l wood_tilecnt
+	dec a
+	sta.l wood_tilecnt
+	bne WoodUploadTile
+	rts
 
 ; Per-instance palettes occupy BG palette rows 6 and 7. Their normal, hit,
 ; and attack variants share the same 3bpp tile graphics.

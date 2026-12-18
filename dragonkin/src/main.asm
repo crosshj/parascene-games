@@ -2002,14 +2002,15 @@ BuildBattleScreen:
 	; $A0, and the picture palette now lives across those same colors.
 	jsr UploadStoryActorPal
 	.accu 8
-	jsr UploadBriarwolfPal
-	.accu 8
 	jsr UploadBattlePic
-	jsl UploadWood
 	.accu 8
 	jsl BattleWindows
 	.accu 8
 	jsl BattleBoot
+	.accu 8
+	; UploadWood runs after BattleBoot (WoodInit) so only the active
+	; encounter's distinct enemy types (max 3) are loaded into VRAM.
+	jsl UploadWood
 	.accu 8
 	jsl BattlePaint
 	jsl BattleOam
@@ -2177,55 +2178,6 @@ PartyStrip:
 	bne PartyStrip
 	sep #$10
 	.index 8
-	; The wolf occupies a 64x64 OBJ name block at tile 384. Upload eight
-	; visible 8x8 tile rows to names 384, 400, ... 496.
-	rep #$20
-	.accu 16
-	lda #PartyChr
-	clc
-	adc #BRIARWOLF_OFF
-	sta $0098
-	lda #BRIARWOLF_VRAM
-	sta $009a
-	sep #$20
-	.accu 8
-	lda #:PartyChr
-	sta $4304
-	lda #$01
-	sta $4300
-	lda #$18
-	sta $4301
-	lda #$80
-	sta $2115
-	ldx #$00
-UploadWolfRow:
-	rep #$20
-	.accu 16
-	lda $0098
-	sta $4302
-	lda $009a
-	sta $2116
-	lda #256
-	sta $4305
-	sep #$20
-	.accu 8
-	lda #$01
-	sta $420b
-	rep #$20
-	.accu 16
-	lda $0098
-	clc
-	adc #512
-	sta $0098
-	lda $009a
-	clc
-	adc #$0100
-	sta $009a
-	sep #$20
-	.accu 8
-	inx
-	cpx #8
-	bcc UploadWolfRow
 	; Eight blue palettes, one per menu row, at colors 0-127. The picture
 	; owns colors 128-191, so it can keep its 63 colors.
 	rep #$20
@@ -3134,31 +3086,6 @@ UploadStoryActorPal:
 	sta $2121
 	lda #$01
 	sta $420b
-	rts
-
-; The wolf uses OBJ palette 6 while a battle is active. The field guest
-; palette is restored by UploadStoryActorPal when battle ends.
-UploadBriarwolfPal:
-	php
-	rep #$20
-	.accu 16
-	lda #BriarwolfPalEnd-BriarwolfPal
-	sta $4305
-	lda #BriarwolfPal
-	sta $4302
-	sep #$20
-	.accu 8
-	lda #:BriarwolfPal
-	sta $4304
-	lda #$00
-	sta $4300
-	lda #$22
-	sta $4301
-	lda #$e0
-	sta $2121
-	lda #$01
-	sta $420b
-	plp
 	rts
 
 CheckStoryWarp:

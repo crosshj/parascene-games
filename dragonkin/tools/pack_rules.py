@@ -189,7 +189,7 @@ def pack(source, output):
         if not isinstance(value, int):
             raise ValueError(f'advancement: {name} must be an integer')
         lines.append(f'.define RULE_{name.upper()} {value}')
-    # Wild IDs follow sheet order. The scripted guard uses its own 64x64 art.
+    # All battle enemies use enemies.png. Species IDs 1..N follow sheet order.
     wild = sorted((e for e in enemies.values() if 'sheet_cell' in e),
                   key=lambda e: e['sheet_cell'])
     if [e['sheet_cell'] for e in wild] != list(range(len(wild))) or len(wild) > 16:
@@ -239,6 +239,12 @@ def pack(source, output):
         values = [species_ids[enemy_id] for enemy_id in encounter['_members']]
         values.extend([0] * (8 - len(values)))
         lines.append('\t.db ' + ', '.join(map(str, values)) + f' ; {encounter["id"]}')
+    lines.append('.define BATTLE_MAX_ENEMY_TYPES 3')
+    lines.append('FormationEncounterTypes:')
+    for encounter in encounters:
+        distinct = [species_ids[group['enemy']] for group in encounter['types']]
+        distinct.extend([0] * (3 - len(distinct)))
+        lines.append('\t.db ' + ', '.join(map(str, distinct)) + f' ; {encounter["id"]}')
     lines.append('FormationRandomPool:')
     # The battle core currently owns two enemy slots. Use its random table to
     # exercise singles and mixed formations within that supported capacity.
