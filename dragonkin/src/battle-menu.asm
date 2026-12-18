@@ -780,6 +780,14 @@ ExecWyrmLive:
 
 ExecMarkWin:
 	; Store rewards at the finishing impact, before dissolve or presentation.
+	rep #$20
+	.accu 16
+	lda.l wood_exp
+	sta.l core_grant
+	lda.l wood_crowns
+	sta.l core_crowns
+	sep #$20
+	.accu 8
 	jsr CoreWin
 	.accu 8
 	lda #NEXT_WIN
@@ -1362,11 +1370,6 @@ GaugePut:
 	clc
 	adc #12
 	tay
-	lda.l btl_mode
-	cmp #MODE_RESULT
-	bne GaugePutTile
-	iny
-GaugePutTile:
 	pla
 	sta [line_c],y
 	rts
@@ -2717,7 +2720,7 @@ SetNote:
 NotePad:
 	sta.l btl_note,x
 	inx
-	cpx #18
+	cpx #17
 	bne NotePad
 	ldy #$00
 NoteCopy:
@@ -2729,7 +2732,7 @@ NoteCopy:
 	lda $0088
 	sta.l btl_note,x
 	iny
-	cpy #18
+	cpy #17
 	bne NoteCopy
 NoteCopyDone:
 	rts
@@ -2742,7 +2745,7 @@ ClearNote:
 ClearNoteLoop:
 	sta.l btl_note,x
 	inx
-	cpx #18
+	cpx #17
 	bne ClearNoteLoop
 	rts
 
@@ -2833,13 +2836,13 @@ BlankBars:
 BlankLeft:
 	sta.l btl_left,x
 	inx
-	cpx #60
+	cpx #66
 	bne BlankLeft
 	ldx #$00
 BlankRight:
 	sta.l btl_right,x
 	inx
-	cpx #108
+	cpx #102
 	bne BlankRight
 	rts
 
@@ -2890,29 +2893,94 @@ CmdText:
 	bne CmdLoop
 	rts
 
-; The left window's own text is the enemy name, with no HP. The command
-; window is the same height and sits one tile to the right, so the enemy
-; window's left border stays visible.
+; The left window lists each distinct living enemy species (up to 6 rows) across
+; 11 interior tiles. When more than one of a species is alive, its count is drawn
+; at the far right (column 10). The command window is the same height and sits
+; inset one tile on each side, so the enemy window's outer borders stay visible.
 DrawFoe:
 	.accu 8
 	.index 8
-	lda.l btl_enemy
-	ora.l btl_enemy+1
-	beq FoeDead
-	lda #$00
+	lda.l wood_count
+	bne FoeStart
+	rts
+FoeStart:
+	sta $64
+	stz $60
+	stz $61
+FoeSlot:
+	ldx $61
+	cpx $64
+	bcc FoeCheckHp
+	rts
+FoeCheckHp:
+	lda.l wood_hp,x
+	beq FoeNext
+	lda.l wood_id,x
+	beq FoeNext
+	sta $62
+	; Skip if this species already appeared in an earlier living slot.
+	ldx #$00
+FoeSeen:
+	cpx $61
+	bcs FoeCountStart
+	lda.l wood_hp,x
+	beq FoeSeenNext
+	lda.l wood_id,x
+	cmp $62
+	beq FoeNext
+FoeSeenNext:
+	inx
+	bra FoeSeen
+FoeCountStart:
+	stz $63
+	ldx $61
+FoeCount:
+	cpx $64
+	bcs FoeEmit
+	lda.l wood_hp,x
+	beq FoeCountNext
+	lda.l wood_id,x
+	cmp $62
+	bne FoeCountNext
+	inc $63
+FoeCountNext:
+	inx
+	bra FoeCount
+FoeEmit:
+	lda $60
+	cmp #6
+	bcs FoeDone
 	ldx #$00
 	jsr OpenLine
 	.accu 8
-	jsl WoodName
+	lda $62
+	jsl WoodSpeciesName
 	sta src_c+2
 	jsr LoadStr
 	.accu 8
-	lda #1
-	sta $0096
-	lda #9
+	stz $0096
+	lda #11
+	ldx $63
+	cpx #2
+	bcc FoeSoloLen
+	lda #10
+FoeSoloLen:
 	sta $0097
-	jmp Blit
-FoeDead:
+	jsr Blit
+	.accu 8
+	lda $63
+	cmp #2
+	bcc FoeRowInc
+	clc
+	adc #$30
+	ldy #10
+	sta [line_c],y
+FoeRowInc:
+	inc $60
+FoeNext:
+	inc $61
+	jmp FoeSlot
+FoeDone:
 	rts
 
 DrawParty:
@@ -2988,7 +3056,7 @@ PartyName:
 PartyShowLevel:
 	lda.l victory_level,x
 PartyPrintLevel:
-	jsr Print3
+	jsr Print2
 	bra PartyDrawGauge
 PartyShowHp:
 	phx
@@ -3111,13 +3179,13 @@ KindSkill:
 	.accu 8
 	lda #1
 	sta $0096
-	lda #14
+	lda #13
 	sta $0097
 	jsr Blit
 	.accu 8
 	lda.l btl_actor
 	tax
-	lda #16
+	lda #15
 	sta $0096
 	jsr ActorSkillMp
 	jmp Print2
@@ -3247,7 +3315,7 @@ ShowCost4:
 	sta $0097
 	jsr Blit
 	.accu 8
-	lda #16
+	lda #15
 	sta $0096
 	lda #4
 	jmp Print2
@@ -3266,7 +3334,7 @@ NoteLine:
 	lda.l btl_note,x
 	sta [line_c],y
 	iny
-	cpy #18
+	cpy #17
 	bne NoteLine
 	rts
 
@@ -3518,11 +3586,15 @@ OpenLine:
 	bne OpenRight
 	lda $009A
 	asl a
+	clc
+	adc $009A
+	sta $009C
+	lda $009A
+	asl a
 	asl a
 	asl a
 	clc
-	adc $009A
-	adc $009A
+	adc $009C
 	clc
 	adc #btl_left & $FFFF
 	bra OpenStore
@@ -3533,7 +3605,6 @@ OpenRight:
 	asl a
 	asl a
 	clc
-	adc $009A
 	adc $009A
 	clc
 	adc #btl_right & $FFFF
@@ -3738,7 +3809,7 @@ PopFrame:
 	lda #MENU_TL
 	jsr PopTile
 	.accu 8
-	ldy #8
+	ldy #9
 PopTop:
 	lda #MENU_T
 	jsr PopTile
@@ -3757,7 +3828,7 @@ PopSide:
 	lda #MENU_L
 	jsr PopTile
 	.accu 8
-	lda #10
+	lda #11
 	jsr PopCol
 	.accu 8
 	lda #MENU_R
@@ -3773,7 +3844,7 @@ PopSide:
 	lda #MENU_BL
 	jsr PopTile
 	.accu 8
-	ldy #8
+	ldy #9
 PopBot:
 	lda #MENU_B
 	jsr PopTile
@@ -3790,7 +3861,7 @@ PopShut:
 	lda #1
 	jsr PopCol
 	.accu 8
-	ldy #10
+	ldy #11
 PopFixTop:
 	lda #MENU_T
 	jsr PopTile
@@ -3802,7 +3873,7 @@ PopFixTop:
 	lda #1
 	jsr PopCol
 	.accu 8
-	ldy #10
+	ldy #11
 PopFixBot:
 	lda #MENU_B
 	jsr PopTile
@@ -3866,7 +3937,7 @@ DmaLeft:
 	sta $2116
 	sep #$20
 	.accu 8
-	lda #20
+	lda #22
 	jsr DmaGo
 	.accu 8
 	rts
@@ -3879,16 +3950,16 @@ DmaRight:
 	jsr TileRow
 	.accu 16
 	clc
-	adc #20
+	adc #22
 	sta $4302
 	jsr MapRow
 	.accu 16
 	clc
-	adc #BTL_BG2_MAP+$0D
+	adc #BTL_BG2_MAP+$0E
 	sta $2116
 	sep #$20
 	.accu 8
-	lda #36
+	lda #34
 	jsr DmaGo
 	.accu 8
 	rts
@@ -3940,8 +4011,8 @@ MapRow:
 	asl a
 	rts
 
-; Turn the two ASCII windows into tilemap words. Row r is 10 command words
-; followed by 18 party words. The attribute is that row's blue palette.
+; Turn the two ASCII windows into tilemap words. Row r is 11 command words
+; followed by 17 party words. The attribute is that row's blue palette.
 ExpandTiles:
 	php
 	sep #$30
@@ -3971,11 +4042,15 @@ ExpRow:
 	and #$00ff
 	sta $008A
 	asl a
+	clc
+	adc $008A
+	sta $008C
+	lda $008A
+	asl a
 	asl a
 	asl a
 	clc
-	adc $008A
-	adc $008A
+	adc $008C
 	clc
 	adc #btl_left & $FFFF
 	sta $0087
@@ -3983,14 +4058,14 @@ ExpRow:
 	.accu 8
 	lda #$7F
 	sta $0089
-	lda #10
+	lda #11
 	jsr ExpStrip
 	.accu 8
 	rep #$20
 	.accu 16
 	lda $0084
 	clc
-	adc #20
+	adc #22
 	sta $0084
 	tya
 	and #$00ff
@@ -4001,7 +4076,6 @@ ExpRow:
 	asl a
 	clc
 	adc $008A
-	adc $008A
 	clc
 	adc #btl_right & $FFFF
 	sta $0087
@@ -4009,7 +4083,7 @@ ExpRow:
 	.accu 8
 	lda #$7F
 	sta $0089
-	lda #18
+	lda #17
 	jsr ExpStrip
 	.accu 8
 	ply

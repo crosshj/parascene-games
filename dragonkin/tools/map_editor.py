@@ -17,7 +17,95 @@ import pack_veyrwood_town as town
 from story_editor_maps import EDITS, merged, apply_layers
 
 ROOT = town.ROOT
-MAPS = {"farm": ROOT / "assets/veyrwood-farm.json", "objects": ROOT / "assets/tile-objects.json", "field": field.SOURCE_MAP, "town": ROOT / "assets/veyrwood-town.json"}
+MAPS = {
+    "farm": ROOT / "assets/veyrwood-farm.json",
+    "objects": ROOT / "assets/tile-objects.json",
+    "field": field.SOURCE_MAP,
+    "town": ROOT / "assets/veyrwood-town.json",
+    "formations": ROOT / "data/battle-formations.json",
+}
+
+
+def _size_class(width, height):
+    import pack_rules
+    return pack_rules.enemy_size_class(width, height)
+
+
+def enemy_catalog():
+    from PIL import Image
+    import pack_battle
+    rows = []
+    for path in sorted((ROOT / "data/enemies").glob("*.json")):
+        rec = json.loads(path.read_bytes())
+        if "sheet_cell" not in rec:
+            continue
+        sprite = rec["sprite"]
+        w, h = sprite["width"], sprite["height"]
+        img_rel = f"assets/enemies/{rec['id']}.png"
+        frame = Image.open(ROOT / img_rel).convert("RGBA")
+        colors = [pack_battle.poster(px[:3]) if px[3] else None for px in frame.getdata()]
+        unique = set()
+        for ty in range(h // 8):
+            for tx in range(w // 8):
+                tile = tuple(colors[(ty * 8 + py) * w + tx * 8 + px]
+                             for py in range(8) for px in range(8))
+                if any(c is not None for c in tile):
+                    unique.add(tile)
+        rows.append({
+            "id": rec["id"],
+            "name": rec["name"],
+            "sheet_cell": rec["sheet_cell"],
+            "hp": rec["hp"],
+            "attack": rec["attack"],
+            "defense": rec["defense"],
+            "speed": rec["speed"],
+            "width": w,
+            "height": h,
+            "foot_anchor": sprite["foot_anchor"],
+            "size_class": _size_class(w, h),
+            "unique_tiles": len(unique),
+            "image": img_rel,
+            "boss": rec["id"] == "briarwolf",
+        })
+    rows.sort(key=lambda r: r["sheet_cell"])
+    return rows
+
+
+def format_formations_json(doc):
+    lines = [
+        "{",
+        f'  "grid": {json.dumps(doc.get("grid", "8px"))},',
+        f'  "position_packing": {json.dumps(doc.get("position_packing", "separate-x-y-bytes"))},',
+        f'  "battlefield": {json.dumps(doc["battlefield"])},',
+    ]
+    if "size_classes" in doc:
+        lines.append('  "size_classes": {')
+        items = list(doc["size_classes"].items())
+        for i, (k, v) in enumerate(items):
+            comma = "," if i + 1 < len(items) else ""
+            lines.append(f'    {json.dumps(k)}: {json.dumps(v)}{comma}')
+        lines.append("  },")
+    lines.append('  "layouts": [')
+    for i, layout in enumerate(doc["layouts"]):
+        comma = "," if i + 1 < len(doc["layouts"]) else ""
+        lines.append(f'    {json.dumps(layout)}{comma}')
+    lines.append("  ],")
+    lines.append('  "encounters": [')
+    for i, enc in enumerate(doc["encounters"]):
+        clean = {k: v for k, v in enc.items() if not k.startswith("_")}
+        comma = "," if i + 1 < len(doc["encounters"]) else ""
+        lines.append(f'    {json.dumps(clean)}{comma}')
+    if "random_pool" in doc:
+        lines.append("  ],")
+        lines.append('  "random_pool": [')
+        for i, eid in enumerate(doc["random_pool"]):
+            comma = "," if i + 1 < len(doc["random_pool"]) else ""
+            lines.append(f'    {json.dumps(eid)}{comma}')
+        lines.append("  ]")
+    else:
+        lines.append("  ]")
+    lines.append("}")
+    return ("\n".join(lines) + "\n").encode("utf-8")
 
 
 def story_catalog():
@@ -42,7 +130,11 @@ def doc_revision(doc):
     return revision(json.dumps(doc, sort_keys=True).encode())
 
 
-IMAGES = {entry["path"] for entry in SHEETS.values()} | {"docs/veyrwood-town-plan.png"}
+IMAGES = (
+    {entry["path"] for entry in SHEETS.values()}
+    | {"docs/veyrwood-town-plan.png", "screens/battle/forest.png"}
+    | {f"assets/enemies/{p.stem}.png" for p in (ROOT / "assets/enemies").glob("*.png")}
+)
 
 
 def revision(data):
@@ -50,6 +142,33 @@ def revision(data):
 
 
 def encode_map(key, original, changes):
+    if key == "formations":
+        import copy
+        import pack_rules
+        doc = copy.deepcopy(changes)
+        enemies = pack_rules.load(ROOT / "data/enemies")
+        wild = [e for e in enemies.values() if "sheet_cell" in e]
+        wild.sort(key=lambda e: e["sheet_cell"])
+        layouts, encounters, _, _ = pack_rules.validate_formations(doc, enemies, wild)
+        for item in [*layouts, *encounters]:
+            if not item["id"].strip():
+                raise ValueError("Layout and encounter IDs cannot be blank")
+        enc_ids = {item["id"] for item in encounters}
+        if "briarwolf" not in enc_ids:
+            raise ValueError("The scripted briarwolf encounter cannot be removed")
+        if "random_pool" in doc:
+            pool = doc["random_pool"]
+            if not isinstance(pool, list) or not 1 <= len(pool) <= 255:
+                raise ValueError("random_pool must contain 1..255 encounters")
+            for eid in pool:
+                if not isinstance(eid, str) or eid not in enc_ids:
+                    raise ValueError(f"Unknown encounter in random_pool: {eid}")
+        tile_counts = {e["id"]: e["unique_tiles"] for e in enemy_catalog()}
+        for enc in encounters:
+            needed = 1 + sum(tile_counts[g["enemy"]] for g in enc["types"])
+            if needed > 126:
+                raise ValueError(f"{enc['id']}: needs {needed} VRAM tiles (max 126)")
+        return format_formations_json(doc)
     if key == "objects":
         names = set()
         ids = set()
@@ -176,7 +295,8 @@ if __name__ == "__main__":
     if sys.argv[1:] == ["catalog"]:
         print(json.dumps(dict(sheets=SHEETS, festival=dict(colors=town.FESTIVAL_COLORS,
                               actors=town.FESTIVAL_ACTORS, crate=town.CRATE), scenes=STORY["scenes"], images=sorted(IMAGES),
-                              maps={k: p.relative_to(ROOT).as_posix() for k, p in MAPS.items()})))
+                              maps={k: p.relative_to(ROOT).as_posix() for k, p in MAPS.items()},
+                              enemies=enemy_catalog())))
     elif sys.argv[1] == "read-story":
         doc = story_doc(sys.argv[2], json.loads(EDITS.read_bytes()))
         print(json.dumps(dict(map=doc, revision=doc_revision(doc))))

@@ -84,11 +84,10 @@
 .define ui_map $7F1000 ; 32x32 BG2 tilemap
 .define ui_text $7F1800 ; 32x28 readable character buffer
 
-; Transient forest travel and two enemy slots. Never serialized.
+; Transient forest travel and up to eight enemy slots. Never serialized.
+.define BATTLE_MAX_ENEMIES 8
 .define wood_steps $7F0E34
 .define wood_roll $7F0E35
-.define wood_id $7F0E36
-.define wood_hp $7F0E38
 .define wood_target $7F0E3A
 .define wood_cursor $7F0E3B
 .define wood_actor $7F0E3C
@@ -97,7 +96,6 @@
 .define chart_page $7F0E3E
 .define chart_tick $7F0E3F
 .define wood_layout $7F0E40
-.define wood_pos $7F0E41
 .define wood_count $7F0E43
 .define wood_encounter $7F0E44
 .define wood_maskptr $7F0E45
@@ -131,3 +129,25 @@
 .define wood_curid $7F0E6C
 .define wood_enc_off $7F0E6D      ; 2 bytes: wood_encounter * BATTLE_MAX_ENEMY_TYPES
 .define wood_tilecnt $7F0E6F      ; 2 bytes: tile count remaining for WoodUploadTiles
+.define wood_attr $7F0E71         ; BG2 tilemap high byte ($35/$39/$3d) for active slot
+.define wood_id $7F0E72           ; 8 bytes: species ID per slot (0 = empty)
+.define wood_hp $7F0E7A           ; 8 bytes: current HP per slot
+.define wood_pos_x $7F0E82        ; 8 bytes: 8px grid foot anchor X (0..31)
+.define wood_pos_y $7F0E8A        ; 8 bytes: 8px grid foot anchor Y (0..27)
+.define wood_fx_slot $7F0E92      ; slot currently using BG2 palette 4 ($FF = none)
+.define wood_fx_want $7F0E93      ; desired flash slot for this frame ($FF = none)
+.define wood_fx_var $7F0E94       ; desired flash variant (1 = hit, 2 = attack)
+.define wood_melt_slot $7F0E95    ; dissolving slot ($FF = none)
+.define wood_melt_ticks $7F0E96   ; non-final dissolve countdown (20..0)
+.define wood_melt_step $7F0E97    ; last prepared Bayer step (0..3, $FF = none)
+.define wood_melt_species $7F0E98 ; species ID (1..N) being dissolved
+.define wood_melt_base $7F0E99    ; BG2 tile low-byte base ($03..$7F) for dissolve
+.define wood_melt_rebase $7F0E9A  ; 1 if slot tilemap must be re-pointed to scratch base
+.define wood_melt_mode $7F0E9B    ; 0 = idle, 1 = 1x1 Bayer stipple, 2 = 8x8 fallback
+.define wood_melt_ready $7F0E9C   ; VBlank cmd: 0=none, 1=DMA, 2=DMA+rebase, 3=clear, 4=8x8
+.define wood_melt_bytes $7F0E9D   ; 2 bytes: unique_count * 32 for dissolve DMA
+.define wood_melt_vram $7F0E9F    ; 2 bytes: destination VRAM word address
+.define wood_melt_wait $7F0EA1    ; 1 if final-kill dissolve tracks btl_melt/btl_ash
+.define wood_exp $7F0EA2          ; 2 bytes: total EXP from defeated enemies
+.define wood_crowns $7F0EA4       ; 2 bytes: total crowns from defeated enemies
+.define wood_melt_buf $7F8000     ; 1536 bytes: transient masked 4bpp tiles (up to 48)

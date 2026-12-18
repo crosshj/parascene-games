@@ -186,7 +186,7 @@
 .define btl_args $7F0268
 .define btl_note $7F0270
 .define btl_left $7F0290
-.define btl_right $7F02D0
+.define btl_right $7F02E0
 .define btl_scratch $7F0360
 .define btl_tiles $7F0380
 ; Scratch for the Mode 7 capture. It runs with NMI off, before the next joypad read.
@@ -2016,8 +2016,14 @@ BuildBattleScreen:
 	jsl BattleOam
 	jsl BattleSetOamSizeFlags
 	.accu 8
-	lda #$00
-	sta $2100
+	; Keep forced blank until the next real VBlank starts (StoreLevel clears
+	; bit 7 at brightness 0). Waiting out any in-progress VBlank and reading
+	; $4210 prevents a latched NMI from firing mid-VBlank after a long
+	; UploadWood and spilling WoodBattlePalettes / HDMA into active display.
+BuildBattleWaitActive:
+	lda $4212
+	bmi BuildBattleWaitActive
+	lda $4210
 	lda #$81
 	sta $4200
 	cli

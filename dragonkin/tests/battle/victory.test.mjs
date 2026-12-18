@@ -19,10 +19,10 @@ const arrow = (state, index) => {
   return [...state.subarray(start, start + 4)];
 };
 const row = (state, index) => {
-  const start = address('btl_right') - 0x7e0000 + index * 18;
-  return state.subarray(start, start + 18);
+  const start = address('btl_right') - 0x7e0000 + index * 17;
+  return state.subarray(start, start + 17);
 };
-const gauge = (state, index) => [...row(state, index).subarray(13, 18)];
+const gauge = (state, index) => [...row(state, index).subarray(12, 17)];
 
 test('All four XP meters fill together, then each profile keeps its own remainder', () => {
   const r = playGame({
@@ -44,17 +44,17 @@ test('All four XP meters fill together, then each profile keeps its own remainde
   assert.equal(palette.readUInt16LE(3 * 2), 0x2abe, 'orange arrow fill');
   assert.deepEqual(arrow(r.lyra, 1).slice(2), [0x6d, 0x3b]);
   assert.ok(arrow(r.risen, 1)[1] < arrow(r.lyra, 1)[1]);
-  assert.equal(row(r.lyra, 1).toString('ascii', 0, 13), '>Lyra   Lv  4');
+  assert.equal(row(r.lyra, 1).toString('ascii', 0, 12), '>Lyra   Lv 4');
   assert.deepEqual(gauge(r.lyra, 1), [24, 25, 25, 25, 26]);
   for (const index of [0, 2, 3]) {
     assert.equal(arrow(r.lyra, index)[1], 0xf0);
     assert.equal(row(r.lyra, index)[0], ' '.charCodeAt(0));
-    assert.equal(row(r.lyra, index).toString('ascii', 7, 13), ' Lv  3');
+    assert.equal(row(r.lyra, index).toString('ascii', 7, 12), ' Lv 3');
   }
   assert.equal(new Set([0, 2, 3].map(index => gauge(r.lyra, index).join())).size, 3);
   assert.equal(value(r.kael, 'victory_pending'), 0b0001);
   assert.deepEqual(arrow(r.kael, 0).slice(2), [0x6d, 0x3b]);
-  assert.equal(row(r.kael, 0).toString('ascii', 0, 13), '>Kael   Lv  4');
+  assert.equal(row(r.kael, 0).toString('ascii', 0, 12), '>Kael   Lv 4');
   assert.deepEqual(gauge(r.kael, 0), [24, 25, 25, 25, 26]);
   for (const index of [1, 2, 3]) assert.equal(arrow(r.kael, index)[1], 0xf0);
   assert.equal(banner(r.crowns), 'Earned 45 crowns!');
@@ -164,5 +164,44 @@ test('The finishing impact stores rewards before the enemy dissolve and victory 
   assert.equal(party(r.impact).crowns, 45);
   assert.deepEqual(party(r.impact).members.map(person => [person.level, person.experience]), [
     [4, 2], [4, 8], [3, 32], [3, 32],
+  ]);
+});
+
+function winWild(poolIndex) {
+  const gate = ['player_x', 'player_y'].map((name, i) =>
+    `seed 730 ${(address(name) + 1).toString(16)} u16 ${[240, 449][i]}`);
+  return playGame({
+    actions: [
+      'pause 9000', 'hold 750 13 down', 'hold 925 10 down',
+      ...Array.from({ length: 30 }, (_, i) => `hold ${1180 + i * 20} 3 a`),
+    ],
+    until: ['btl_mode', 7],
+    seeds: [...gate, seed(920, 'wood_steps', 0), seed(950, 'wood_roll', poolIndex)],
+    snapshots: { exp: 10, crowns: 140, field: 500 },
+  });
+}
+
+test('Wild encounter EXP and crowns match the sum of defeated enemies and update the banner', () => {
+  // Pool 0 is solo Dew Moth (6 EXP, 8 crowns); pool 6 is Dew Moth + Nut Imp (16 EXP, 22 crowns).
+  const solo = winWild(0);
+  assert.equal(value(solo.exp, 'wood_count'), 1);
+  assert.equal(value(solo.exp, 'wood_exp', 2), 6);
+  assert.equal(value(solo.exp, 'wood_crowns', 2), 8);
+  assert.equal(banner(solo.exp), 'Earned 6 EXP!');
+  assert.equal(banner(solo.crowns), 'Earned 8 crowns!');
+  assert.equal(party(solo.field).crowns, 8);
+  assert.deepEqual(party(solo.field).members.map(m => [m.level, m.experience]), [
+    [3, 6], [3, 6], [3, 6], [3, 6],
+  ]);
+
+  const pair = winWild(6);
+  assert.equal(value(pair.exp, 'wood_count'), 2);
+  assert.equal(value(pair.exp, 'wood_exp', 2), 16);
+  assert.equal(value(pair.exp, 'wood_crowns', 2), 22);
+  assert.equal(banner(pair.exp), 'Earned 16 EXP!');
+  assert.equal(banner(pair.crowns), 'Earned 22 crowns!');
+  assert.equal(party(pair.field).crowns, 22);
+  assert.deepEqual(party(pair.field).members.map(m => [m.level, m.experience]), [
+    [3, 16], [3, 16], [3, 16], [3, 16],
   ]);
 });

@@ -83,7 +83,7 @@ test('A switched party wins a real fight, saves, resumes, and rotates the reserv
   assert.deepEqual(ids(r.switched), [0,4,2,3]);
   assert.equal(value(r.forest,'map_id'),0);
   assert.equal(value(r.battle,'battle'),4);
-  const row = address('btl_right') - 0x7e0000 + 18;
+  const row = address('btl_right') - 0x7e0000 + 17;
   assert.match(r.battle.toString('ascii',row,row+12), /Bram/);
   assert.equal(value(r.won,'btl_outcome'),1);
   assert.equal(value(r.won,'reserve_exp',2),7);
@@ -113,7 +113,7 @@ test('Hammer Blow replaces Cross Cut and Kael loses Dawnbreakers while Lyra is i
   assert.equal(value(r.bram,'btl_actor'),1);
   assert.equal(value(r.bram,'btl_n'),2);
   const right = address('btl_right') - 0x7e0000;
-  assert.match(r.bram.toString('ascii',right,right+18), /Hammer Blow/);
+  assert.match(r.bram.toString('ascii',right,right+17), /Hammer Blow/);
   assert.ok(value(r.hit,'btl_enemy',2)<58);
 });
 

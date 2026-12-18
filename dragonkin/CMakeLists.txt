@@ -268,7 +268,6 @@ add_custom_command(
 		"${CMAKE_CURRENT_SOURCE_DIR}/src/battle-core-ram.inc"
 		"${CMAKE_CURRENT_SOURCE_DIR}/src/window.asm"
 		"${CMAKE_CURRENT_SOURCE_DIR}/src/capture.asm"
-		"${CMAKE_CURRENT_SOURCE_DIR}/src/bitexpand.asm"
 		"${CMAKE_CURRENT_SOURCE_DIR}/linkfile"
 		"${CMAKE_CURRENT_SOURCE_DIR}/linkfile-dev"
 		"${CMAKE_CURRENT_SOURCE_DIR}/tools/snes_rom.py"
@@ -314,7 +313,6 @@ add_custom_command(
 
 file(GLOB TOWN_OBJECT_SHEETS CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/assets/Puny-Characters/*.png"
-    "${CMAKE_CURRENT_SOURCE_DIR}/assets/Kenney/Spritesheet/*.png"
 )
 add_custom_command(
 	OUTPUT
@@ -366,6 +364,8 @@ add_custom_command(
 	VERBATIM
 )
 
+file(GLOB ENEMY_SPRITES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/enemies/*.png")
+file(GLOB ENEMY_DATA CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/data/enemies/*.json")
 add_custom_command(
 	OUTPUT
 		"${BATTLE_INC}"
@@ -386,7 +386,8 @@ add_custom_command(
 	COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_battle.py"
 		"${PACK_DIR}"
 	DEPENDS
-		"${CMAKE_CURRENT_SOURCE_DIR}/assets/enemies.png"
+		${ENEMY_SPRITES}
+		${ENEMY_DATA}
 		"${CMAKE_CURRENT_SOURCE_DIR}/assets/forest-chart.png"
 		"${CMAKE_CURRENT_SOURCE_DIR}/assets/village-chart.png"
 		"${CMAKE_CURRENT_SOURCE_DIR}/data/battle-formations.json"

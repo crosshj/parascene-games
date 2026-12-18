@@ -7,7 +7,7 @@ const path = require("node:path");
 const root = path.resolve(__dirname, "../..");
 const helper = path.resolve(__dirname, "../map_editor.py");
 const python = process.env.PYTHON || (process.platform === "win32" ? "python" : "python3");
-const files = new Set(["index.html", "style.css", "editor.js"]);
+const files = new Set(["index.html", "style.css", "editor.js", "formations.html", "formations.js"]);
 let catalog;
 let saving = false;
 
@@ -34,10 +34,11 @@ module.exports = async function editor(req, res, route, send, stream) {
       catalog = undefined;
       throw error;
     });
-    const { sheets, images, maps, scenes, festival } = await catalog;
+    const { sheets, images, maps, scenes, festival, enemies } = await catalog;
     if (read && route === "festival") return send(res, 200, JSON.stringify(festival), "application/json");
     if (read && route === "catalog") return send(res, 200, JSON.stringify(sheets), "application/json");
     if (read && route === "scenes") return send(res, 200, JSON.stringify(scenes), "application/json");
+    if (read && route === "enemies") return send(res, 200, JSON.stringify(enemies), "application/json");
     const i = route.indexOf("/");
     const kind = route.slice(0, i), key = route.slice(i + 1);
     const story = kind === "map" && Object.hasOwn(scenes, key);

@@ -2122,15 +2122,18 @@ def bake(out):
     (out / "story.pal").write_bytes(b"".join(pal_blobs))
     (out / "story-actor.chr").write_bytes(actor_chr)
     (out / "window.pal").write_bytes(window_pal)
-    # Restore battle menu palettes 6-7 via HDMA channel 7 (mode 3 -> $2121)
-    # during scanlines 160-191, after enemies end (row 19) and before menu
-    # rows 26-27 draw (y=207). Enemies overwrite CGRAM $60-$7F each VBlank.
+    # Restore battle menu palettes 4-7 via HDMA channel 7 (mode 3 -> $2121)
+    # during scanlines 152-215, starting in the clear row-19 margin after
+    # enemies end (row 18, y=151). Palette 4 finishes at y=167 (before row 24,
+    # y=192), palette 5 at y=183 (row 25, y=200), palette 6 at y=199 (row 26,
+    # y=208), and palette 7 at y=215 (row 27, y=216). Enemies use palettes 5-7
+    # per distinct species and palette 4 as the shared per-slot flash palette.
     menu_pal_hdma = bytearray([
-        127, 0x60, 0x60, 0x00, 0x00,
-        33, 0x60, 0x60, 0x00, 0x00,
-        0x80 | 32,
+        127, 0x40, 0x40, 0x00, 0x00,
+        25, 0x40, 0x40, 0x00, 0x00,
+        0x80 | 64,
     ])
-    for idx in range(0x60, 0x80):
+    for idx in range(0x40, 0x80):
         menu_pal_hdma.extend((idx, idx, window_pal[idx * 2], window_pal[idx * 2 + 1]))
     menu_pal_hdma.append(0x00)
     (out / "battle-menu-pal-hdma.bin").write_bytes(menu_pal_hdma)

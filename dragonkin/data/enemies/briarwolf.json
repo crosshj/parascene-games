@@ -6,9 +6,11 @@
   "attack": 8,
   "defense": 2,
   "speed": 22,
+  "experience": 32,
+  "crowns": 45,
   "speed_source": "Existing ROM ATB",
   "sheet_cell": 4,
-  "sprite": {"atlas_x": 20, "atlas_y": 152, "width": 56, "height": 40, "foot_anchor": [28, 39], "palette": "wolf"},
+  "sprite": {"width": 56, "height": 40, "foot_anchor": [28, 39], "palette": "wolf"},
   "encounter": "From the story, until the fall",
   "notes": "2 Beast Hide and 1 Iron Ore. Completes the wolf quest if it is active."
 }

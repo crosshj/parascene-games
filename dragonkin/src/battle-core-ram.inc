@@ -34,6 +34,7 @@
 .define core_oldexp $7F0735
 .define core_levels $7F073D
 .define core_enemydef $7F0741
+.define core_crowns $7F0742
 .define core_snapshot $7F0780
 .define btl_atb $7F04D0
 .define btl_qwho $7F04DA

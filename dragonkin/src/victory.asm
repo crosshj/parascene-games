@@ -41,7 +41,7 @@ VictoryStartEach:
 	.accu 16
 	lda #0
 	bcs VictoryStoreLeft
-	lda #RULE_VICTORY_EXPERIENCE
+	lda.l core_grant
 VictoryStoreLeft:
 	sta.l victory_left,x
 VictoryEmpty:
@@ -251,26 +251,116 @@ VictoryBanner:
 	beq VictoryCrownsBanner
 	rep #$20
 	.accu 16
-	lda #VictoryExpMessage
-	sta src_c
+	lda.l core_grant
+	sta $98
+	lda #VictoryExpSuffix
+	sta $a1
 	sep #$20
 	.accu 8
-	lda #:VictoryExpMessage
-	sta src_c+2
-	lda #7
-	sta $96
-	jmp BannerPut
+	lda #:VictoryExpSuffix
+	sta $a3
+	lda #18
+	sta $a0
+	bra VictoryEarnedBanner
 VictoryCrownsBanner:
 	rep #$20
 	.accu 16
-	lda #VictoryCrownsMessage
+	lda.l core_crowns
+	sta $98
+	lda #VictoryCrownsSuffix
+	sta $a1
+	sep #$20
+	.accu 8
+	lda #:VictoryCrownsSuffix
+	sta $a3
+	lda #15
+	sta $a0
+VictoryEarnedBanner:
+	ldx #0
+	ldy #0
+	stz $9e ; nonzero digit seen
+VictoryExpDigit:
+	rep #$20
+	.accu 16
+	stz $9c ; current digit (0..9)
+	lda $98
+VictoryExpSub:
+	cmp.l VictoryDivisors,x
+	bcc VictoryExpHave
+	sec
+	sbc.l VictoryDivisors,x
+	inc $9c
+	bra VictoryExpSub
+VictoryExpHave:
+	sta $98
+	sep #$20
+	.accu 8
+	lda $9c
+	bne VictoryExpEmit
+	lda $9e
+	bne VictoryExpZero
+	cpx #8
+	bne VictoryExpNext
+VictoryExpEmit:
+	lda #1
+	sta $9e
+VictoryExpZero:
+	lda $9c
+	clc
+	adc #$30
+	phx
+	tyx
+	sta $a6,x
+	plx
+	iny
+VictoryExpNext:
+	inx
+	inx
+	cpx #10
+	bne VictoryExpDigit
+	; Y is digit count (1..5). Center "Earned " + digits + suffix in 30 columns.
+	sty $9f
+	lda $a0
+	sec
+	sbc $9f
+	lsr a
+	sta $96
+	rep #$20
+	.accu 16
+	lda #VictoryExpPrefix
 	sta src_c
 	sep #$20
 	.accu 8
-	lda #:VictoryCrownsMessage
+	lda #:VictoryExpPrefix
 	sta src_c+2
-	lda #6
+	jsr BannerPut
+	lda $96
+	clc
+	adc #7
+	sta $9d
+	ldx #0
+VictoryExpCopy:
+	lda $a6,x
+	phx
+	ldx $9d
+	sta.l btl_scratch,x
+	inc $9d
+	plx
+	inx
+	cpx $9f
+	bne VictoryExpCopy
+	lda $9d
 	sta $96
+	rep #$20
+	.accu 16
+	lda $a1
+	sta src_c
+	sep #$20
+	.accu 8
+	lda $a3
+	sta src_c+2
 	jmp BannerPut
-VictoryExpMessage: .db "Earned 32 EXP!", 0
-VictoryCrownsMessage: .db "Earned 45 crowns!", 0
+VictoryDivisors: .dw 10000, 1000, 100, 10, 1
+VictoryExpPrefix: .db "Earned ", 0
+VictoryExpSuffix: .db " EXP!", 0
+VictoryCrownsSuffix: .db " crowns!", 0

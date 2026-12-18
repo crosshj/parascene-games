@@ -11,6 +11,10 @@ const game = fileURLToPath(new URL('../../', import.meta.url));
 for (const [kind, file, change, expected] of [
   ['enemies', 'dew-moth', row => { row.sheet_cell = 1; }, /one enemy per sheet cell/],
   ['enemies', 'nut-imp', row => { row.speed = 128; }, /speed must fit a pair/],
+  ['enemies', 'dew-moth', row => { delete row.experience; }, /invalid experience/],
+  ['enemies', 'dew-moth', row => { row.experience = -1; }, /invalid experience/],
+  ['enemies', 'dew-moth', row => { delete row.crowns; }, /invalid crowns/],
+  ['enemies', 'dew-moth', row => { row.crowns = -1; }, /invalid crowns/],
   ['characters', 'kael', row => { row.weapon = 'missing-sword'; }, /invalid weapon reference missing-sword/],
   ['characters', 'lyra', row => { row.growth = 'mythic'; }, /unknown growth profile mythic/],
   ['equipment', 'hearthfang', row => { row.usable_by.push('missing-hero'); }, /unknown character missing-hero/],

@@ -73,7 +73,7 @@ test('Ether cannot revive a fallen ally or spend stock on a full MP bar', () => 
 });
 
 test('Victory grants personal XP to all four, grows only crossed thresholds, and never revives', () => {
-  const r = run('CoreWin', { crowns: 240, party: { Kael: { hp: 20, mp: 3 }, Lyra: { hp: 0, mp: 0 } } });
+  const r = run('CoreWin', { crowns: 240, experienceGrant: 32, crownsGrant: 45, party: { Kael: { hp: 20, mp: 3 }, Lyra: { hp: 0, mp: 0 } } });
   assert.equal(r.crowns, 285);
   // medium-fast 10 and fast 8 both cross at level 3. medium-slow 12 and slow 14 do not.
   assertFields(r.party.Kael, {
@@ -116,16 +116,35 @@ test('Status uses the same growth step as the victory threshold', () => {
 });
 
 test('A second victory call applies no reward or growth twice and preserves display origins', () => {
-  const once = run('CoreWin');
-  const twice = run(['CoreWin', 'CoreWin']);
+  const once = run('CoreWin', { experienceGrant: 32, crownsGrant: 45 });
+  const twice = run(['CoreWin', 'CoreWin'], { experienceGrant: 32, crownsGrant: 45 });
   assert.deepEqual(twice.party, once.party);
   assert.equal(twice.crowns, 45);
   assert.equal(twice.outcome, 'Rewards already applied');
 });
 
 test('A win below the next threshold keeps damage and does not grow stats', () => {
-  const r = run('CoreWin', { party: { Kael: { level: 4, experience: 2, hp: 20 } } });
+  const r = run('CoreWin', { experienceGrant: 32, crownsGrant: 45, party: { Kael: { level: 4, experience: 2, hp: 20 } } });
   assertFields(r.party.Kael, { level: 4, experience: 34, hp: 20, levelsGained: 0 });
+});
+
+test('Victory awards the caller-supplied experienceGrant and crownsGrant rather than fixed amounts', () => {
+  const small = run('CoreWin', { experienceGrant: 6, crownsGrant: 8 });
+  assert.equal(small.crowns, 8);
+  for (const person of Object.values(small.party)) {
+    assertFields(person, { level: 3, experience: 6, levelsGained: 0 });
+  }
+  const mid = run('CoreWin', { crowns: 100, experienceGrant: 24, crownsGrant: 22 });
+  assert.equal(mid.crowns, 122);
+  assertFields(mid.party.Kael, { level: 3, experience: 24, levelsGained: 0 });
+  assertFields(mid.party.Lyra, { level: 4, experience: 0, levelsGained: 1 });
+  const zero = run('CoreWin', { crowns: 10, experienceGrant: 0, crownsGrant: 0 });
+  assert.equal(zero.crowns, 10);
+  for (const person of Object.values(zero.party)) {
+    assertFields(person, { level: 3, experience: 0, levelsGained: 0 });
+  }
+  const capped = run('CoreWin', { crowns: 65500, experienceGrant: 0, crownsGrant: 100 });
+  assert.equal(capped.crowns, 65535);
 });
 
 for (const action of ['Fight', 'Skill', 'Defend', 'Item', 'Gem']) test(`Queue drops fallen Kael's ${action} without damage or spending`, () => {
@@ -208,7 +227,7 @@ test('Item targeting keeps word-sized HP fractions accurate when cross products 
 });
 
 test('Starting another battle permits its own reward without resetting existing growth', () => {
-  const r = run(['CoreWin', 'CoreBeginBattle', 'CoreWin']);
+  const r = run(['CoreWin', 'CoreBeginBattle', 'CoreWin'], { experienceGrant: 32, crownsGrant: 45 });
   assert.equal(r.crowns, 90);
   assertFields(r.party.Kael, { level: 4, experience: 34, previousLevel: 4, previousExperience: 2, levelsGained: 0 });
   assertFields(r.party.Lyra, { level: 5, experience: 8, previousLevel: 4, previousExperience: 8, levelsGained: 1 });

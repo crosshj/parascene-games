@@ -182,6 +182,10 @@ CoreSnapshotStats:
 	.accu 16
 	lda #BRIARWOLF_HP
 	sta.l btl_enemy
+	lda #RULE_VICTORY_EXPERIENCE
+	sta.l core_grant
+	lda #RULE_VICTORY_CROWNS
+	sta.l core_crowns
 	sep #$20
 	.accu 8
 	rts
@@ -609,6 +613,7 @@ CoreLevelHpDone:
 	rts
 
 ; Capture display origins and apply rewards once on victory entry.
+; Caller supplies total victory EXP in core_grant and crowns in core_crowns.
 CoreWin:
 	lda.l core_rewarded
 	beq CoreWinApply
@@ -623,10 +628,11 @@ CoreWinApply:
 	.accu 16
 	lda.l btl_gold
 	clc
-	adc #RULE_VICTORY_CROWNS
+	adc.l core_crowns
+	bcc CoreWinGoldStore
+	lda #$ffff
+CoreWinGoldStore:
 	sta.l btl_gold
-	lda #RULE_VICTORY_EXPERIENCE
-	sta.l core_grant
 	sep #$20
 	.accu 8
 	lda #0

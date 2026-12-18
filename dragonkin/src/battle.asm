@@ -16,6 +16,7 @@ BattleVBlank:
 	jsr SendBattleOam
 	lda.l wood_id
 	beq BattleNoWildBg
+	jsl WoodMeltVBlank
 	lda.l wood_dirty
 	beq BattleWildMapReady
 	jsl WoodBgDraw
@@ -226,6 +227,10 @@ BattleOam:
 	php
 	sep #$20
 	.accu 8
+	lda.l wood_id
+	beq BattleOamNoWood
+	jsl WoodTick
+BattleOamNoWood:
 	rep #$10
 	.index 16
 	lda #0
@@ -719,16 +724,16 @@ BattleBg2Clear:
 	.index 8
 	ldx #$00
 	ldy #BTL_BG2_MENU_FIRST_ROW
-	lda #12
+	lda #13
 	sta $5a
 	lda #8
 	sta $5b
 	jsr BattleFrame
 	.accu 8
 	.index 8
-	ldx #12
+	ldx #13
 	ldy #BTL_BG2_MENU_FIRST_ROW
-	lda #20
+	lda #19
 	sta $5a
 	lda #8
 	sta $5b
@@ -863,7 +868,6 @@ FrameAddr:
 	rts
 
 .include "battle-menu.asm"
-.include "bitexpand.asm"
 
 ; Party fighters step forward. The wolf signals in place before impact,
 ; and turns the target white. $56 strike tile, $57 windup tile, $58 direction

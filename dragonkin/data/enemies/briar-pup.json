@@ -5,7 +5,9 @@
   "attack": 7,
   "defense": 2,
   "speed": 21,
+  "experience": 14,
+  "crowns": 20,
   "sheet_cell": 2,
-  "sprite": {"atlas_x": 216, "atlas_y": 48, "width": 48, "height": 48, "foot_anchor": [24, 47], "palette": "briar"},
+  "sprite": {"width": 48, "height": 48, "foot_anchor": [24, 47], "palette": "briar"},
   "encounter": "Veyrwood forest"
 }

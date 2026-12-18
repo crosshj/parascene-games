@@ -171,13 +171,11 @@ def pack_sheet(out, lines, name, filename, size):
 
 
 def pack_enemy_atlas(out, lines):
-    """Pack variable-size enemies as deduplicated 3bpp tiles plus bit stencils."""
+    """Pack variable-size enemies as deduplicated 4bpp tiles plus bit stencils."""
     import json
     from PIL import Image
 
-    image = Image.open(ROOT / "assets/enemies.png").convert("RGBA")
-    if image.size != (384, 384):
-        raise ValueError("enemies.png must be a 4x4 atlas of 96x96 cells")
+    enemies_dir = ROOT / "assets/enemies"
     enemies = []
     for path in sorted((ROOT / "data/enemies").glob("*.json")):
         record = json.loads(path.read_text(encoding="utf-8"))
@@ -187,11 +185,11 @@ def pack_enemy_atlas(out, lines):
     if [record["sheet_cell"] for record in enemies] != list(range(len(enemies))) or len(enemies) > 16:
         raise ValueError("enemy atlas cells must be sequential from zero (maximum 16)")
 
-    def encode_3bpp(pixels):
+    def encode_4bpp(pixels):
         low = bytearray(16)
-        high = bytearray(8)
+        high = bytearray(16)
         for y in range(8):
-            plane0 = plane1 = plane2 = 0
+            plane0 = plane1 = plane2 = plane3 = 0
             for x in range(8):
                 value = pixels[y * 8 + x]
                 bit = 0x80 >> x
@@ -201,12 +199,15 @@ def pack_enemy_atlas(out, lines):
                     plane1 |= bit
                 if value & 4:
                     plane2 |= bit
+                if value & 8:
+                    plane3 |= bit
             low[y * 2] = plane0
             low[y * 2 + 1] = plane1
-            high[y] = plane2
+            high[y * 2] = plane2
+            high[y * 2 + 1] = plane3
         return bytes(low + high)
 
-    tile_data = [bytes(24)]  # Tile 0 is the dedicated transparent stencil hole ($5020).
+    tile_data = [bytes(32)]  # Tile 0 is the dedicated transparent stencil hole ($5020).
     species_chr_offsets = []
     species_unique_counts = []
     unique_count_by_id = {}
@@ -224,24 +225,28 @@ def pack_enemy_atlas(out, lines):
         sprite = record.get("sprite")
         if not isinstance(sprite, dict):
             raise ValueError(f"{record['id']}: sprite metadata required")
-        x, y = sprite.get("atlas_x"), sprite.get("atlas_y")
         width, height = sprite.get("width"), sprite.get("height")
         anchor = sprite.get("foot_anchor")
-        cell = record["sheet_cell"]
-        if (type(x) is not int or type(y) is not int or type(width) is not int or type(height) is not int or
-                x < (cell % 4) * 96 or y < (cell // 4) * 96 or
-                x + width > (cell % 4 + 1) * 96 or y + height > (cell // 4 + 1) * 96 or
+        if (type(width) is not int or type(height) is not int or
                 width < 8 or height < 8 or width > 96 or height > 96 or width % 8 or height % 8 or
                 not isinstance(anchor, list) or len(anchor) != 2 or
                 any(type(value) is not int for value in anchor) or
                 not 0 <= anchor[0] < width or not 0 <= anchor[1] < height):
-            raise ValueError(f"{record['id']}: invalid frame rectangle, dimensions, or foot anchor")
-        frame = image.crop((x, y, x + width, y + height))
+            raise ValueError(f"{record['id']}: invalid sprite dimensions or foot anchor")
+        sprite_path = enemies_dir / f"{record['id']}.png"
+        if not sprite_path.is_file():
+            raise ValueError(f"{record['id']}: missing sprite image {sprite_path.relative_to(ROOT).as_posix()}")
+        frame = Image.open(sprite_path).convert("RGBA")
+        if frame.size != (width, height):
+            raise ValueError(
+                f"{record['id']}: {sprite_path.relative_to(ROOT).as_posix()} is {frame.size[0]}x{frame.size[1]}, "
+                f"expected {width}x{height}"
+            )
         colors = [poster(pixel[:3]) if pixel[3] else None for pixel in frame.getdata()]
         opaque = sorted({color for color in colors if color is not None})
-        if len(opaque) > 7:
+        if len(opaque) > 15:
             counts_by_color = {color: colors.count(color) for color in opaque}
-            reps = median_cut(opaque, [counts_by_color[color] for color in opaque], 7)
+            reps = median_cut(opaque, [counts_by_color[color] for color in opaque], 15)
             color_index = {color: nearest(color, reps) + 1 for color in opaque}
             palette_colors = [None] + reps
         else:
@@ -253,7 +258,7 @@ def pack_enemy_atlas(out, lines):
         palette_words.extend([0] * (16 - len(palette_words)))
         normal_palette = struct.pack("<16H", *palette_words)
         # The two existing palette pulses become per-instance BG palette writes.
-        hit_palette = struct.pack("<16H", 0, *([0x7fff] * 7), *([0] * 8))
+        hit_palette = struct.pack("<16H", 0, *([0x7fff] * 15))
         attack_palette = struct.pack("<16H", 0, 0x7fff, *([0] * 14))
         palettes.extend((normal_palette, hit_palette, attack_palette))
         width_tiles, height_tiles = width // 8, height // 8
@@ -264,7 +269,7 @@ def pack_enemy_atlas(out, lines):
         heights.append(height_tiles)
         anchors_x.append(anchor[0] // 8)
         anchors_y.append(anchor[1] // 8)
-        species_chr_offsets.append(len(tile_data) * 24)
+        species_chr_offsets.append(len(tile_data) * 32)
         species_tile_ids = {}
         species_unique = 0
         mask = bytearray((width_tiles * height_tiles + 7) // 8)
@@ -276,7 +281,7 @@ def pack_enemy_atlas(out, lines):
                     continue
                 slot = ty * width_tiles + tx
                 mask[slot >> 3] |= 1 << (slot & 7)
-                encoded = encode_3bpp(tile)
+                encoded = encode_4bpp(tile)
                 if encoded not in species_tile_ids:
                     species_tile_ids[encoded] = species_unique
                     species_unique += 1
@@ -290,8 +295,8 @@ def pack_enemy_atlas(out, lines):
         counts.append(sum(bin(byte).count("1") for byte in mask))
 
     # WoodChr is indexed with a 16-bit byte offset inside one 32 KB LoROM bank.
-    if len(tile_data) * 24 > 0x8000:
-        raise ValueError(f"enemy atlas CHR is {len(tile_data) * 24} bytes; exceeds one 32 KB LoROM bank")
+    if len(tile_data) * 32 > 0x8000:
+        raise ValueError(f"enemy atlas CHR is {len(tile_data) * 32} bytes; exceeds one 32 KB LoROM bank")
 
     # VRAM $5020-$57FF holds ($5800 - $5020) / 16 = 126 4bpp tiles (1 blank + 125 art).
     # UploadWood loads only the active encounter's distinct enemy types (max 3).

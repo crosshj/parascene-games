@@ -23,6 +23,7 @@ const fields = {
   crowns: ['btl_gold', 2], potions: ['btl_pot', 1], herbs: ['btl_herb', 1], ethers: ['btl_ether', 1],
   attacker: ['btl_actor', 1], target: ['btl_victim', 1], selectedItem: ['btl_arg', 1],
   equipment: ['core_equipment', 1], slot: ['core_slot', 1], experienceGrant: ['core_grant', 2],
+  crownsGrant: ['core_crowns', 2],
   resultCode: ['core_result', 1], statusAttack: ['core_attack', 2], statusDefense: ['core_defense', 2],
   experienceNeeded: ['core_needed', 2], rewardsApplied: ['core_rewarded', 1],
   queueHead: ['btl_qhead', 1], queueTail: ['btl_qtail', 1], busy: ['btl_busy', 1],

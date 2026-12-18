@@ -5,7 +5,6 @@
 - Puny World overworld tileset by Shade: `assets/punyworld-overworld-tileset.png`; CC0, source page: https://opengameart.org/content/16x16-puny-world-tileset
 - Puny Dungeon tileset and Tiled samples by Shade: `assets/PUNY_DUNGEON_v1/`; CC0, source page: https://opengameart.org/content/16x16-puny-dungeon-tileset
 - Puny Characters by Shade: `assets/Puny-Characters/`; CC0, source page: https://opengameart.org/content/puny-characters
-- Kenney Roguelike pack: `assets/Kenney/`; CC0 terms are included in `assets/Kenney/License.txt`.
 - Puny World atlas is 432×1040 pixels, arranged as 27×65 cells of 16×16 pixels.
 - Puny Dungeon atlas is 416×320 pixels, arranged as 26×20 cells of 16×16 pixels; animation frame groups are described in `PUNY_DUNGEON_v1/Tiled/puny-dungeon-tiles.tsx`.
 - Puny Characters sheets contain source-specific animation layouts; use their included sample metadata and do not assume every sheet shares one frame order.
@@ -21,7 +20,7 @@
 
 ## Current Field Slice
 - `assets/puny_example_usage/g1-map.json` stores a 30Ã—30 map of Puny World atlas cell IDs and horizontal/vertical flips, matched against frame 0 of `g1.gif`.
-- `tools/pack_field_assets.py` rebuilds the map from those atlas cells, compositing transparent pixels over the grass base; it does not use Kenney field art.
+- `tools/pack_field_assets.py` rebuilds the map from those atlas cells, compositing transparent pixels over the grass base.
 - The current field uses 8bpp BG1 data, one scene palette, and a 64Ã—64 hardware tilemap; the player moves on a bounded 30Ã—30 map with a center-follow camera clamped at map edges.
 - The field currently uses CGRAM colors 0-180; the player uses OBJ palette 7 at $F0-$FF. Keep this range separate or reduce the BG palette before adding more colors.
 - The ROM currently embeds this field in bank 3. The 8bpp pack is a functional prototype; later art work can switch to 4bpp/metatiles and tighter scene palettes.
