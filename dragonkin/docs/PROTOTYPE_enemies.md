@@ -72,31 +72,31 @@ Fought at the Drowned Shrine on the Ashen Coast once `The Lighthouse That Rememb
 
 Fought at the Tide Observatory once `The Observatory’s Last Lesson` is ready. HP 342, attack 25, defense 11. A guardian of salt, starlight, and forgotten names descends from the ceiling. Theron realizes the observatory mapped a sky that no longer exists. At half HP the Tidekeeper turns the star-map upside down, the battlefield bends beneath another world’s sky, attack rises by 7, and defense falls by 3 to a minimum of 4. Every third round a false constellation drops starlight on the whole party. A win pays 340 crowns, 4 Pearl Shards, and a Storm Gem. The Chronicle records that the Architects replaced the heavens when they began Aetheryn.
 
-### Sanctuary Sentinel 64×64 L [ missing ]
+### Sanctuary Sentinel 64×64 L [ sprite, not added ]
 
 Fought beneath the Old Well once `A Mother’s Last Promise` is ready. HP 286, attack 23, defense 10. The mother’s signet opens a seam under the well, and a guardian rises from the sanctuary stair. It speaks with the memory of Kael’s mother: if he comes here, let him choose what he becomes. The Sentinel tests whether Kael seeks only vengeance or can protect what remains. At half HP it lowers its weapon and keeps speaking in her voice, asking whether he can protect people without becoming the thing he hates. Attack rises by 6 and defense falls by 3 to a minimum of 4. Every third round the well releases a pulse of ancestral memory against the whole party. A win pays 320 crowns and an Ancestral Memory Core. Her last message asks Kael to decide what kind of future deserved protecting.
 
-### Ashen Vanguard 32×48 M-TALL [ missing ]
+### Ashen Vanguard 32×48 M-TALL [ sprite, not added ]
 
 The first raid fight, in the lantern square on the night Veyrwood falls. HP 214, attack 19, defense 8. The Vanguard advances through the lantern smoke while villagers hurry toward the square. A win pays 60 extra crowns and moves the raid to the evacuation choice. The Story tab then says the first attackers withdraw. The Vanguard can be fought again after a loss, because the raid stage advances only on the win.
 
-### Ashen Commander 40×56 L-TALL [ missing ]
+### Ashen Commander 40×56 L-TALL [ sprite, not added ]
 
 The second raid fight, at the old bridge. HP 326, attack 25, defense 11. The commander blocks the crossing so the last villagers can reach the forest road, and raises a signal blade as the party takes its stand. At half HP the commander abandons formation and fights with desperate force. Attack rises by 7 and defense falls by 3 to a minimum of 4. Every third round the commander signals a coordinated volley against every living ally. A win pays 90 extra crowns. The commander falls back, the bridge is clear, and the village still cannot be held.
 
-### Ashen Tracker 32×48 M-TALL [ missing ]
+### Ashen Tracker 32×48 M-TALL [ sprite, not added ]
 
 Fought at Briarwild tile 40, the Warden’s Steps, after the refuge choice in `The Names Beyond Ridge`. HP 292, attack 24, defense 10. A masked scout steps from the trail. The Ashen insignia on his cloak matches the attackers at Veyrwood. He carries a field order bearing Vaelor’s seal and raises his weapon rather than surrender the document. A win pays 210 crowns and 2 Iron Ore. The order confirms the Veyrwood operation was deliberate and names Vaelor; its second objective, something beneath the sanctuary, stays redacted. After a loss this fight cannot be started again, because the quest was already set to `boss`.
 
-### Severance Envoy 40×56 L-TALL [ missing ]
+### Severance Envoy 40×56 L-TALL [ sprite, not added ]
 
 Fought at the Old Well once `The Second Objective` is ready. HP 368, attack 27, defense 12. A masked envoy steps from a chamber that was never part of the sanctuary plans, carrying a blade etched with the Severance faction’s mark. He says the First Ember Key must not survive, and that no one should be allowed to choose what comes after the Engine. At half HP he reveals a fractured memory-blade. The chamber projects two futures, one where the Engine is destroyed and one where a new faction controls it, and the Envoy attacks to prevent a third possibility. Attack rises by 8 and defense falls by 4 to a minimum of 4. Every third round a severance pulse strikes every living ally. A win pays 280 crowns and 2 Ancient Root. The key emerges intact, and the vault record says the Genesis Engine was built to preserve a memory, not to rule the living. After a loss this fight cannot be started again.
 
-### Aethernal Memory Warden 80×80 XL [ missing ]
+### Aethernal Memory Warden 80×80 XL [ sprite, not added ]
 
 The vault’s story boss, fought at the Genesis Record Chamber once Memory, Mercy, and Freedom have been aligned. HP 426, attack 29, defense 13. A guardian assembled from preserved memories rises and speaks with thousands of voices: the party may remember the world, and may not mistake memory for ownership. At half HP the Warden separates into three overlapping memories: a world ending, a child being carried to safety, and a sunrise that never happened in Aetheryn. Theron realizes the Engine preserved the chance that its people could begin again. Attack rises by 9 and defense falls by 4 to a minimum of 4. Every third round a memory pulse makes each ally briefly live someone else’s life. A win pays 460 crowns, an Ancestral Memory Core, and a Mending Gem. The last record’s directive is: “Remember us, but do not repeat us.” After a loss this fight cannot be started again.
 
-### Severance Pursuer 32×48 M-TALL [ missing ]
+### Severance Pursuer 32×48 M-TALL [ sprite, not added ]
 
 The last fight the prototype will play, at Briarwild tile 34 once Ilyan Vey’s records are recovered. HP 352, attack 26, defense 11. A signal flare cuts through the canopy. Ilyan recognizes the response, and a Severance Pursuer arrives to silence the witness and reclaim the records. A win pays 220 crowns and 2 Ancient Root. Ilyan then explains the faction split: some wanted the Engine destroyed, others wanted the Architects’ control ended without erasing the memories it protects. He confirms Vaelor now leads the destruction faction. After a loss this fight cannot be started again.
 
