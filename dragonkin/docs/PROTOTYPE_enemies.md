@@ -10,19 +10,19 @@ Battle canvas titles keep the pixel size, then name it with `S`, `M`, `L`, `XL`,
 
 These appear while exploring a region. Briarwild and the Ashen Coast each pick one of three names at random; the three names share one stat line and one drop.
 
-### Mossback Stag 64×48 L-WIDE [ missing ]
+### Mossback Stag 64×48 L-WIDE [ sprite, not added ]
 
 Veyrwood’s only random encounter. HP 66, attack 9, defense 3. A win drops 2 Beast Hide. The prototype gives no further description beyond the name and the forest fight.
 
-### Briarbound Stalker 56×40 L-WIDE [ missing ]
+### Briarbound Stalker 56×40 L-WIDE [ sprite, not added ]
 
 One of three Briarwild random encounters. HP 92, attack 13, defense 5, shared with Thornback Boar and Rootling Pack. A win drops 2 Ancient Root. After Kael has awakened, beating a Briarbound Stalker can leave a wind-carved scale and add Gale Drake to his discovered forms.
 
-### Thornback Boar 56×40 L-WIDE [ missing ]
+### Thornback Boar 56×40 L-WIDE [ sprite, not added ]
 
 One of three Briarwild random encounters, on the same 92 / 13 / 5 line as Briarbound Stalker and Rootling Pack. A win drops 2 Ancient Root. The prototype names it and otherwise treats it as a Briarwild field fight.
 
-### Rootling Pack 48×48 M [ missing ]
+### Rootling Pack 48×48 M [ sprite, not added ]
 
 One of three Briarwild random encounters, on the same 92 / 13 / 5 line as Briarbound Stalker and Thornback Boar. A win drops 2 Ancient Root. The name is the only extra detail: the fight is presented as a pack.
 
