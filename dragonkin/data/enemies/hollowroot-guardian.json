@@ -4,8 +4,21 @@
   "hp": 154,
   "attack": 18,
   "defense": 7,
-  "speed": null,
-  "speed_source": null,
+  "speed": 15,
+  "speed_source": "Playtest ATB in the woodland range",
   "encounter": "Fallen Shrine, quest `ready`",
-  "notes": "Quest reward in the quest table."
+  "notes": "Quest reward in the quest table.",
+  "battle_name": "RootGuard",
+  "experience": 80,
+  "crowns": 90,
+  "sheet_cell": 15,
+  "sprite": {
+    "width": 64,
+    "height": 64,
+    "foot_anchor": [
+      32,
+      63
+    ],
+    "palette": "hollowroot-guardian"
+  }
 }

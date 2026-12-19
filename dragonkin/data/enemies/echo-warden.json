@@ -4,8 +4,21 @@
   "hp": 174,
   "attack": 23,
   "defense": 9,
-  "speed": null,
-  "speed_source": null,
+  "speed": 15,
+  "speed_source": "Playtest ATB in the woodland range",
   "encounter": "Memory vault encounter",
-  "notes": "2 Ancient Root"
+  "notes": "2 Ancient Root",
+  "battle_name": "Echo",
+  "experience": 78,
+  "crowns": 90,
+  "sheet_cell": 13,
+  "sprite": {
+    "width": 48,
+    "height": 64,
+    "foot_anchor": [
+      24,
+      63
+    ],
+    "palette": "echo-warden"
+  }
 }

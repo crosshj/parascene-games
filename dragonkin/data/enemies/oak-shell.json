@@ -8,6 +8,14 @@
   "experience": 18,
   "crowns": 25,
   "sheet_cell": 3,
-  "sprite": {"width": 64, "height": 48, "foot_anchor": [32, 47], "palette": "oak"},
+  "sprite": {
+    "width": 64,
+    "height": 48,
+    "foot_anchor": [
+      32,
+      47
+    ],
+    "palette": "oak"
+  },
   "encounter": "Veyrwood forest"
 }

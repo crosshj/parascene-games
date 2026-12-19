@@ -17,9 +17,9 @@
 
 .ifdef STORY_ATLAS
 .rombankmap
-	bankstotal 32
+	bankstotal 128
 	banksize $8000
-	banks 32
+	banks 128
 .endro
 .else
 .rombankmap
@@ -38,7 +38,7 @@
 	lorom
 .ifdef STORY_ATLAS
 	cartridgetype $02 ; ROM, RAM, battery
-	romsize $0a
+	romsize $0c
 	sramsize $03 ; 8 KiB of LoROM battery SRAM
 .else
 	cartridgetype $00
@@ -129,8 +129,8 @@
 .define battle_pick $0122
 .define battle_latch $0123
 .define battle_hold $0124
-; The ground under the enemy when the fight starts. 0 forest, 1 path,
-; 2 sand, 3 stone, 4 water. It lives past the six hold bytes.
+; The battle picture chosen when the fight starts. 0 is the forest.
+; It lives past the six hold bytes.
 .define battle_bg $012a
 ; 1 when the fight was won. Loss and run leave it clear.
 .define battle_end $012b
@@ -827,6 +827,8 @@ SignFadeOne:
 	sta.l menu_tone
 StoryTalkNow:
 	jsl StoryTalk
+	.accu 8
+	jsr CheckBossFight
 	.accu 8
 .endif
 	rts
@@ -1546,15 +1548,21 @@ ScreenYOk:
 	rts
 
 .ifdef STORY_ATLAS
-; Count only successful movement in the Veyrwood forest.
+; Count successful movement on encounter maps. Towns and interiors stay safe.
 CheckForestEncounter:
 	.accu 8
 	lda map_id
-	bne TouchOut
+	cmp #16
+	bcs TouchOut
 	lda moved
 	beq TouchOut
 	lda sign_open
 	bne TouchOut
+	jsr FieldTile
+	.accu 8
+	jsr FieldSafeTile
+	.accu 8
+	bcs TouchOut
 	lda.l wood_steps
 	beq TouchRoll
 	dec a
@@ -1576,6 +1584,73 @@ TouchRoll:
 	lsr a
 	lsr a
 	sta.l wood_roll
+	lda #0
+	sta.l scripted_encounter
+	jmp StartFieldBattle
+TouchOut:
+	rts
+
+; Feet tile under the walker. Used by encounters, safe ground, and boss sites.
+FieldTile:
+	php
+	rep #$30
+	.accu 16
+	.index 16
+	lda player_x+1
+	clc
+	adc #FEET_X
+	lsr a
+	lsr a
+	lsr a
+	lsr a
+	sta tile_x
+	lda player_y+1
+	clc
+	adc #FEET_Y
+	lsr a
+	lsr a
+	lsr a
+	lsr a
+	sta tile_y
+	plp
+	.accu 8
+	rts
+
+; Carry set when this tile is a settlement pocket.
+FieldSafeTile:
+	.accu 8
+	lda map_id
+	cmp #2
+	bne SafeCoast
+	lda tile_x
+	cmp #18
+	bcc SafeNo
+	cmp #24
+	bcs SafeNo
+	lda tile_y
+	cmp #12
+	bcc SafeNo
+	cmp #17
+	bcs SafeNo
+	sec
+	rts
+SafeCoast:
+	cmp #3
+	bne SafeNo
+	lda tile_x
+	cmp #10
+	bcs SafeNo
+	lda tile_y
+	cmp #11
+	bcs SafeNo
+	sec
+	rts
+SafeNo:
+	clc
+	rts
+
+StartFieldBattle:
+	.accu 8
 	lda #2
 	sta battle
 	lda #1
@@ -1590,7 +1665,63 @@ TouchRoll:
 	jsr PlaySong
 	.accu 8
 	rts
-TouchOut:
+
+; A or B on a boss tile starts that fight. Story flags can wait.
+CheckBossFight:
+	.accu 8
+	lda map_id
+	cmp #16
+	bcs BossOut
+	lda sign_open
+	bne BossOut
+	lda battle
+	bne BossOut
+	lda edge
+	ora edge+1
+	bpl BossOut
+	jsr FieldTile
+	.accu 8
+	jsr BossScanTile
+	.accu 8
+	bcs BossBegin
+	jsr FrontTile
+	.accu 8
+	jsr BossScanTile
+	.accu 8
+	bcc BossOut
+BossBegin:
+	lda #2
+	sta.l scripted_encounter
+	jmp StartFieldBattle
+BossOut:
+	rts
+
+BossScanTile:
+	.accu 8
+	.index 8
+	ldx #0
+BossScan:
+	txa
+	cmp.l BossSiteCount
+	bcs BossMiss
+	lda.l BossSiteMap,x
+	cmp map_id
+	bne BossNext
+	lda.l BossSiteX,x
+	cmp tile_x
+	bne BossNext
+	lda.l BossSiteY,x
+	cmp tile_y
+	bne BossNext
+	lda.l BossSiteEncounter,x
+	sta.l scripted_fight
+	sec
+	rts
+BossNext:
+	inx
+	bra BossScan
+BossMiss:
+	clc
 	rts
 
 BattleStep:
@@ -1667,6 +1798,12 @@ BattleReload:
 	.accu 8
 	jsl FestivalGuardReturn
 	.accu 8
+	lda.l scripted_encounter
+	cmp #2
+	bcc BattleKeepScript
+	lda #0
+	sta.l scripted_encounter
+BattleKeepScript:
 	stz toast_time
 	stz battle_time
 	lda #7
@@ -1950,14 +2087,85 @@ BattleBgIndexed:
 	lsr a
 	lsr a
 	sta battle_bg
+	jsr BattlePicFromMap
+	.accu 8
 	plp
 	rts
 BattleBgForest:
 	sep #$20
 	.accu 8
 	stz battle_bg
+	jsr BattlePicFromMap
+	.accu 8
 	plp
 	rts
+
+; Ashen Coast picks shore, woods, or jetty from the ground. Other encounter
+; maps pick from the painted zone in the high nibble. Town maps stay forest.
+BattlePicFromMap:
+	.accu 8
+	php
+	sep #$30
+	.accu 8
+	.index 8
+	lda map_id
+	cmp #3
+	bne BattlePicNotCoast
+	lda battle_bg
+	cmp #2
+	bne BattlePicCoastNotSand
+	lda #1
+	sta battle_bg
+	bra BattlePicDone
+BattlePicCoastNotSand:
+	cmp #0
+	bne BattlePicCoastJetty
+	lda #2
+	sta battle_bg
+	bra BattlePicDone
+BattlePicCoastJetty:
+	lda #3
+	sta battle_bg
+	bra BattlePicDone
+BattlePicNotCoast:
+	cmp #16
+	bcs BattlePicKeep
+	lda battle_bg
+	and #3
+	sta battle_bg
+	lda map_id
+	asl a
+	asl a
+	clc
+	adc battle_bg
+	tax
+	lda.l BattlePicByMap,x
+	sta battle_bg
+	bra BattlePicDone
+BattlePicKeep:
+	stz battle_bg
+BattlePicDone:
+	plp
+	rts
+
+; map_id 0-15, four zones each. Coast is unused here.
+BattlePicByMap:
+	.db 0, 0, 0, 0
+	.db 7, 8, 9, 9
+	.db 4, 5, 6, 6
+	.db 2, 1, 3, 3
+	.db 10, 11, 11, 11
+	.db 12, 13, 14, 14
+	.db 15, 16, 17, 17
+	.db 24, 25, 25, 25
+	.db 26, 26, 26, 26
+	.db 18, 20, 19, 19
+	.db 27, 28, 28, 28
+	.db 23, 22, 21, 21
+	.db 29, 30, 31, 31
+	.db 32, 33, 34, 34
+	.db 37, 36, 35, 35
+	.db 40, 39, 38, 38
 
 ; Battle VRAM, in words:
 ; $0000-$501F  the picture, 8bpp. Tile 0 is empty. Tiles 1-640 are the scene.
@@ -2030,29 +2238,36 @@ BuildBattleWaitActive:
 	plp
 	rts
 
-; battle_bg names the ground. Every ground still uses the forest picture.
+; battle_bg names the packed picture. Forest is 0.
 UploadBattlePic:
 	php
 	sep #$30
 	.accu 8
 	.index 8
-	; BattlePicFor is the ground-to-picture map. Forest is the only picture,
-	; so the value is recorded and the forest upload follows either way.
 	lda battle_bg
-	and #$07
-	tax
-	lda.l BattlePicFor,x
+	cmp #BattlePicCount
+	bcc BattlePicHave
+	lda #0
+BattlePicHave:
 	sta $5a
-	rep #$20
+	rep #$30
 	.accu 16
+	.index 16
+	and #$00ff
+	asl a
+	tax
 	lda #BattleChrAEnd-BattleChrA
 	sta $4305
-	lda #BattleChrA
+	lda.l BattlePicChrA,x
 	sta $4302
 	stz $2116
-	sep #$20
+	; Index must be 8-bit here. A 16-bit TAX keeps the high byte of the
+	; picture address, and the bank table is then read from the wrong place.
+	sep #$30
 	.accu 8
-	lda #:BattleChrA
+	.index 8
+	ldx $5a
+	lda.l BattlePicChrABank,x
 	sta $4304
 	lda #$01
 	sta $4300
@@ -2062,17 +2277,24 @@ UploadBattlePic:
 	sta $2115
 	lda #$01
 	sta $420b
-	rep #$20
+	rep #$30
 	.accu 16
+	.index 16
+	lda $5a
+	and #$00ff
+	asl a
+	tax
 	lda #BattleChrBEnd-BattleChrB
 	sta $4305
-	lda #BattleChrB
+	lda.l BattlePicChrB,x
 	sta $4302
 	lda #$4000
 	sta $2116
-	sep #$20
+	sep #$30
 	.accu 8
-	lda #:BattleChrB
+	.index 8
+	ldx $5a
+	lda.l BattlePicChrBBank,x
 	sta $4304
 	lda #$01
 	sta $420b
@@ -2090,15 +2312,22 @@ UploadBattlePic:
 	sta $4304
 	lda #$01
 	sta $420b
-	rep #$20
+	rep #$30
 	.accu 16
+	.index 16
+	lda $5a
+	and #$00ff
+	asl a
+	tax
 	lda #128
 	sta $4305
-	lda #BattlePal
+	lda.l BattlePicPal,x
 	sta $4302
-	sep #$20
+	sep #$30
 	.accu 8
-	lda #:BattlePal
+	.index 8
+	ldx $5a
+	lda.l BattlePicPalBank,x
 	sta $4304
 	lda #$00
 	sta $4300
@@ -4270,12 +4499,10 @@ WarpFaceSouth:
 	bne WarpSetMap
 	stz facing
 WarpSetMap:
-	; Give the player safe travel after leaving the village.
-	lda map_id
-	cmp #STORY_OPEN_MAP
-	bne WarpStoreMap
+	; Give the player safe travel after entering an encounter map.
 	lda $62
-	bne WarpStoreMap
+	cmp #16
+	bcs WarpStoreMap
 	jsl ResetForestTravel
 WarpStoreMap:
 	lda $62

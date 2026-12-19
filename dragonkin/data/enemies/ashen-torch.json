@@ -1,0 +1,23 @@
+{
+  "id": "ashen-torch",
+  "name": "Ashen Torch",
+  "hp": 18,
+  "attack": 8,
+  "defense": 1,
+  "encounter": "Boss support / regional wild",
+  "battle_name": "Torch",
+  "speed": 21,
+  "experience": 10,
+  "crowns": 12,
+  "speed_source": "Playtest ATB in the woodland range",
+  "sheet_cell": 35,
+  "sprite": {
+    "width": 24,
+    "height": 24,
+    "foot_anchor": [
+      12,
+      23
+    ],
+    "palette": "ashen-torch"
+  }
+}

@@ -4,8 +4,21 @@
   "hp": 92,
   "attack": 13,
   "defense": 5,
-  "speed": null,
-  "speed_source": null,
+  "speed": 17,
+  "speed_source": "Playtest ATB in the woodland range",
   "encounter": "Briarwild encounter",
-  "notes": "2 Ancient Root"
+  "notes": "2 Ancient Root",
+  "battle_name": "Rootling",
+  "experience": 48,
+  "crowns": 60,
+  "sheet_cell": 8,
+  "sprite": {
+    "width": 48,
+    "height": 48,
+    "foot_anchor": [
+      24,
+      47
+    ],
+    "palette": "rootling-pack"
+  }
 }

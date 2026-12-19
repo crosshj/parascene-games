@@ -4,8 +4,21 @@
   "hp": 66,
   "attack": 9,
   "defense": 3,
-  "speed": null,
-  "speed_source": null,
+  "speed": 16,
+  "speed_source": "Playtest ATB in the woodland range",
   "encounter": "Veyrwood encounter",
-  "notes": "2 Beast Hide"
+  "notes": "2 Beast Hide",
+  "battle_name": "Mossback",
+  "experience": 36,
+  "crowns": 50,
+  "sheet_cell": 5,
+  "sprite": {
+    "width": 64,
+    "height": 48,
+    "foot_anchor": [
+      32,
+      47
+    ],
+    "palette": "mossback-stag"
+  }
 }

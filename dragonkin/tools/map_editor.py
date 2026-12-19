@@ -102,6 +102,27 @@ def format_formations_json(doc):
             comma = "," if i + 1 < len(doc["random_pool"]) else ""
             lines.append(f'    {json.dumps(eid)}{comma}')
         lines.append("  ]")
+        if "random_pools" in doc:
+            lines[-1] = "  ],"
+            lines.append('  "random_pools": [')
+            for i, pool in enumerate(doc["random_pools"]):
+                comma = "," if i + 1 < len(doc["random_pools"]) else ""
+                lines.append(f'    {json.dumps(pool)}{comma}')
+            lines.append("  ]")
+            if "boss_sites" in doc:
+                lines[-1] = "  ],"
+                lines.append('  "boss_sites": [')
+                for i, site in enumerate(doc["boss_sites"]):
+                    comma = "," if i + 1 < len(doc["boss_sites"]) else ""
+                    lines.append(f'    {json.dumps(site)}{comma}')
+                lines.append("  ]")
+        elif "boss_sites" in doc:
+            lines[-1] = "  ],"
+            lines.append('  "boss_sites": [')
+            for i, site in enumerate(doc["boss_sites"]):
+                comma = "," if i + 1 < len(doc["boss_sites"]) else ""
+                lines.append(f'    {json.dumps(site)}{comma}')
+            lines.append("  ]")
     else:
         lines.append("  ]")
     lines.append("}")
@@ -163,6 +184,16 @@ def encode_map(key, original, changes):
             for eid in pool:
                 if not isinstance(eid, str) or eid not in enc_ids:
                     raise ValueError(f"Unknown encounter in random_pool: {eid}")
+        if "random_pools" in doc:
+            pools = doc["random_pools"]
+            if not isinstance(pools, list) or len(pools) != 16:
+                raise ValueError("random_pools must contain 16 map pools")
+            for pool in pools:
+                if not isinstance(pool, list) or not 1 <= len(pool) <= 255:
+                    raise ValueError("each random_pools entry must contain 1..255 encounters")
+                for eid in pool:
+                    if not isinstance(eid, str) or eid not in enc_ids:
+                        raise ValueError(f"Unknown encounter in random_pools: {eid}")
         tile_counts = {e["id"]: e["unique_tiles"] for e in enemy_catalog()}
         for enc in encounters:
             needed = 1 + sum(tile_counts[g["enemy"]] for g in enc["types"])

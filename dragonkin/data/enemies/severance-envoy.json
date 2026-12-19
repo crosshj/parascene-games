@@ -1,11 +1,24 @@
 {
   "id": "severance-envoy",
   "name": "Severance Envoy",
-  "hp": 368,
+  "hp": 255,
   "attack": 27,
   "defense": 12,
-  "speed": null,
-  "speed_source": null,
+  "speed": 17,
+  "speed_source": "Playtest ATB in the woodland range",
   "encounter": "Old Well, Second Objective `ready`",
-  "notes": "280 crowns, 2 Ancient Root, and the key choice. At half HP, attack +8 and defense −4, minimum 4."
+  "notes": "280 crowns, 2 Ancient Root, and the key choice. At half HP, attack +8 and defense \u22124, minimum 4.",
+  "battle_name": "Envoy",
+  "experience": 150,
+  "crowns": 160,
+  "sheet_cell": 23,
+  "sprite": {
+    "width": 40,
+    "height": 56,
+    "foot_anchor": [
+      20,
+      55
+    ],
+    "palette": "severance-envoy"
+  }
 }

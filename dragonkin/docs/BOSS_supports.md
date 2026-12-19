@@ -30,7 +30,7 @@ Worst-case VRAM, counting every tile on the canvas:
 
 The Memory Warden therefore takes a swarm of tinies. A 32×32 vault attendant would sit on the tile ceiling.
 
-Current SNES runtime still owns two enemy slots. These formations are the art and layout target; the fight code will need more slots before they can appear together.
+The battle runtime now holds eight enemy slots and three species palettes, so these retinues can appear together.
 
 ## Layouts
 
@@ -69,7 +69,7 @@ Drowned Memory reuses Saltworn Wisp 32×32 S, which already has a sprite. The ot
 
 ## New supports
 
-### Watchtower Shard 24×24 [ sprite, not added ]
+### Watchtower Shard 24×24 [ added ]
 
 Tiny broken masonry from the buried watchtower, still held together by root. Two of these crawl at the Watchtower Warden’s feet.
 
@@ -88,7 +88,7 @@ Match the existing Dragonkin battle sprites: chunky readable silhouette, hard pi
 
 Save as `dragonkin/assets/enemies/watchtower-shard.png`.
 
-### Rootbound Mite 32×32 S [ sprite, not added ]
+### Rootbound Mite 32×32 S [ added ]
 
 A small root-and-armor crawler that woke with the Watchtower Warden. One mite stands between the warden and the party.
 
@@ -107,7 +107,7 @@ Match the existing Dragonkin battle sprites: chunky readable silhouette, hard pi
 
 Save as `dragonkin/assets/enemies/rootbound-mite.png`.
 
-### Rootling Bit 24×24 [ sprite, not added ]
+### Rootling Bit 24×24 [ added ]
 
 One living root from the Briarwild packs. Three of these guard the Hollowroot Guardian; two of them attend the Rootbound Colossus. Rootling Pack stays the 48×48 M random cluster.
 
@@ -126,7 +126,7 @@ Match the existing Dragonkin battle sprites: chunky readable silhouette, hard pi
 
 Save as `dragonkin/assets/enemies/rootling-bit.png`.
 
-### Briar Crawler 32×32 S [ sprite, not added ]
+### Briar Crawler 32×32 S [ added ]
 
 A thorned Briarwild crawler that unfolds with the Rootbound Colossus. One crawler stands in front of the gate guardian.
 
@@ -145,7 +145,7 @@ Match the existing Dragonkin battle sprites: chunky readable silhouette, hard pi
 
 Save as `dragonkin/assets/enemies/briar-crawler.png`.
 
-### Tide Mote 24×24 [ sprite, not added ]
+### Tide Mote 24×24 [ added ]
 
 A droplet of the Drowned Shrine’s broken light. Two motes circle the Drowned Memory.
 
@@ -164,7 +164,7 @@ Match the existing Dragonkin battle sprites: chunky readable silhouette, hard pi
 
 Save as `dragonkin/assets/enemies/tide-mote.png`.
 
-### Star Mote 24×24 [ sprite, not added ]
+### Star Mote 24×24 [ added ]
 
 A fleck of the Tide Observatory’s false sky. Three motes descend with the Astral Tidekeeper.
 
@@ -183,7 +183,7 @@ Match the existing Dragonkin battle sprites: chunky readable silhouette, hard pi
 
 Save as `dragonkin/assets/enemies/star-mote.png`.
 
-### Sanctuary Mote 24×24 [ sprite, not added ]
+### Sanctuary Mote 24×24 [ added ]
 
 Ancestral lamplight from the Old Well stair. Two motes rise with the Sanctuary Sentinel.
 
@@ -202,7 +202,7 @@ Match the existing Dragonkin battle sprites: chunky readable silhouette, hard pi
 
 Save as `dragonkin/assets/enemies/sanctuary-mote.png`.
 
-### Well Shade 32×32 S [ sprite, not added ]
+### Well Shade 32×32 S [ added ]
 
 A lesser well-spirit in the Sanctuary Sentinel’s shadow. One shade stands on the stair with the guardian.
 
@@ -221,7 +221,7 @@ Match the existing Dragonkin battle sprites: chunky readable silhouette, hard pi
 
 Save as `dragonkin/assets/enemies/well-shade.png`.
 
-### Ashen Levy 32×32 S [ sprite, not added ]
+### Ashen Levy 32×32 S [ added ]
 
 A rank soldier of the Veyrwood raid. Two levy stand with the Vanguard, the Commander, and the Tracker. They stay shorter than the named officers.
 
@@ -240,7 +240,7 @@ Match the existing Dragonkin battle sprites: chunky readable silhouette, hard pi
 
 Save as `dragonkin/assets/enemies/ashen-levy.png`.
 
-### Ashen Torch 24×24 [ sprite, not added ]
+### Ashen Torch 24×24 [ added ]
 
 A tiny raid torchbearer or signal ember. One torch marks the Ashen line.
 
@@ -259,7 +259,7 @@ Match the existing Dragonkin battle sprites: chunky readable silhouette, hard pi
 
 Save as `dragonkin/assets/enemies/ashen-torch.png`.
 
-### Severance Adept 32×32 S [ sprite, not added ]
+### Severance Adept 32×32 S [ added ]
 
 A lesser masked agent of Severance. Two adepts stand with the Envoy and with the Pursuer.
 
@@ -278,7 +278,7 @@ Match the existing Dragonkin battle sprites: chunky readable silhouette, hard pi
 
 Save as `dragonkin/assets/enemies/severance-adept.png`.
 
-### Severance Spark 24×24 [ sprite, not added ]
+### Severance Spark 24×24 [ added ]
 
 A tiny severance ember or signal-flare mote. One spark travels with the faction’s agents.
 
@@ -299,7 +299,7 @@ Match the existing Dragonkin battle sprites: chunky readable silhouette, hard pi
 
 Save as `dragonkin/assets/enemies/severance-spark.png`.
 
-### Memory Mote 24×24 [ sprite, not added ]
+### Memory Mote 24×24 [ added ]
 
 A loose fragment of the vault’s preserved memories. Three motes orbit the Aethernal Memory Warden. They stay 24×24 so the 80×80 warden still fits in VRAM.
 

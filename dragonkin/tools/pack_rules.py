@@ -9,13 +9,16 @@ ACTIVE = ROSTER[:4]
 ITEMS = ['potion', 'herb', 'ether']
 
 
-SIZE_ORDER = ('tiny', 'small', 'medium', 'large', 'huge')
+SIZE_ORDER = ('tiny', 'small', 'medium', 'large', 'huge', 'giant', 'titan', 'colossus')
 DEFAULT_SIZE_CLASSES = {
     'tiny': {'width': 24, 'height': 24, 'foot_anchor': [12, 23]},
     'small': {'width': 32, 'height': 32, 'foot_anchor': [16, 31]},
     'medium': {'width': 48, 'height': 48, 'foot_anchor': [24, 47]},
     'large': {'width': 56, 'height': 48, 'foot_anchor': [28, 47]},
     'huge': {'width': 64, 'height': 48, 'foot_anchor': [32, 47]},
+    'giant': {'width': 64, 'height': 64, 'foot_anchor': [32, 63]},
+    'titan': {'width': 80, 'height': 64, 'foot_anchor': [40, 63]},
+    'colossus': {'width': 80, 'height': 80, 'foot_anchor': [40, 79]},
 }
 
 
@@ -53,7 +56,7 @@ def validate_formations(document, enemies, wild):
         raise ValueError('battle-formations: enemy field overlaps reserved banner, menu, or bottom margin')
     size_classes = document.get('size_classes', DEFAULT_SIZE_CLASSES)
     if not isinstance(size_classes, dict) or any(name not in size_classes for name in SIZE_ORDER):
-        raise ValueError('battle-formations: size_classes must define tiny, small, medium, large, huge')
+        raise ValueError('battle-formations: size_classes must define ' + ', '.join(SIZE_ORDER))
     for name in SIZE_ORDER:
         spec = size_classes[name]
         w, h, anchor = spec.get('width'), spec.get('height'), spec.get('foot_anchor')
@@ -259,8 +262,8 @@ def pack(source, output):
     # All battle enemies use enemies.png. Species IDs 1..N follow sheet order.
     wild = sorted((e for e in enemies.values() if 'sheet_cell' in e),
                   key=lambda e: e['sheet_cell'])
-    if [e['sheet_cell'] for e in wild] != list(range(len(wild))) or len(wild) > 16:
-        raise ValueError('enemies.png uses sequential cells 0 through 15')
+    if [e['sheet_cell'] for e in wild] != list(range(len(wild))) or len(wild) > 64:
+        raise ValueError('one enemy per sheet cell; cells must be sequential from zero')
     for e in wild:
         battle_name = e.get('battle_name', e['name'])
         if not 1 <= len(battle_name) <= 9 or not battle_name.isascii():
@@ -330,16 +333,60 @@ def pack(source, output):
             'dew-moth', 'nut-imp', 'briar-pup', 'oak-shell',
             'moth-and-imp', 'moth-and-pup', 'imp-and-shell', 'pup-and-shell',
         ]
-    if not isinstance(pool_ids, list) or not 1 <= len(pool_ids) <= 255:
-        raise ValueError('battle-formations: random_pool must contain 1..255 encounters')
+    pools = formation_doc.get('random_pools')
+    if pools is None:
+        pools = [pool_ids] * 16
+    if not isinstance(pools, list) or len(pools) != 16:
+        raise ValueError('battle-formations: random_pools must contain 16 map pools')
     random_pool = []
-    for eid in pool_ids:
-        if not isinstance(eid, str) or eid not in index_by_id:
-            raise ValueError(f'battle-formations: unknown random_pool encounter {eid}')
-        random_pool.append(index_by_id[eid])
-    lines.append(f'.define FORMATION_RANDOM_COUNT {len(random_pool)}')
+    pool_counts = []
+    pool_offsets = []
+    for map_id, pool in enumerate(pools):
+        if not isinstance(pool, list) or not 1 <= len(pool) <= 255:
+            raise ValueError(f'battle-formations: random_pools[{map_id}] must contain 1..255 encounters')
+        pool_offsets.append(len(random_pool))
+        pool_counts.append(len(pool))
+        for eid in pool:
+            if not isinstance(eid, str) or eid not in index_by_id:
+                raise ValueError(f'battle-formations: unknown random_pools[{map_id}] encounter {eid}')
+            random_pool.append(index_by_id[eid])
+        if len(random_pool) > 255:
+            raise ValueError('battle-formations: concatenated random pools exceed 255 encounters')
+    lines.append(f'.define FORMATION_RANDOM_COUNT {pool_counts[0]}')
+    lines.append('.define FORMATION_MAP_COUNT 16')
+    lines.append('FormationPoolCount:')
+    lines.append('\t.db ' + ', '.join(map(str, pool_counts)))
+    lines.append('FormationPoolOffset:')
+    lines.append('\t.db ' + ', '.join(map(str, pool_offsets)))
     lines.append('FormationRandomPool:')
     lines.append('\t.db ' + ', '.join(map(str, random_pool)))
+    sites = formation_doc.get('boss_sites', [])
+    if not isinstance(sites, list) or len(sites) > 32:
+        raise ValueError('battle-formations: boss_sites must be a list of at most 32 fights')
+    site_maps, site_xs, site_ys, site_enc = [], [], [], []
+    for site in sites:
+        if not isinstance(site, dict):
+            raise ValueError('battle-formations: boss site must be an object')
+        encounter = site.get('encounter')
+        if encounter not in index_by_id:
+            raise ValueError(f'battle-formations: unknown boss encounter {encounter}')
+        for key, bucket, limit in (('map', site_maps, 15), ('x', site_xs, 63), ('y', site_ys, 63)):
+            value = site.get(key)
+            if type(value) is not int or not 0 <= value <= limit:
+                raise ValueError(f'battle-formations: invalid boss site {key}')
+            bucket.append(value)
+        site_enc.append(index_by_id[encounter])
+    lines.append(f'.define BOSS_SITE_COUNT {len(sites)}')
+    lines.append('BossSiteCount:')
+    lines.append(f'\t.db {len(sites)}')
+    lines.append('BossSiteMap:')
+    lines.append('\t.db ' + (', '.join(map(str, site_maps)) if site_maps else '0'))
+    lines.append('BossSiteX:')
+    lines.append('\t.db ' + (', '.join(map(str, site_xs)) if site_xs else '0'))
+    lines.append('BossSiteY:')
+    lines.append('\t.db ' + (', '.join(map(str, site_ys)) if site_ys else '0'))
+    lines.append('BossSiteEncounter:')
+    lines.append('\t.db ' + (', '.join(map(str, site_enc)) if site_enc else '0'))
     wolf_encounters = [index for index, item in enumerate(encounters) if item['id'] == 'briarwolf']
     if len(wolf_encounters) != 1:
         raise ValueError('battle-formations: missing briarwolf encounter')

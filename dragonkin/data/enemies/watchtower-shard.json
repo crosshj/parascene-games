@@ -1,0 +1,23 @@
+{
+  "id": "watchtower-shard",
+  "name": "Watchtower Shard",
+  "hp": 22,
+  "attack": 7,
+  "defense": 2,
+  "encounter": "Boss support / regional wild",
+  "battle_name": "Shard",
+  "speed": 18,
+  "experience": 10,
+  "crowns": 12,
+  "speed_source": "Playtest ATB in the woodland range",
+  "sheet_cell": 26,
+  "sprite": {
+    "width": 24,
+    "height": 24,
+    "foot_anchor": [
+      12,
+      23
+    ],
+    "palette": "watchtower-shard"
+  }
+}

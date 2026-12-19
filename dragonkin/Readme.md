@@ -4,7 +4,7 @@
 
 Open **Start → Map**. Left or right switches between Veyrwood and the forest trails. A blue diamond marks your position outdoors on the current page. Gold rings pulse around quest destinations and disappear as you collect parts. **B** or **Start** returns to the menu.
 
-Walk south through the village gate to encounter woodland enemies. Walking advances the encounter countdown. Standing still and browsing the map are safe. Choose **Fight**, use the D-pad to change targets, then press **A** to attack. See the [enemy sheet guide](docs/battle-sprites.md) for art and formation dimensions.
+Walk south through the village gate to encounter woodland enemies. Every overworld and dungeon map through the Architect’s Dominion uses its own wild pool and battle background. Towns, interiors, Hunter’s Rest, and the Salt Yard stay safe. Standing still and browsing the map are safe. Face a boss tile and press **A** or **B** to start that fight. Choose **Fight**, use the D-pad to change targets, then press **A** to attack. See the [enemy sheet guide](docs/battle-sprites.md) for art and formation dimensions.
 
 ### A Festival Mended
 

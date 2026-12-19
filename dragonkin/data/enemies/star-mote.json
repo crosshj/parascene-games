@@ -1,0 +1,23 @@
+{
+  "id": "star-mote",
+  "name": "Star Mote",
+  "hp": 24,
+  "attack": 8,
+  "defense": 1,
+  "encounter": "Boss support / regional wild",
+  "battle_name": "StarMote",
+  "speed": 23,
+  "experience": 10,
+  "crowns": 12,
+  "speed_source": "Playtest ATB in the woodland range",
+  "sheet_cell": 31,
+  "sprite": {
+    "width": 24,
+    "height": 24,
+    "foot_anchor": [
+      12,
+      23
+    ],
+    "palette": "star-mote"
+  }
+}

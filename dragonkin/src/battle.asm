@@ -193,7 +193,7 @@ PartyWin:
 PartyDead:
 	.db KAEL_DEAD, LYRA_DEAD, THERON_DEAD, MIRA_DEAD
 
-; Ground 0-4 all use picture 0, the forest, until the others are drawn.
+; Picture 0 is the forest. Later pictures are chosen in BattlePicFromMap.
 BattlePicFor:
 	.db 0, 0, 0, 0, 0
 

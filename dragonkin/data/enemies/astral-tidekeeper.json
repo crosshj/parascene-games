@@ -1,11 +1,24 @@
 {
   "id": "astral-tidekeeper",
   "name": "Astral Tidekeeper",
-  "hp": 342,
+  "hp": 255,
   "attack": 25,
   "defense": 11,
-  "speed": null,
-  "speed_source": null,
+  "speed": 16,
+  "speed_source": "Playtest ATB in the woodland range",
   "encounter": "Observatory, quest `ready`",
-  "notes": "Quest reward. At half HP, attack +7 and defense −3, minimum 4."
+  "notes": "Quest reward. At half HP, attack +7 and defense \u22123, minimum 4.",
+  "battle_name": "Tidekeep",
+  "experience": 140,
+  "crowns": 150,
+  "sheet_cell": 18,
+  "sprite": {
+    "width": 64,
+    "height": 64,
+    "foot_anchor": [
+      32,
+      63
+    ],
+    "palette": "astral-tidekeeper"
+  }
 }

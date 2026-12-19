@@ -1,11 +1,24 @@
 {
   "id": "sanctuary-sentinel",
   "name": "Sanctuary Sentinel",
-  "hp": 286,
+  "hp": 255,
   "attack": 23,
   "defense": 10,
-  "speed": null,
-  "speed_source": null,
-  "encounter": "Old Well, mother’s quest `ready`",
-  "notes": "Quest reward. At half HP, attack +6 and defense −3, minimum 4."
+  "speed": 15,
+  "speed_source": "Playtest ATB in the woodland range",
+  "encounter": "Old Well, mother\u2019s quest `ready`",
+  "notes": "Quest reward. At half HP, attack +6 and defense \u22123, minimum 4.",
+  "battle_name": "Sanctuary",
+  "experience": 130,
+  "crowns": 140,
+  "sheet_cell": 19,
+  "sprite": {
+    "width": 64,
+    "height": 64,
+    "foot_anchor": [
+      32,
+      63
+    ],
+    "palette": "sanctuary-sentinel"
+  }
 }

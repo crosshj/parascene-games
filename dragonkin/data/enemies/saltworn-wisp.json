@@ -4,8 +4,21 @@
   "hp": 158,
   "attack": 20,
   "defense": 8,
-  "speed": null,
-  "speed_source": null,
+  "speed": 22,
+  "speed_source": "Playtest ATB in the woodland range",
   "encounter": "Ashen Coast encounter",
-  "notes": "2 Pearl Shards"
+  "notes": "2 Pearl Shards",
+  "battle_name": "Wisp",
+  "experience": 70,
+  "crowns": 80,
+  "sheet_cell": 10,
+  "sprite": {
+    "width": 32,
+    "height": 32,
+    "foot_anchor": [
+      16,
+      31
+    ],
+    "palette": "saltworn-wisp"
+  }
 }

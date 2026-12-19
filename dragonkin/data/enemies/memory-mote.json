@@ -1,0 +1,23 @@
+{
+  "id": "memory-mote",
+  "name": "Memory Mote",
+  "hp": 26,
+  "attack": 10,
+  "defense": 2,
+  "encounter": "Boss support / regional wild",
+  "battle_name": "MemMote",
+  "speed": 22,
+  "experience": 10,
+  "crowns": 12,
+  "speed_source": "Playtest ATB in the woodland range",
+  "sheet_cell": 38,
+  "sprite": {
+    "width": 24,
+    "height": 24,
+    "foot_anchor": [
+      12,
+      23
+    ],
+    "palette": "memory-mote"
+  }
+}

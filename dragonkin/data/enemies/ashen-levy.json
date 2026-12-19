@@ -1,0 +1,23 @@
+{
+  "id": "ashen-levy",
+  "name": "Ashen Levy",
+  "hp": 42,
+  "attack": 12,
+  "defense": 4,
+  "encounter": "Boss support / regional wild",
+  "battle_name": "Levy",
+  "speed": 17,
+  "experience": 16,
+  "crowns": 18,
+  "speed_source": "Playtest ATB in the woodland range",
+  "sheet_cell": 34,
+  "sprite": {
+    "width": 32,
+    "height": 32,
+    "foot_anchor": [
+      16,
+      31
+    ],
+    "palette": "ashen-levy"
+  }
+}

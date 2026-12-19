@@ -1,0 +1,23 @@
+{
+  "id": "well-shade",
+  "name": "Well Shade",
+  "hp": 40,
+  "attack": 11,
+  "defense": 3,
+  "encounter": "Boss support / regional wild",
+  "battle_name": "WellShade",
+  "speed": 18,
+  "experience": 14,
+  "crowns": 16,
+  "speed_source": "Playtest ATB in the woodland range",
+  "sheet_cell": 33,
+  "sprite": {
+    "width": 32,
+    "height": 32,
+    "foot_anchor": [
+      16,
+      31
+    ],
+    "palette": "well-shade"
+  }
+}

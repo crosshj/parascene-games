@@ -1,7 +1,7 @@
 "use strict";
 const $ = id => document.getElementById(id);
 const SCREEN_W = 256, SCREEN_H = 224, PIC_H = 160;
-const SIZE_ORDER = ["tiny", "small", "medium", "large", "huge"];
+const SIZE_ORDER = ["tiny", "small", "medium", "large", "huge", "giant", "titan", "colossus"];
 const SIZE_RANK = Object.fromEntries(SIZE_ORDER.map((s, i) => [s, i]));
 const SIZE_COLOR = {
   tiny: "#6fd6ff",
@@ -9,6 +9,9 @@ const SIZE_COLOR = {
   medium: "#ffd166",
   large: "#ff9f68",
   huge: "#ff7aa2",
+  giant: "#c792ea",
+  titan: "#f78c6c",
+  colossus: "#ff5370",
 };
 
 let enemies = [], enemyById = new Map();

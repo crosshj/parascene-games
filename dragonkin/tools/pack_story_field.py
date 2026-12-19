@@ -1708,6 +1708,79 @@ def ground_of(key, solid):
     return 0
 
 
+def battle_zone(name, x, y, key, solid):
+    """High nibble for battle pictures. Coast still stores ground; other encounter maps store a zone."""
+    if name == "ashen-coast":
+        return ground_of(key, solid)
+    if name == "watchtower":
+        if y >= 22:
+            return 0
+        if y >= 10:
+            return 1
+        return 2
+    if name == "briarwild":
+        if y <= 9:
+            return 0
+        if y >= 20:
+            return 2
+        return 1
+    if name == "well-chamber":
+        return 1 if y >= 10 else 0
+    if name == "vault":
+        if y <= 7:
+            return 0
+        if y <= 15:
+            return 1
+        return 2
+    if name == "hollow-marches":
+        if x >= 20:
+            return 0
+        if x <= 8:
+            return 2
+        return 1
+    if name == "elarion":
+        return 0 if y <= 8 else 1
+    if name == "sahr-vey":
+        if y <= 6:
+            return 0
+        if y >= 14:
+            return 2
+        return 1
+    if name == "buried-empire":
+        return 1 if y >= 8 else 0
+    if name == "nivareth":
+        if y <= 6:
+            return 0
+        if y >= 13:
+            return 2
+        return 1
+    if name == "kharduum":
+        if x <= 10:
+            return 0
+        if x >= 20:
+            return 2
+        return 1
+    if name == "thalassar":
+        if y <= 6:
+            return 0
+        if y >= 14:
+            return 2
+        return 1
+    if name == "aetherion":
+        if y <= 4:
+            return 0
+        if y >= 11:
+            return 2
+        return 1
+    if name == "dominion":
+        if y <= 7:
+            return 0
+        if y >= 16:
+            return 2
+        return 1
+    return 0
+
+
 def bake_field_wolf(source):
     from PIL import Image
     crop = Image.open(source).convert("RGBA").crop(PEON_CROP)
@@ -2039,9 +2112,9 @@ def bake(out):
                 _source, _tile_id, solid = CELLS[key]
                 # Bit 0 is a full wall; bits 1..3 hold half-cell edges (2 top,
                 # 4 bottom, 6 left, 8 right) for 8px-offset buildings. The high
-                # nibble is the ground for battle backgrounds.
+                # nibble is the battle zone. Ashen Coast still stores ground.
                 flag = 1 if solid else subtile.get((x, y), 0)
-                collision.append((ground_of(key, solid) << 4) | flag)
+                collision.append((battle_zone(item["name"], x, y, key, solid) << 4) | flag)
         if len(collision) != width * height:
             raise ValueError(item["name"])
         if "tilemap" in item:

@@ -1,6 +1,6 @@
 # Dragonkin working status
 
-Updated December 17, 2026. See the [roadmap](_ROADMAP.md) for the larger plan and the [play instructions](../Readme.md) for controls and locations.
+Updated December 19, 2026. See the [roadmap](_ROADMAP.md) for the larger plan and the [play instructions](../Readme.md) for controls and locations.
 
 ## Playable now
 
@@ -8,7 +8,7 @@ Updated December 17, 2026. See the [roadmap](_ROADMAP.md) for the larger plan an
 
 **A Festival Mended** connects Bram, three pickups, a scripted Briarwolf encounter, the Journal, a one-time payout and restored lanterns. The town fight uses a fade because the Mode 7 transition has a 255-tile limit.
 
-**Veyrwood exploration** includes four [woodland enemies](battle-sprites.md) in eight random formations. The first battle follows roughly 10–15 tiles of walking after the village gate. Start → Map opens the [village](../assets/village-chart.png) or [forest](../assets/forest-chart.png) with a party pin outdoors and quest rings driven by the festival and song flags. Lantern parts still use the town locations.
+**Regional encounters** cover maps 0–15. Walking starts a fight from that map’s pool, and the battle picture follows the painted zone. Towns, interiors, Hunter’s Rest on Briarwild, and the Salt Yard on the Ashen Coast stay safe. Face a boss tile and press **A** or **B** to start that fight; story gating can wait. Later-era maps reuse earlier chapter enemies so their backgrounds can be playtested. Start → Map opens the [village](../assets/village-chart.png) or [forest](../assets/forest-chart.png) with a party pin outdoors and quest rings driven by the festival and song flags. Lantern parts still use the town locations.
 
 **The Song Before Dawn** opens after the lanterns are restored. Lio sings first, then Lyra in the yard, then the elder at the well (asking the elder early points Kael to Lyra first). The Journal records a permanent choice between the keepers and the village. Both pay 90 crowns. Lyra gains two bond points for the keepers or each active hero gains one for the village.
 
@@ -25,5 +25,9 @@ Updated December 17, 2026. See the [roadmap](_ROADMAP.md) for the larger plan an
 ## Next session
 
 1. The [controller-only walkthrough](captures.md#walk-both-festival-quests-from-a-new-game) covers both quests from home through the village ending. Check pacing, audio, navigation and diary persistence by hand on a second emulator or hardware.
-2. Balance shop prices against the first two quests, then generalize encounter selection for the Watchtower Warden and tie its victory to the Ember Wyrm. Keep the trigger independent of battle identity.
+2. Balance shop prices against the first two quests, then gate the Watchtower Warden and later bosses on story flags and tie the Warden victory to the Ember Wyrm. Keep the trigger independent of battle identity.
 3. Before recruiting a sixth hero, expand the single reserve record and add reserve selection. Add their art, gear permissions, speed and skills. Keep stable IDs and migrate v4 saves. Check linker space before adding code to banks 0 and 1. Bank 26 holds formation and town logic.
+4. Battle backgrounds to revisit:
+   - Tower yard: keep the ruins. Redo the fighting-floor texture. Add sky detail such as clouds.
+   - Tower archive: redo the fighting-floor texture.
+   - Tower summit: none of the current options work. The floor is a raised dais with a dark front face in the play area. Need a flat floor that reaches the bottom of the playable area.

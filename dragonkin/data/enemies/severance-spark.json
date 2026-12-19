@@ -1,0 +1,23 @@
+{
+  "id": "severance-spark",
+  "name": "Severance Spark",
+  "hp": 16,
+  "attack": 9,
+  "defense": 1,
+  "encounter": "Boss support / regional wild",
+  "battle_name": "Spark",
+  "speed": 24,
+  "experience": 10,
+  "crowns": 12,
+  "speed_source": "Playtest ATB in the woodland range",
+  "sheet_cell": 37,
+  "sprite": {
+    "width": 24,
+    "height": 24,
+    "foot_anchor": [
+      12,
+      23
+    ],
+    "palette": "severance-spark"
+  }
+}

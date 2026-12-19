@@ -38,18 +38,38 @@ WoodInitClear:
 	sta.l wood_dirty
 	lda.l scripted_encounter
 	beq WoodInitWild
+	cmp #2
+	bcs WoodInitBoss
 	lda #ENCOUNTER_BRIARWOLF
 	bra WoodInitEncounter
+WoodInitBoss:
+	lda.l scripted_fight
+	bra WoodInitEncounter
 WoodInitWild:
+	lda map_id
+	cmp #FORMATION_MAP_COUNT
+	bcc WoodInitMapPool
+	lda #0
+WoodInitMapPool:
+	tax
+	lda.l FormationPoolCount,x
+	sta.l wood_target
+	lda.l FormationPoolOffset,x
+	sta.l wood_cursor
 	lda.l wood_roll
 WoodInitMod:
-	cmp #FORMATION_RANDOM_COUNT
+	cmp.l wood_target
 	bcc WoodInitPick
 	sec
-	sbc #FORMATION_RANDOM_COUNT
+	sbc.l wood_target
 	bra WoodInitMod
 WoodInitPick:
+	clc
+	adc.l wood_cursor
 	tax
+	lda #0
+	sta.l wood_cursor
+	sta.l wood_target
 	lda.l FormationRandomPool,x
 WoodInitEncounter:
 	sta.l wood_encounter

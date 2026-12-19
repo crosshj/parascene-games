@@ -4,8 +4,21 @@
   "hp": 92,
   "attack": 13,
   "defense": 5,
-  "speed": null,
-  "speed_source": null,
+  "speed": 15,
+  "speed_source": "Playtest ATB in the woodland range",
   "encounter": "Briarwild encounter",
-  "notes": "2 Ancient Root"
+  "notes": "2 Ancient Root",
+  "battle_name": "Thornback",
+  "experience": 48,
+  "crowns": 60,
+  "sheet_cell": 7,
+  "sprite": {
+    "width": 56,
+    "height": 40,
+    "foot_anchor": [
+      28,
+      39
+    ],
+    "palette": "thornback-boar"
+  }
 }

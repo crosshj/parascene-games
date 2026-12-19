@@ -1,0 +1,23 @@
+{
+  "id": "tide-mote",
+  "name": "Tide Mote",
+  "hp": 24,
+  "attack": 8,
+  "defense": 1,
+  "encounter": "Boss support / regional wild",
+  "battle_name": "TideMote",
+  "speed": 23,
+  "experience": 10,
+  "crowns": 12,
+  "speed_source": "Playtest ATB in the woodland range",
+  "sheet_cell": 30,
+  "sprite": {
+    "width": 24,
+    "height": 24,
+    "foot_anchor": [
+      12,
+      23
+    ],
+    "palette": "tide-mote"
+  }
+}

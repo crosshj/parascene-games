@@ -1,11 +1,24 @@
 {
   "id": "ashen-tracker",
   "name": "Ashen Tracker",
-  "hp": 292,
+  "hp": 255,
   "attack": 24,
   "defense": 10,
-  "speed": null,
-  "speed_source": null,
-  "encounter": "Warden’s Steps, after the aftermath choice",
-  "notes": "Quest reward."
+  "speed": 20,
+  "speed_source": "Playtest ATB in the woodland range",
+  "encounter": "Warden\u2019s Steps, after the aftermath choice",
+  "notes": "Quest reward.",
+  "battle_name": "Tracker",
+  "experience": 120,
+  "crowns": 130,
+  "sheet_cell": 22,
+  "sprite": {
+    "width": 32,
+    "height": 48,
+    "foot_anchor": [
+      16,
+      47
+    ],
+    "palette": "ashen-tracker"
+  }
 }

@@ -4,8 +4,21 @@
   "hp": 214,
   "attack": 19,
   "defense": 8,
-  "speed": null,
-  "speed_source": null,
+  "speed": 18,
+  "speed_source": "Playtest ATB in the woodland range",
   "encounter": "Raid stage 1",
-  "notes": "+60 crowns. Stage 2."
+  "notes": "+60 crowns. Stage 2.",
+  "battle_name": "Vanguard",
+  "experience": 90,
+  "crowns": 100,
+  "sheet_cell": 20,
+  "sprite": {
+    "width": 32,
+    "height": 48,
+    "foot_anchor": [
+      16,
+      47
+    ],
+    "palette": "ashen-vanguard"
+  }
 }

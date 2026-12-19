@@ -1,11 +1,24 @@
 {
   "id": "severance-pursuer",
   "name": "Severance Pursuer",
-  "hp": 352,
+  "hp": 255,
   "attack": 26,
   "defense": 11,
-  "speed": null,
-  "speed_source": null,
-  "encounter": "Ilyan’s tile, witness `ready`",
-  "notes": "220 crowns, 2 Ancient Root, and the testimony choice."
+  "speed": 21,
+  "speed_source": "Playtest ATB in the woodland range",
+  "encounter": "Ilyan\u2019s tile, witness `ready`",
+  "notes": "220 crowns, 2 Ancient Root, and the testimony choice.",
+  "battle_name": "Pursuer",
+  "experience": 150,
+  "crowns": 160,
+  "sheet_cell": 25,
+  "sprite": {
+    "width": 32,
+    "height": 48,
+    "foot_anchor": [
+      16,
+      47
+    ],
+    "palette": "severance-pursuer"
+  }
 }

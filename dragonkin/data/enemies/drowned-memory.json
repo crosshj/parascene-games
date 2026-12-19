@@ -1,11 +1,24 @@
 {
   "id": "drowned-memory",
   "name": "Drowned Memory",
-  "hp": 268,
+  "hp": 255,
   "attack": 22,
   "defense": 9,
-  "speed": null,
-  "speed_source": null,
+  "speed": 14,
+  "speed_source": "Playtest ATB in the woodland range",
   "encounter": "Drowned Shrine, lighthouse `ready`",
-  "notes": "Quest reward. At half HP, attack +6 and defense −3, minimum 3."
+  "notes": "Quest reward. At half HP, attack +6 and defense \u22123, minimum 3.",
+  "battle_name": "Drowned",
+  "experience": 120,
+  "crowns": 130,
+  "sheet_cell": 17,
+  "sprite": {
+    "width": 64,
+    "height": 64,
+    "foot_anchor": [
+      32,
+      63
+    ],
+    "palette": "drowned-memory"
+  }
 }

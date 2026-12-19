@@ -1,0 +1,23 @@
+{
+  "id": "rootbound-mite",
+  "name": "Rootbound Mite",
+  "hp": 34,
+  "attack": 9,
+  "defense": 3,
+  "encounter": "Boss support / regional wild",
+  "battle_name": "Mite",
+  "speed": 16,
+  "experience": 14,
+  "crowns": 16,
+  "speed_source": "Playtest ATB in the woodland range",
+  "sheet_cell": 27,
+  "sprite": {
+    "width": 32,
+    "height": 32,
+    "foot_anchor": [
+      16,
+      31
+    ],
+    "palette": "rootbound-mite"
+  }
+}

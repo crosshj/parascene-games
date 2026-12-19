@@ -4,8 +4,21 @@
   "hp": 118,
   "attack": 16,
   "defense": 7,
-  "speed": null,
-  "speed_source": null,
+  "speed": 14,
+  "speed_source": "Playtest ATB in the woodland range",
   "encounter": "Old Watchtower encounter",
-  "notes": "2 Iron Ore"
+  "notes": "2 Iron Ore",
+  "battle_name": "Sentinel",
+  "experience": 62,
+  "crowns": 70,
+  "sheet_cell": 9,
+  "sprite": {
+    "width": 48,
+    "height": 64,
+    "foot_anchor": [
+      24,
+      63
+    ],
+    "palette": "archive-sentinel"
+  }
 }

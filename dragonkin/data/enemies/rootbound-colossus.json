@@ -4,8 +4,21 @@
   "hp": 236,
   "attack": 19,
   "defense": 8,
-  "speed": null,
-  "speed_source": null,
+  "speed": 12,
+  "speed_source": "Playtest ATB in the woodland range",
   "encounter": "Gate, bell `ready`",
-  "notes": "Quest reward. At half HP, attack +5 and defense −2, to a minimum of 3."
+  "notes": "Quest reward. At half HP, attack +5 and defense \u22122, to a minimum of 3.",
+  "battle_name": "Colossus",
+  "experience": 110,
+  "crowns": 120,
+  "sheet_cell": 16,
+  "sprite": {
+    "width": 80,
+    "height": 64,
+    "foot_anchor": [
+      40,
+      63
+    ],
+    "palette": "rootbound-colossus"
+  }
 }

@@ -1,0 +1,23 @@
+{
+  "id": "rootling-bit",
+  "name": "Rootling Bit",
+  "hp": 20,
+  "attack": 7,
+  "defense": 1,
+  "encounter": "Boss support / regional wild",
+  "battle_name": "RootBit",
+  "speed": 20,
+  "experience": 10,
+  "crowns": 12,
+  "speed_source": "Playtest ATB in the woodland range",
+  "sheet_cell": 28,
+  "sprite": {
+    "width": 24,
+    "height": 24,
+    "foot_anchor": [
+      12,
+      23
+    ],
+    "palette": "rootling-bit"
+  }
+}

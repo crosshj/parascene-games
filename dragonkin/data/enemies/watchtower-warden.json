@@ -4,8 +4,21 @@
   "hp": 82,
   "attack": 11,
   "defense": 4,
-  "speed": null,
-  "speed_source": null,
+  "speed": 16,
+  "speed_source": "Playtest ATB in the woodland range",
   "encounter": "Veyrwood-script tile 40",
-  "notes": "2 Ancient Root and 2 Iron Ore. Well quest becomes `ready`. The watchtower region opens."
+  "notes": "2 Ancient Root and 2 Iron Ore. Well quest becomes `ready`. The watchtower region opens.",
+  "battle_name": "Warden",
+  "experience": 50,
+  "crowns": 55,
+  "sheet_cell": 14,
+  "sprite": {
+    "width": 64,
+    "height": 64,
+    "foot_anchor": [
+      32,
+      63
+    ],
+    "palette": "watchtower-warden"
+  }
 }

@@ -1,0 +1,23 @@
+{
+  "id": "briar-crawler",
+  "name": "Briar Crawler",
+  "hp": 36,
+  "attack": 10,
+  "defense": 3,
+  "encounter": "Boss support / regional wild",
+  "battle_name": "Crawler",
+  "speed": 17,
+  "experience": 14,
+  "crowns": 16,
+  "speed_source": "Playtest ATB in the woodland range",
+  "sheet_cell": 29,
+  "sprite": {
+    "width": 32,
+    "height": 32,
+    "foot_anchor": [
+      16,
+      31
+    ],
+    "palette": "briar-crawler"
+  }
+}

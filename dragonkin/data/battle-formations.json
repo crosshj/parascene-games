@@ -1,49 +1,1526 @@
 {
   "grid": "8px",
   "position_packing": "separate-x-y-bytes",
-  "battlefield": {"x": 0, "y": 24, "width": 152, "height": 128},
+  "battlefield": {
+    "x": 0,
+    "y": 24,
+    "width": 152,
+    "height": 128
+  },
   "size_classes": {
-    "tiny": {"width": 24, "height": 24, "foot_anchor": [12, 23]},
-    "small": {"width": 32, "height": 32, "foot_anchor": [16, 31]},
-    "medium": {"width": 48, "height": 48, "foot_anchor": [24, 47]},
-    "large": {"width": 56, "height": 48, "foot_anchor": [28, 47]},
-    "huge": {"width": 64, "height": 48, "foot_anchor": [32, 47]}
+    "tiny": {
+      "width": 24,
+      "height": 24,
+      "foot_anchor": [
+        12,
+        23
+      ]
+    },
+    "small": {
+      "width": 32,
+      "height": 32,
+      "foot_anchor": [
+        16,
+        31
+      ]
+    },
+    "medium": {
+      "width": 48,
+      "height": 48,
+      "foot_anchor": [
+        24,
+        47
+      ]
+    },
+    "large": {
+      "width": 56,
+      "height": 48,
+      "foot_anchor": [
+        28,
+        47
+      ]
+    },
+    "huge": {
+      "width": 64,
+      "height": 48,
+      "foot_anchor": [
+        32,
+        47
+      ]
+    },
+    "giant": {
+      "width": 64,
+      "height": 64,
+      "foot_anchor": [
+        32,
+        63
+      ]
+    },
+    "titan": {
+      "width": 80,
+      "height": 64,
+      "foot_anchor": [
+        40,
+        63
+      ]
+    },
+    "colossus": {
+      "width": 80,
+      "height": 80,
+      "foot_anchor": [
+        40,
+        79
+      ]
+    }
   },
   "layouts": [
-    {"id": "solo-center", "slots": [{"x": 9, "y": 14, "size": "huge"}]},
-    {"id": "duo-wide", "slots": [{"x": 4, "y": 15, "size": "huge"}, {"x": 13, "y": 13, "size": "huge"}]},
-    {"id": "duo-small-tiny", "slots": [{"x": 6, "y": 13, "size": "small"}, {"x": 13, "y": 16, "size": "tiny"}]},
-    {"id": "trio-wedge", "slots": [{"x": 4, "y": 16, "size": "huge"}, {"x": 12, "y": 12, "size": "small"}, {"x": 14, "y": 17, "size": "small"}]},
-    {"id": "trio-heavy", "slots": [{"x": 4, "y": 11, "size": "medium"}, {"x": 4, "y": 18, "size": "medium"}, {"x": 12, "y": 15, "size": "medium"}]},
-    {"id": "quad-swarm", "slots": [{"x": 4, "y": 11, "size": "small"}, {"x": 5, "y": 17, "size": "small"}, {"x": 11, "y": 12, "size": "small"}, {"x": 13, "y": 18, "size": "small"}]},
-    {"id": "quad-mixed", "slots": [{"x": 4, "y": 15, "size": "medium"}, {"x": 10, "y": 11, "size": "small"}, {"x": 11, "y": 17, "size": "tiny"}, {"x": 15, "y": 14, "size": "tiny"}]}
+    {
+      "id": "solo-center",
+      "slots": [
+        {
+          "x": 9,
+          "y": 14,
+          "size": "huge"
+        }
+      ]
+    },
+    {
+      "id": "duo-wide",
+      "slots": [
+        {
+          "x": 4,
+          "y": 15,
+          "size": "huge"
+        },
+        {
+          "x": 13,
+          "y": 13,
+          "size": "huge"
+        }
+      ]
+    },
+    {
+      "id": "duo-small-tiny",
+      "slots": [
+        {
+          "x": 6,
+          "y": 13,
+          "size": "small"
+        },
+        {
+          "x": 13,
+          "y": 16,
+          "size": "tiny"
+        }
+      ]
+    },
+    {
+      "id": "trio-wedge",
+      "slots": [
+        {
+          "x": 4,
+          "y": 16,
+          "size": "huge"
+        },
+        {
+          "x": 12,
+          "y": 12,
+          "size": "small"
+        },
+        {
+          "x": 14,
+          "y": 17,
+          "size": "small"
+        }
+      ]
+    },
+    {
+      "id": "trio-heavy",
+      "slots": [
+        {
+          "x": 4,
+          "y": 11,
+          "size": "medium"
+        },
+        {
+          "x": 4,
+          "y": 18,
+          "size": "medium"
+        },
+        {
+          "x": 12,
+          "y": 15,
+          "size": "medium"
+        }
+      ]
+    },
+    {
+      "id": "quad-swarm",
+      "slots": [
+        {
+          "x": 4,
+          "y": 11,
+          "size": "small"
+        },
+        {
+          "x": 5,
+          "y": 17,
+          "size": "small"
+        },
+        {
+          "x": 11,
+          "y": 12,
+          "size": "small"
+        },
+        {
+          "x": 13,
+          "y": 18,
+          "size": "small"
+        }
+      ]
+    },
+    {
+      "id": "quad-mixed",
+      "slots": [
+        {
+          "x": 4,
+          "y": 15,
+          "size": "medium"
+        },
+        {
+          "x": 10,
+          "y": 11,
+          "size": "small"
+        },
+        {
+          "x": 11,
+          "y": 17,
+          "size": "tiny"
+        },
+        {
+          "x": 15,
+          "y": 14,
+          "size": "tiny"
+        }
+      ]
+    },
+    {
+      "id": "solo-tiny",
+      "slots": [
+        {
+          "x": 8,
+          "y": 14,
+          "size": "tiny"
+        }
+      ]
+    },
+    {
+      "id": "solo-small",
+      "slots": [
+        {
+          "x": 8,
+          "y": 14,
+          "size": "small"
+        }
+      ]
+    },
+    {
+      "id": "solo-medium",
+      "slots": [
+        {
+          "x": 8,
+          "y": 14,
+          "size": "medium"
+        }
+      ]
+    },
+    {
+      "id": "solo-large",
+      "slots": [
+        {
+          "x": 8,
+          "y": 14,
+          "size": "large"
+        }
+      ]
+    },
+    {
+      "id": "solo-giant",
+      "slots": [
+        {
+          "x": 8,
+          "y": 14,
+          "size": "giant"
+        }
+      ]
+    },
+    {
+      "id": "solo-titan",
+      "slots": [
+        {
+          "x": 8,
+          "y": 14,
+          "size": "titan"
+        }
+      ]
+    },
+    {
+      "id": "solo-colossus",
+      "slots": [
+        {
+          "x": 8,
+          "y": 15,
+          "size": "colossus"
+        }
+      ]
+    },
+    {
+      "id": "duo-tiny",
+      "slots": [
+        {
+          "x": 6,
+          "y": 13,
+          "size": "tiny"
+        },
+        {
+          "x": 12,
+          "y": 16,
+          "size": "tiny"
+        }
+      ]
+    },
+    {
+      "id": "duo-small",
+      "slots": [
+        {
+          "x": 5,
+          "y": 13,
+          "size": "small"
+        },
+        {
+          "x": 12,
+          "y": 16,
+          "size": "small"
+        }
+      ]
+    },
+    {
+      "id": "duo-medium",
+      "slots": [
+        {
+          "x": 4,
+          "y": 12,
+          "size": "medium"
+        },
+        {
+          "x": 11,
+          "y": 16,
+          "size": "medium"
+        }
+      ]
+    },
+    {
+      "id": "duo-giant",
+      "slots": [
+        {
+          "x": 4,
+          "y": 12,
+          "size": "giant"
+        },
+        {
+          "x": 12,
+          "y": 16,
+          "size": "giant"
+        }
+      ]
+    },
+    {
+      "id": "trio-tiny",
+      "slots": [
+        {
+          "x": 5,
+          "y": 12,
+          "size": "tiny"
+        },
+        {
+          "x": 10,
+          "y": 16,
+          "size": "tiny"
+        },
+        {
+          "x": 14,
+          "y": 13,
+          "size": "tiny"
+        }
+      ]
+    },
+    {
+      "id": "trio-small",
+      "slots": [
+        {
+          "x": 4,
+          "y": 12,
+          "size": "small"
+        },
+        {
+          "x": 9,
+          "y": 17,
+          "size": "small"
+        },
+        {
+          "x": 13,
+          "y": 13,
+          "size": "small"
+        }
+      ]
+    },
+    {
+      "id": "quad-tiny",
+      "slots": [
+        {
+          "x": 4,
+          "y": 11,
+          "size": "tiny"
+        },
+        {
+          "x": 5,
+          "y": 17,
+          "size": "tiny"
+        },
+        {
+          "x": 11,
+          "y": 12,
+          "size": "tiny"
+        },
+        {
+          "x": 13,
+          "y": 18,
+          "size": "tiny"
+        }
+      ]
+    },
+    {
+      "id": "mixed-huge",
+      "slots": [
+        {
+          "x": 4,
+          "y": 14,
+          "size": "huge"
+        },
+        {
+          "x": 12,
+          "y": 12,
+          "size": "small"
+        },
+        {
+          "x": 13,
+          "y": 16,
+          "size": "tiny"
+        },
+        {
+          "x": 16,
+          "y": 16,
+          "size": "tiny"
+        }
+      ]
+    },
+    {
+      "id": "wedge-giant",
+      "slots": [
+        {
+          "x": 4,
+          "y": 13,
+          "size": "giant"
+        },
+        {
+          "x": 12,
+          "y": 12,
+          "size": "small"
+        },
+        {
+          "x": 13,
+          "y": 17,
+          "size": "small"
+        }
+      ]
+    },
+    {
+      "id": "guardian-swarm",
+      "slots": [
+        {
+          "x": 4,
+          "y": 13,
+          "size": "giant"
+        },
+        {
+          "x": 12,
+          "y": 11,
+          "size": "tiny"
+        },
+        {
+          "x": 13,
+          "y": 15,
+          "size": "tiny"
+        },
+        {
+          "x": 12,
+          "y": 18,
+          "size": "tiny"
+        }
+      ]
+    },
+    {
+      "id": "guardian-mixed",
+      "slots": [
+        {
+          "x": 4,
+          "y": 13,
+          "size": "giant"
+        },
+        {
+          "x": 12,
+          "y": 12,
+          "size": "small"
+        },
+        {
+          "x": 13,
+          "y": 16,
+          "size": "tiny"
+        },
+        {
+          "x": 16,
+          "y": 16,
+          "size": "tiny"
+        }
+      ]
+    },
+    {
+      "id": "giant-mixed",
+      "slots": [
+        {
+          "x": 5,
+          "y": 13,
+          "size": "titan"
+        },
+        {
+          "x": 14,
+          "y": 12,
+          "size": "small"
+        },
+        {
+          "x": 14,
+          "y": 17,
+          "size": "tiny"
+        },
+        {
+          "x": 17,
+          "y": 16,
+          "size": "tiny"
+        }
+      ]
+    },
+    {
+      "id": "giant-swarm",
+      "slots": [
+        {
+          "x": 5,
+          "y": 14,
+          "size": "colossus"
+        },
+        {
+          "x": 14,
+          "y": 11,
+          "size": "tiny"
+        },
+        {
+          "x": 15,
+          "y": 15,
+          "size": "tiny"
+        },
+        {
+          "x": 14,
+          "y": 18,
+          "size": "tiny"
+        }
+      ]
+    },
+    {
+      "id": "captain-squad",
+      "slots": [
+        {
+          "x": 4,
+          "y": 13,
+          "size": "giant"
+        },
+        {
+          "x": 12,
+          "y": 12,
+          "size": "small"
+        },
+        {
+          "x": 13,
+          "y": 17,
+          "size": "small"
+        },
+        {
+          "x": 16,
+          "y": 14,
+          "size": "tiny"
+        }
+      ]
+    }
   ],
   "encounters": [
-    {"id": "dew-moth", "layout": "solo-center", "types": [{"enemy": "dew-moth", "count": 1}]},
-    {"id": "nut-imp", "layout": "solo-center", "types": [{"enemy": "nut-imp", "count": 1}]},
-    {"id": "briar-pup", "layout": "solo-center", "types": [{"enemy": "briar-pup", "count": 1}]},
-    {"id": "oak-shell", "layout": "solo-center", "types": [{"enemy": "oak-shell", "count": 1}]},
-    {"id": "dew-moth-pair", "layout": "duo-small-tiny", "types": [{"enemy": "dew-moth", "count": 2}]},
-    {"id": "nut-imp-pair", "layout": "duo-wide", "types": [{"enemy": "nut-imp", "count": 2}]},
-    {"id": "briar-pup-pair", "layout": "duo-wide", "types": [{"enemy": "briar-pup", "count": 2}]},
-    {"id": "oak-shell-pair", "layout": "duo-wide", "types": [{"enemy": "oak-shell", "count": 2}]},
-    {"id": "moth-and-imp", "layout": "duo-small-tiny", "types": [{"enemy": "dew-moth", "count": 1}, {"enemy": "nut-imp", "count": 1}]},
-    {"id": "moth-and-pup", "layout": "duo-wide", "types": [{"enemy": "dew-moth", "count": 1}, {"enemy": "briar-pup", "count": 1}]},
-    {"id": "moth-and-shell", "layout": "duo-wide", "types": [{"enemy": "dew-moth", "count": 1}, {"enemy": "oak-shell", "count": 1}]},
-    {"id": "imp-and-pup", "layout": "duo-wide", "types": [{"enemy": "nut-imp", "count": 1}, {"enemy": "briar-pup", "count": 1}]},
-    {"id": "imp-and-shell", "layout": "duo-wide", "types": [{"enemy": "nut-imp", "count": 1}, {"enemy": "oak-shell", "count": 1}]},
-    {"id": "pup-and-shell", "layout": "duo-wide", "types": [{"enemy": "briar-pup", "count": 1}, {"enemy": "oak-shell", "count": 1}]},
-    {"id": "dew-moth-trio", "layout": "trio-wedge", "types": [{"enemy": "dew-moth", "count": 3}]},
-    {"id": "nut-imp-trio", "layout": "trio-wedge", "types": [{"enemy": "nut-imp", "count": 3}]},
-    {"id": "briar-pup-trio", "layout": "trio-heavy", "types": [{"enemy": "briar-pup", "count": 3}]},
-    {"id": "dew-moth-swarm", "layout": "quad-swarm", "types": [{"enemy": "dew-moth", "count": 4}]},
-    {"id": "moths-and-pup", "layout": "trio-wedge", "types": [{"enemy": "dew-moth", "count": 2}, {"enemy": "briar-pup", "count": 1}]},
-    {"id": "imps-and-shell", "layout": "trio-wedge", "types": [{"enemy": "nut-imp", "count": 2}, {"enemy": "oak-shell", "count": 1}]},
-    {"id": "moth-imp-pack", "layout": "quad-swarm", "types": [{"enemy": "dew-moth", "count": 2}, {"enemy": "nut-imp", "count": 2}]},
-    {"id": "moth-imp-pup", "layout": "trio-wedge", "types": [{"enemy": "dew-moth", "count": 1}, {"enemy": "nut-imp", "count": 1}, {"enemy": "briar-pup", "count": 1}]},
-    {"id": "moth-imp-shell", "layout": "trio-wedge", "types": [{"enemy": "dew-moth", "count": 1}, {"enemy": "nut-imp", "count": 1}, {"enemy": "oak-shell", "count": 1}]},
-    {"id": "moths-imp-pup", "layout": "quad-mixed", "types": [{"enemy": "dew-moth", "count": 2}, {"enemy": "nut-imp", "count": 1}, {"enemy": "briar-pup", "count": 1}]},
-    {"id": "briarwolf", "layout": "solo-center", "types": [{"enemy": "briarwolf", "count": 1}]}
+    {
+      "id": "dew-moth",
+      "layout": "solo-center",
+      "types": [
+        {
+          "enemy": "dew-moth",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "nut-imp",
+      "layout": "solo-center",
+      "types": [
+        {
+          "enemy": "nut-imp",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "briar-pup",
+      "layout": "solo-center",
+      "types": [
+        {
+          "enemy": "briar-pup",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "oak-shell",
+      "layout": "solo-center",
+      "types": [
+        {
+          "enemy": "oak-shell",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "dew-moth-pair",
+      "layout": "duo-small-tiny",
+      "types": [
+        {
+          "enemy": "dew-moth",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "nut-imp-pair",
+      "layout": "duo-wide",
+      "types": [
+        {
+          "enemy": "nut-imp",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "briar-pup-pair",
+      "layout": "duo-wide",
+      "types": [
+        {
+          "enemy": "briar-pup",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "oak-shell-pair",
+      "layout": "duo-wide",
+      "types": [
+        {
+          "enemy": "oak-shell",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "moth-and-imp",
+      "layout": "duo-small-tiny",
+      "types": [
+        {
+          "enemy": "dew-moth",
+          "count": 1
+        },
+        {
+          "enemy": "nut-imp",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "moth-and-pup",
+      "layout": "duo-wide",
+      "types": [
+        {
+          "enemy": "dew-moth",
+          "count": 1
+        },
+        {
+          "enemy": "briar-pup",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "moth-and-shell",
+      "layout": "duo-wide",
+      "types": [
+        {
+          "enemy": "dew-moth",
+          "count": 1
+        },
+        {
+          "enemy": "oak-shell",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "imp-and-pup",
+      "layout": "duo-wide",
+      "types": [
+        {
+          "enemy": "nut-imp",
+          "count": 1
+        },
+        {
+          "enemy": "briar-pup",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "imp-and-shell",
+      "layout": "duo-wide",
+      "types": [
+        {
+          "enemy": "nut-imp",
+          "count": 1
+        },
+        {
+          "enemy": "oak-shell",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "pup-and-shell",
+      "layout": "duo-wide",
+      "types": [
+        {
+          "enemy": "briar-pup",
+          "count": 1
+        },
+        {
+          "enemy": "oak-shell",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "dew-moth-trio",
+      "layout": "trio-wedge",
+      "types": [
+        {
+          "enemy": "dew-moth",
+          "count": 3
+        }
+      ]
+    },
+    {
+      "id": "nut-imp-trio",
+      "layout": "trio-wedge",
+      "types": [
+        {
+          "enemy": "nut-imp",
+          "count": 3
+        }
+      ]
+    },
+    {
+      "id": "briar-pup-trio",
+      "layout": "trio-heavy",
+      "types": [
+        {
+          "enemy": "briar-pup",
+          "count": 3
+        }
+      ]
+    },
+    {
+      "id": "dew-moth-swarm",
+      "layout": "quad-swarm",
+      "types": [
+        {
+          "enemy": "dew-moth",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "moths-and-pup",
+      "layout": "trio-wedge",
+      "types": [
+        {
+          "enemy": "dew-moth",
+          "count": 2
+        },
+        {
+          "enemy": "briar-pup",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "imps-and-shell",
+      "layout": "trio-wedge",
+      "types": [
+        {
+          "enemy": "nut-imp",
+          "count": 2
+        },
+        {
+          "enemy": "oak-shell",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "moth-imp-pack",
+      "layout": "quad-swarm",
+      "types": [
+        {
+          "enemy": "dew-moth",
+          "count": 2
+        },
+        {
+          "enemy": "nut-imp",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "moth-imp-pup",
+      "layout": "trio-wedge",
+      "types": [
+        {
+          "enemy": "dew-moth",
+          "count": 1
+        },
+        {
+          "enemy": "nut-imp",
+          "count": 1
+        },
+        {
+          "enemy": "briar-pup",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "moth-imp-shell",
+      "layout": "trio-wedge",
+      "types": [
+        {
+          "enemy": "dew-moth",
+          "count": 1
+        },
+        {
+          "enemy": "nut-imp",
+          "count": 1
+        },
+        {
+          "enemy": "oak-shell",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "moths-imp-pup",
+      "layout": "quad-mixed",
+      "types": [
+        {
+          "enemy": "dew-moth",
+          "count": 2
+        },
+        {
+          "enemy": "nut-imp",
+          "count": 1
+        },
+        {
+          "enemy": "briar-pup",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "briarwolf",
+      "layout": "solo-center",
+      "types": [
+        {
+          "enemy": "briarwolf",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "mossback-stag",
+      "layout": "solo-center",
+      "types": [
+        {
+          "enemy": "mossback-stag",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "briarbound-stalker",
+      "layout": "solo-large",
+      "types": [
+        {
+          "enemy": "briarbound-stalker",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "thornback-boar",
+      "layout": "solo-large",
+      "types": [
+        {
+          "enemy": "thornback-boar",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "rootling-pack",
+      "layout": "solo-medium",
+      "types": [
+        {
+          "enemy": "rootling-pack",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "rootling-bit-pair",
+      "layout": "duo-tiny",
+      "types": [
+        {
+          "enemy": "rootling-bit",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "rootling-bit-trio",
+      "layout": "trio-tiny",
+      "types": [
+        {
+          "enemy": "rootling-bit",
+          "count": 3
+        }
+      ]
+    },
+    {
+      "id": "briar-crawler",
+      "layout": "solo-small",
+      "types": [
+        {
+          "enemy": "briar-crawler",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "crawler-and-bits",
+      "layout": "quad-mixed",
+      "types": [
+        {
+          "enemy": "rootling-pack",
+          "count": 1
+        },
+        {
+          "enemy": "briar-crawler",
+          "count": 1
+        },
+        {
+          "enemy": "rootling-bit",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "stalker-and-boar",
+      "layout": "duo-wide",
+      "types": [
+        {
+          "enemy": "briarbound-stalker",
+          "count": 1
+        },
+        {
+          "enemy": "thornback-boar",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "archive-sentinel",
+      "layout": "solo-giant",
+      "types": [
+        {
+          "enemy": "archive-sentinel",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "watchtower-shard-pair",
+      "layout": "duo-tiny",
+      "types": [
+        {
+          "enemy": "watchtower-shard",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "watchtower-shard-trio",
+      "layout": "trio-tiny",
+      "types": [
+        {
+          "enemy": "watchtower-shard",
+          "count": 3
+        }
+      ]
+    },
+    {
+      "id": "rootbound-mite",
+      "layout": "solo-small",
+      "types": [
+        {
+          "enemy": "rootbound-mite",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "mite-and-shards",
+      "layout": "guardian-mixed",
+      "types": [
+        {
+          "enemy": "archive-sentinel",
+          "count": 1
+        },
+        {
+          "enemy": "rootbound-mite",
+          "count": 1
+        },
+        {
+          "enemy": "watchtower-shard",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "saltworn-wisp",
+      "layout": "solo-small",
+      "types": [
+        {
+          "enemy": "saltworn-wisp",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "reefback-crab",
+      "layout": "solo-medium",
+      "types": [
+        {
+          "enemy": "reefback-crab",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "tidebound-shade",
+      "layout": "solo-medium",
+      "types": [
+        {
+          "enemy": "tidebound-shade",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "wisp-pair",
+      "layout": "duo-small",
+      "types": [
+        {
+          "enemy": "saltworn-wisp",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "tide-mote-trio",
+      "layout": "trio-tiny",
+      "types": [
+        {
+          "enemy": "tide-mote",
+          "count": 3
+        }
+      ]
+    },
+    {
+      "id": "star-mote-trio",
+      "layout": "trio-tiny",
+      "types": [
+        {
+          "enemy": "star-mote",
+          "count": 3
+        }
+      ]
+    },
+    {
+      "id": "crab-and-wisp",
+      "layout": "duo-small-tiny",
+      "types": [
+        {
+          "enemy": "saltworn-wisp",
+          "count": 1
+        },
+        {
+          "enemy": "tide-mote",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "shade-and-crab",
+      "layout": "duo-medium",
+      "types": [
+        {
+          "enemy": "tidebound-shade",
+          "count": 1
+        },
+        {
+          "enemy": "reefback-crab",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "well-shade",
+      "layout": "solo-small",
+      "types": [
+        {
+          "enemy": "well-shade",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "sanctuary-mote-pair",
+      "layout": "duo-tiny",
+      "types": [
+        {
+          "enemy": "sanctuary-mote",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "sanctuary-mote-trio",
+      "layout": "trio-tiny",
+      "types": [
+        {
+          "enemy": "sanctuary-mote",
+          "count": 3
+        }
+      ]
+    },
+    {
+      "id": "shade-and-motes",
+      "layout": "quad-mixed",
+      "types": [
+        {
+          "enemy": "well-shade",
+          "count": 1
+        },
+        {
+          "enemy": "sanctuary-mote",
+          "count": 2
+        },
+        {
+          "enemy": "tide-mote",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "echo-warden",
+      "layout": "solo-giant",
+      "types": [
+        {
+          "enemy": "echo-warden",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "memory-mote-trio",
+      "layout": "trio-tiny",
+      "types": [
+        {
+          "enemy": "memory-mote",
+          "count": 3
+        }
+      ]
+    },
+    {
+      "id": "memory-mote-swarm",
+      "layout": "quad-tiny",
+      "types": [
+        {
+          "enemy": "memory-mote",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "echo-and-motes",
+      "layout": "guardian-swarm",
+      "types": [
+        {
+          "enemy": "echo-warden",
+          "count": 1
+        },
+        {
+          "enemy": "memory-mote",
+          "count": 3
+        }
+      ]
+    },
+    {
+      "id": "ashen-levy",
+      "layout": "solo-small",
+      "types": [
+        {
+          "enemy": "ashen-levy",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "ashen-levy-pair",
+      "layout": "duo-small",
+      "types": [
+        {
+          "enemy": "ashen-levy",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "ashen-torch",
+      "layout": "solo-tiny",
+      "types": [
+        {
+          "enemy": "ashen-torch",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "levy-and-torch",
+      "layout": "captain-squad",
+      "types": [
+        {
+          "enemy": "ashen-vanguard",
+          "count": 1
+        },
+        {
+          "enemy": "ashen-levy",
+          "count": 2
+        },
+        {
+          "enemy": "ashen-torch",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "severance-adept",
+      "layout": "solo-small",
+      "types": [
+        {
+          "enemy": "severance-adept",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "severance-adept-pair",
+      "layout": "duo-small",
+      "types": [
+        {
+          "enemy": "severance-adept",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "severance-spark",
+      "layout": "solo-tiny",
+      "types": [
+        {
+          "enemy": "severance-spark",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "adept-and-spark",
+      "layout": "captain-squad",
+      "types": [
+        {
+          "enemy": "severance-pursuer",
+          "count": 1
+        },
+        {
+          "enemy": "severance-adept",
+          "count": 2
+        },
+        {
+          "enemy": "severance-spark",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "watchtower-warden",
+      "layout": "guardian-mixed",
+      "types": [
+        {
+          "enemy": "watchtower-warden",
+          "count": 1
+        },
+        {
+          "enemy": "rootbound-mite",
+          "count": 1
+        },
+        {
+          "enemy": "watchtower-shard",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "hollowroot-guardian",
+      "layout": "guardian-swarm",
+      "types": [
+        {
+          "enemy": "hollowroot-guardian",
+          "count": 1
+        },
+        {
+          "enemy": "rootling-bit",
+          "count": 3
+        }
+      ]
+    },
+    {
+      "id": "rootbound-colossus",
+      "layout": "giant-mixed",
+      "types": [
+        {
+          "enemy": "rootbound-colossus",
+          "count": 1
+        },
+        {
+          "enemy": "briar-crawler",
+          "count": 1
+        },
+        {
+          "enemy": "rootling-bit",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "drowned-memory",
+      "layout": "guardian-mixed",
+      "types": [
+        {
+          "enemy": "drowned-memory",
+          "count": 1
+        },
+        {
+          "enemy": "saltworn-wisp",
+          "count": 1
+        },
+        {
+          "enemy": "tide-mote",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "astral-tidekeeper",
+      "layout": "guardian-swarm",
+      "types": [
+        {
+          "enemy": "astral-tidekeeper",
+          "count": 1
+        },
+        {
+          "enemy": "star-mote",
+          "count": 3
+        }
+      ]
+    },
+    {
+      "id": "sanctuary-sentinel",
+      "layout": "guardian-mixed",
+      "types": [
+        {
+          "enemy": "sanctuary-sentinel",
+          "count": 1
+        },
+        {
+          "enemy": "well-shade",
+          "count": 1
+        },
+        {
+          "enemy": "sanctuary-mote",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "ashen-vanguard",
+      "layout": "captain-squad",
+      "types": [
+        {
+          "enemy": "ashen-vanguard",
+          "count": 1
+        },
+        {
+          "enemy": "ashen-levy",
+          "count": 2
+        },
+        {
+          "enemy": "ashen-torch",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "ashen-commander",
+      "layout": "captain-squad",
+      "types": [
+        {
+          "enemy": "ashen-commander",
+          "count": 1
+        },
+        {
+          "enemy": "ashen-levy",
+          "count": 2
+        },
+        {
+          "enemy": "ashen-torch",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "ashen-tracker",
+      "layout": "captain-squad",
+      "types": [
+        {
+          "enemy": "ashen-tracker",
+          "count": 1
+        },
+        {
+          "enemy": "ashen-levy",
+          "count": 2
+        },
+        {
+          "enemy": "ashen-torch",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "severance-envoy",
+      "layout": "captain-squad",
+      "types": [
+        {
+          "enemy": "severance-envoy",
+          "count": 1
+        },
+        {
+          "enemy": "severance-adept",
+          "count": 2
+        },
+        {
+          "enemy": "severance-spark",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "aethernal-memory-warden",
+      "layout": "giant-swarm",
+      "types": [
+        {
+          "enemy": "aethernal-memory-warden",
+          "count": 1
+        },
+        {
+          "enemy": "memory-mote",
+          "count": 3
+        }
+      ]
+    },
+    {
+      "id": "severance-pursuer",
+      "layout": "captain-squad",
+      "types": [
+        {
+          "enemy": "severance-pursuer",
+          "count": 1
+        },
+        {
+          "enemy": "severance-adept",
+          "count": 2
+        },
+        {
+          "enemy": "severance-spark",
+          "count": 1
+        }
+      ]
+    }
   ],
   "random_pool": [
     "dew-moth",
@@ -62,5 +1539,216 @@
     "moth-imp-pack",
     "moth-imp-pup",
     "moth-imp-shell"
+  ],
+  "random_pools": [
+    [
+      "dew-moth",
+      "nut-imp",
+      "briar-pup",
+      "oak-shell",
+      "dew-moth-pair",
+      "nut-imp-pair",
+      "moth-and-imp",
+      "pup-and-shell",
+      "dew-moth-trio",
+      "nut-imp-trio",
+      "dew-moth-swarm",
+      "moths-and-pup",
+      "imps-and-shell",
+      "moth-imp-pack",
+      "moth-imp-pup",
+      "moth-imp-shell"
+    ],
+    [
+      "archive-sentinel",
+      "watchtower-shard-pair",
+      "watchtower-shard-trio",
+      "rootbound-mite",
+      "mite-and-shards"
+    ],
+    [
+      "briarbound-stalker",
+      "thornback-boar",
+      "rootling-pack",
+      "rootling-bit-pair",
+      "rootling-bit-trio",
+      "briar-crawler",
+      "crawler-and-bits",
+      "stalker-and-boar"
+    ],
+    [
+      "saltworn-wisp",
+      "reefback-crab",
+      "tidebound-shade",
+      "wisp-pair",
+      "tide-mote-trio",
+      "star-mote-trio",
+      "crab-and-wisp",
+      "shade-and-crab"
+    ],
+    [
+      "well-shade",
+      "sanctuary-mote-pair",
+      "sanctuary-mote-trio",
+      "shade-and-motes"
+    ],
+    [
+      "echo-warden",
+      "memory-mote-trio",
+      "memory-mote-swarm",
+      "echo-and-motes"
+    ],
+    [
+      "briarbound-stalker",
+      "thornback-boar",
+      "rootling-pack",
+      "rootling-bit-pair",
+      "rootling-bit-trio",
+      "briar-crawler",
+      "crawler-and-bits",
+      "stalker-and-boar"
+    ],
+    [
+      "ashen-levy",
+      "ashen-levy-pair",
+      "ashen-torch",
+      "levy-and-torch",
+      "dew-moth",
+      "briar-pup"
+    ],
+    [
+      "archive-sentinel",
+      "watchtower-shard-pair",
+      "watchtower-shard-trio",
+      "rootbound-mite",
+      "mite-and-shards"
+    ],
+    [
+      "saltworn-wisp",
+      "reefback-crab",
+      "tidebound-shade",
+      "wisp-pair",
+      "tide-mote-trio",
+      "star-mote-trio",
+      "crab-and-wisp",
+      "shade-and-crab"
+    ],
+    [
+      "archive-sentinel",
+      "echo-warden",
+      "watchtower-shard-trio",
+      "memory-mote-trio"
+    ],
+    [
+      "tidebound-shade",
+      "saltworn-wisp",
+      "star-mote-trio",
+      "well-shade",
+      "sanctuary-mote-trio"
+    ],
+    [
+      "archive-sentinel",
+      "watchtower-shard-pair",
+      "watchtower-shard-trio",
+      "rootbound-mite",
+      "mite-and-shards"
+    ],
+    [
+      "saltworn-wisp",
+      "reefback-crab",
+      "tidebound-shade",
+      "wisp-pair",
+      "tide-mote-trio",
+      "star-mote-trio",
+      "crab-and-wisp",
+      "shade-and-crab"
+    ],
+    [
+      "echo-warden",
+      "memory-mote-trio",
+      "star-mote-trio",
+      "sanctuary-mote-trio"
+    ],
+    [
+      "severance-adept",
+      "severance-adept-pair",
+      "severance-spark",
+      "adept-and-spark",
+      "ashen-levy-pair"
+    ]
+  ],
+  "boss_sites": [
+    {
+      "map": 0,
+      "x": 16,
+      "y": 16,
+      "encounter": "ashen-vanguard"
+    },
+    {
+      "map": 0,
+      "x": 18,
+      "y": 18,
+      "encounter": "ashen-commander"
+    },
+    {
+      "map": 1,
+      "x": 8,
+      "y": 6,
+      "encounter": "watchtower-warden"
+    },
+    {
+      "map": 2,
+      "x": 12,
+      "y": 16,
+      "encounter": "hollowroot-guardian"
+    },
+    {
+      "map": 2,
+      "x": 15,
+      "y": 24,
+      "encounter": "rootbound-colossus"
+    },
+    {
+      "map": 2,
+      "x": 19,
+      "y": 6,
+      "encounter": "ashen-tracker"
+    },
+    {
+      "map": 2,
+      "x": 6,
+      "y": 14,
+      "encounter": "severance-pursuer"
+    },
+    {
+      "map": 3,
+      "x": 13,
+      "y": 12,
+      "encounter": "drowned-memory"
+    },
+    {
+      "map": 3,
+      "x": 18,
+      "y": 11,
+      "encounter": "astral-tidekeeper"
+    },
+    {
+      "map": 4,
+      "x": 8,
+      "y": 10,
+      "encounter": "sanctuary-sentinel"
+    },
+    {
+      "map": 4,
+      "x": 8,
+      "y": 6,
+      "encounter": "severance-envoy"
+    },
+    {
+      "map": 5,
+      "x": 8,
+      "y": 18,
+      "encounter": "aethernal-memory-warden"
+    }
   ]
 }

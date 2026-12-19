@@ -1,11 +1,24 @@
 {
   "id": "ashen-commander",
   "name": "Ashen Commander",
-  "hp": 326,
+  "hp": 255,
   "attack": 25,
   "defense": 11,
-  "speed": null,
-  "speed_source": null,
+  "speed": 14,
+  "speed_source": "Playtest ATB in the woodland range",
   "encounter": "Raid stage 3",
-  "notes": "+90 crowns. Stage 4. At half HP, attack +7 and defense −3, minimum 4."
+  "notes": "+90 crowns. Stage 4. At half HP, attack +7 and defense \u22123, minimum 4.",
+  "battle_name": "Commander",
+  "experience": 140,
+  "crowns": 150,
+  "sheet_cell": 21,
+  "sprite": {
+    "width": 40,
+    "height": 64,
+    "foot_anchor": [
+      20,
+      63
+    ],
+    "palette": "ashen-commander"
+  }
 }

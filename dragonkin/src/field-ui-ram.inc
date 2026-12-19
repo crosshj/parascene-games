@@ -22,6 +22,7 @@
 .define FEST_WOLF_WON $20
 .define FEST_FRAME 4
 .define ENCOUNTER_LANTERN_GUARD 1
+.define scripted_fight $7F083E ; Boss encounter index when scripted_encounter is 2
 .define scripted_encounter $7F083F
 .define festival_flags $7F084F
 .define chest_stock $7F0850 ; six 16-bit item totals
