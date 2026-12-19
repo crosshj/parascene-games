@@ -151,4 +151,12 @@
 .define wood_melt_wait $7F0EA1    ; 1 if final-kill dissolve tracks btl_melt/btl_ash
 .define wood_exp $7F0EA2          ; 2 bytes: total EXP from defeated enemies
 .define wood_crowns $7F0EA4       ; 2 bytes: total crowns from defeated enemies
+; Per-hero battle menu memory: cmd, skill row, magic row, item row, enemy, ally.
+.define btl_pref $7F09F0
+.define BTL_PREF_HEROES 5
+.define BTL_PREF_STRIDE 6
+.define BTL_PREF_BYTES 30
+.define BTL_PREF_SRAM $701802
+.define BTL_PREF_MARK $701820
+.define BTL_PREF_MAGIC $5a
 .define wood_melt_buf $7F8000     ; 1536 bytes: transient masked 4bpp tiles (up to 48)

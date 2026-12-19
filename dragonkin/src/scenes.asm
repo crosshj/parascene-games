@@ -365,7 +365,10 @@ ActorStep:
 	adc #28
 	sec
 	sbc.l scene_step
-	sta.l field_oam+4
+	rep #$10
+	.index 16
+	ldx oam_pos
+	sta.l field_oam,x
 	lda #$3c
 	bra ActorHeight
 ActorWest:
@@ -373,7 +376,10 @@ ActorWest:
 	sbc #28
 	clc
 	adc.l scene_step
-	sta.l field_oam+4
+	rep #$10
+	.index 16
+	ldx oam_pos
+	sta.l field_oam,x
 	lda #$7c
 ActorHeight:
 	pha
@@ -383,11 +389,11 @@ ActorHeight:
 	and #1
 	clc
 	adc screen_y
-	sta.l field_oam+5
+	sta.l field_oam+1,x
 	lda #78
-	sta.l field_oam+6
+	sta.l field_oam+2,x
 	pla
-	sta.l field_oam+7
+	sta.l field_oam+3,x
 	sec
 	rtl
 ActorAbsent:

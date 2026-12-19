@@ -14,6 +14,10 @@
 .define DIARY_DAY_OFFSET 55
 .define DIARY_LOCATION diary_record+DIARY_V4_SIZE
 .define DIARY_SIZE DIARY_V4_SIZE+8
+; Unused tail of the 8 KiB SRAM, after the three 2 KiB diary records.
+.define DIARY_LAST_SLOT $701800
+.define DIARY_LAST_MARK $701801
+.define DIARY_LAST_MAGIC $a5
 
 ; Scan all three diary slots before leaving the title (or starting dev mode)
 ; so the caller knows up front whether CONTINUE or a fresh start comes next.
@@ -56,6 +60,14 @@ DiaryContinue:
 	sta.l diary_notice
 	lda.l title_has_save
 	beq DiaryContinueFresh
+	jsr DiaryRecallSlot
+	sta.l diary_slot
+	jsr DiaryOffset
+	jsr DiaryValidate
+	sep #$30
+	.accu 8
+	.index 8
+	bcs DiaryContinueOffer
 	lda #0
 	sta.l diary_slot
 DiaryContinueCheck:
@@ -137,6 +149,8 @@ DiaryPressed:
 	beq DiaryChooseSlot
 	lda.l ui_row
 	sta.l diary_action
+	jsr DiaryRecallSlot
+	tax
 	lda #TOWN_DIARY_SLOTS
 	bra DiaryShow
 DiaryChooseSlot:
@@ -203,6 +217,8 @@ DiaryShow:
 	sta.l ui_row
 	jmp DiaryRepaint
 DiaryClose:
+	lda #0
+	sta.l diary_notice
 	lda.l diary_continue
 	beq DiaryExit
 	lda #0
@@ -212,6 +228,7 @@ DiaryClose:
 DiaryExit:
 	lda #0
 	sta.l diary_continue
+	sta.l diary_notice
 	jsr TownClose
 	rtl
 
@@ -382,6 +399,11 @@ DiarySaveByte:
 	sta.l diary_crc,x
 	lda #DIARY_MAGIC
 	sta.l DIARY_SRAM,x
+	sep #$20
+	.accu 8
+	jsr DiaryRememberSlot
+	rep #$20
+	.accu 16
 	lda #2
 	rts
 DiaryRead:
@@ -464,9 +486,35 @@ DiaryLoadPosition:
 	bpl DiaryLoadPosition
 DiaryFinishRead:
 	jsr CountParty
+	sep #$20
+	.accu 8
+	jsr DiaryRememberSlot
 	rep #$20
 	.accu 16
 	lda #3
+	rts
+
+; Last successful load or save. A missing mark leaves slot 1 selected.
+DiaryRecallSlot:
+	.accu 8
+	.index 8
+	lda.l DIARY_LAST_MARK
+	cmp #DIARY_LAST_MAGIC
+	bne DiaryRecallNone
+	lda.l DIARY_LAST_SLOT
+	cmp #3
+	bcc DiaryRecallDone
+DiaryRecallNone:
+	lda #0
+DiaryRecallDone:
+	rts
+
+DiaryRememberSlot:
+	.accu 8
+	lda.l diary_slot
+	sta.l DIARY_LAST_SLOT
+	lda #DIARY_LAST_MAGIC
+	sta.l DIARY_LAST_MARK
 	rts
 DiaryReadFailed:
 	lda #1
@@ -512,11 +560,8 @@ DiaryReadFailed:
 DiaryCompose:
 	php
 	lda.l diary_continue
-	beq DiaryNormalTitle
+	beq DiaryAfterTitle
 	TownText 4, 5, DiaryContinueTitle
-	bra DiaryAfterTitle
-DiaryNormalTitle:
-	TownText 4, 5, DiaryTitle
 DiaryAfterTitle:
 	lda.l town_dialog
 	cmp #TOWN_DIARY_CONFIRM
@@ -554,26 +599,14 @@ DiaryAfterCancel:
 	.accu 8
 	lda #$3e
 	sta.l ui_text,x
-	lda.l diary_notice
-	beq DiaryComposeDone
-	rep #$20
-	.accu 16
-	and #$00ff
-	asl a
-	tax
-	lda.l DiaryMessages-2,x
-	tay
-	ldx #22*32+5
-	sep #$20
-	.accu 8
-	jsr TownCopyText
 DiaryComposeDone:
 	plp
 	rtl
 DiaryComposeConfirm:
 	lda.l diary_action
-	rep #$20
+	rep #$30
 	.accu 16
+	.index 16
 	and #$00ff
 	asl a
 	tax
@@ -596,7 +629,6 @@ DiaryComposeMark:
 
 DiaryContinueTitle: .db "CONTINUE", 0
 DiaryNewGame: .db "NEW GAME", 0
-DiaryTitle: .db "KAEL'S DIARY", 0
 DiarySave: .db "SAVE GAME", 0
 DiaryLoad: .db "LOAD GAME", 0
 DiaryDelete: .db "DELETE SAVE", 0

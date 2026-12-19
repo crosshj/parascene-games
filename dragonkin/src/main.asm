@@ -200,6 +200,8 @@
 .define cap_row $0150
 .define cap_col $0152
 .define cap_tx $0154
+.define cap_uy $0156
+.define cap_ux $0158
 .define name_ptr $0071
 .define sign_ptr $0074
 .define sign_count $0077
@@ -1667,6 +1669,7 @@ StartFieldBattle:
 	rts
 
 ; A or B on a boss tile starts that fight. Story flags can wait.
+; DrawBossMarks puts a white "!" on each of those tiles while the field is open.
 CheckBossFight:
 	.accu 8
 	lda map_id
@@ -1684,7 +1687,7 @@ CheckBossFight:
 	jsr BossScanTile
 	.accu 8
 	bcs BossBegin
-	jsr FrontTile
+	jsl FrontTile
 	.accu 8
 	jsr BossScanTile
 	.accu 8
@@ -3657,12 +3660,15 @@ DrawFieldGuest:
 	plp
 	rts
 HideFieldGuest:
+	rep #$10
+	.index 16
+	ldx oam_pos
 	lda #0
-	sta.l field_oam+4
-	sta.l field_oam+6
-	sta.l field_oam+7
+	sta.l field_oam,x
+	sta.l field_oam+2,x
+	sta.l field_oam+3,x
 	lda #$f0
-	sta.l field_oam+5
+	sta.l field_oam+1,x
 	plp
 	rts
 
@@ -3674,6 +3680,21 @@ BuildFieldOam:
 	.accu 8
 	lda #0
 	sta.l field_oam_ready
+	rep #$30
+	.accu 16
+	.index 16
+	lda #$0000
+	ldx #30
+ClearFieldHi:
+	sta.l field_oam_hi,x
+	dex
+	dex
+	bpl ClearFieldHi
+	sep #$20
+	.accu 8
+	lda.l field_ui
+	cmp #1
+	beq BuildQuickFieldOam
 	lda screen_x
 	sta.l field_oam
 	lda screen_y
@@ -3687,6 +3708,12 @@ BuildFieldOam:
 	sta.l field_oam+2
 	lda #$3e
 	sta.l field_oam+3
+	rep #$20
+	.accu 16
+	lda #4
+	sta oam_pos
+	sep #$20
+	.accu 8
 	jsr DrawFieldGuest
 	.accu 8
 	rep #$30
@@ -3694,18 +3721,52 @@ BuildFieldOam:
 	.index 16
 	lda #$0008
 	sta oam_pos
-	lda #$0000
-	ldx #30
-ClearFieldHi:
-	sta.l field_oam_hi,x
-	dex
-	dex
-	bpl ClearFieldHi
 	sep #$20
 	.accu 8
 	jsl DrawStoryOverlay
 	.accu 8
 	sta.l field_oam_hi
+	bra HideFieldTail
+BuildQuickFieldOam:
+	; Lower OAM indices win ties, so the Start menu is written before the
+	; player and world sprites.
+	lda #0
+	sta oam_n
+	rep #$20
+	.accu 16
+	lda #0
+	sta oam_pos
+	sep #$20
+	.accu 8
+	jsr DrawQuickMenu
+	.accu 8
+	lda oam_n
+	sta overlay_end
+	jsr AppendFieldWalker
+	jsr MarkOamLarge
+	rep #$20
+	.accu 16
+	lda oam_pos
+	clc
+	adc #4
+	sta oam_pos
+	sep #$20
+	.accu 8
+	inc oam_n
+	jsr DrawFieldGuest
+	.accu 8
+	jsr MarkOamLarge
+	rep #$20
+	.accu 16
+	lda oam_pos
+	clc
+	adc #4
+	sta oam_pos
+HideFieldTail:
+	sep #$20
+	.accu 8
+	jsr DrawBossMarks
+	.accu 8
 	rep #$30
 	.accu 16
 	.index 16
@@ -3729,6 +3790,57 @@ FieldOamDone:
 	sta.l field_oam_ready
 	plp
 	rtl
+
+AppendFieldWalker:
+	.accu 8
+	.index 16
+	rep #$10
+	ldx oam_pos
+	lda screen_x
+	sta.l field_oam,x
+	lda screen_y
+	sta.l field_oam+1,x
+	lda facing
+	asl a
+	clc
+	adc walk_frame
+	asl a
+	sta.l field_oam+2,x
+	lda #$3e
+	sta.l field_oam+3,x
+	rts
+
+; A is unused. Marks the sprite at oam_n as 16x16.
+MarkOamLarge:
+	.accu 8
+	.index 16
+	rep #$10
+	lda oam_n
+	pha
+	lsr a
+	lsr a
+	rep #$20
+	.accu 16
+	and #$00ff
+	tax
+	sep #$20
+	.accu 8
+	pla
+	and #3
+	phx
+	rep #$20
+	.accu 16
+	and #$00ff
+	tax
+	sep #$20
+	.accu 8
+	lda.l OamLargeBit,x
+	plx
+	ora.l field_oam_hi,x
+	sta.l field_oam_hi,x
+	rts
+OamLargeBit:
+	.db $02, $08, $20, $80
 
 ; VBlank (or forced blank) only: upload overlay palettes, lazy one-time speech
 ; CHR tiles, and DMA the shadow OAM buffer prepared by BuildFieldOam.
@@ -4030,7 +4142,7 @@ TalkTickHold:
 	dec a
 	sta.l sign_hold
 TalkSigns:
-	jsr FrontTile
+	jsl FrontTile
 	.accu 8
 	.index 8
 	lda sign_count
@@ -4183,11 +4295,118 @@ FrontOut:
 	plp
 	.accu 8
 	.index 8
-	rts
+	rtl
 
 .include "battle.asm"
 .include "field-menu.asm"
 .include "victory.asm"
+
+; White "!" on each boss tile of this map. Font tile 62 is the bang.
+; Lives beside BuildFieldOam so the field OAM builder can jsr here.
+; Drawn only while the field is open, and after the menu sprites, so the
+; Start menu still covers the mark. Scratch $0082 holds the screen position.
+DrawBossMarks:
+	php
+	sep #$30
+	.accu 8
+	.index 8
+	lda.l field_ui
+	bne BossMarksDone
+	lda map_id
+	cmp #16
+	bcs BossMarksDone
+	rep #$10
+	.index 16
+	ldx #0
+BossMarkLoop:
+	sep #$20
+	.accu 8
+	txa
+	cmp.l BossSiteCount
+	bcs BossMarksDone
+	lda.l BossSiteMap,x
+	cmp map_id
+	bne BossMarkNext
+	jsr BossMarkPlace
+	.accu 8
+	.index 16
+BossMarkNext:
+	inx
+	bra BossMarkLoop
+BossMarksDone:
+	plp
+	rts
+
+BossMarkPlace:
+	.accu 8
+	.index 16
+	lda.l BossSiteX,x
+	rep #$20
+	.accu 16
+	and #$00ff
+	asl a
+	asl a
+	asl a
+	asl a
+	sec
+	sbc camera_x
+	clc
+	adc #4
+	sta $0082
+	bmi BossMarkSkip
+	cmp #256
+	bcs BossMarkSkip
+	sep #$20
+	.accu 8
+	lda.l BossSiteY,x
+	rep #$20
+	.accu 16
+	and #$00ff
+	asl a
+	asl a
+	asl a
+	asl a
+	sec
+	sbc camera_y
+	clc
+	adc #4
+	bmi BossMarkSkip
+	cmp #224
+	bcs BossMarkSkip
+	; Y in the low byte, X already in $0082.
+	sep #$20
+	.accu 8
+	xba
+	lda $0082
+	rep #$10
+	.index 16
+	phx
+	ldx oam_pos
+	sta.l field_oam,x
+	xba
+	sta.l field_oam+1,x
+	lda #62
+	sta.l field_oam+2,x
+	lda #$3e
+	sta.l field_oam+3,x
+	rep #$20
+	.accu 16
+	txa
+	clc
+	adc #4
+	sta oam_pos
+	sep #$20
+	.accu 8
+	inc oam_n
+	plx
+	rts
+BossMarkSkip:
+	sep #$30
+	.accu 8
+	.index 8
+	rep #$10
+	.index 16
+	rts
 
 .ends
 .include "party-assets.inc"

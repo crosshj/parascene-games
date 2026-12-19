@@ -199,6 +199,7 @@ BattleNewGame:
 	jsl SoloStart
 	lda #1
 	sta.l btl_init
+	jsr PrefBoot
 	plp
 	rtl
 
@@ -326,8 +327,7 @@ AtbFocus:
 	.accu 8
 	bcc FocusIdle
 	sta.l btl_actor
-	lda #$00
-	sta.l btl_cmd
+	jsr PrefRestoreCmd
 	lda #MODE_ROOT
 	sta.l btl_mode
 	rts
@@ -818,6 +818,7 @@ ExecEnemy:
 ; action finishes, and the window moves to another ready character.
 CommitTurn:
 	.accu 8
+	jsr PrefRemember
 	lda #SFX_SELECT
 	jsl PlayEffect
 	.index 8
@@ -1210,8 +1211,7 @@ CycleLoop:
 	lda.l btl_actor
 	cmp $0097
 	beq CycleSame
-	lda #$00
-	sta.l btl_cmd
+	jsr PrefRestoreCmd
 	sec
 	rts
 CycleSame:
@@ -1625,6 +1625,7 @@ OpenFight:
 	sta.l btl_from
 	lda #MODE_ENEMY
 	sta.l btl_mode
+	jsr PrefRestoreEnemy
 	jsr ClearNote
 	.accu 8
 	jmp Compose
@@ -1654,8 +1655,8 @@ MagicNext:
 	jsr PushKind
 	.accu 8
 MagicOpen:
-	lda #$00
-	sta.l btl_row
+	lda #2
+	jsr PrefRestoreRow
 	lda #MODE_MAGIC
 	sta.l btl_mode
 	jsr ClearNote
@@ -1698,8 +1699,8 @@ SkillDragon:
 	jsr PushKind
 	.accu 8
 SkillOpen:
-	lda #$00
-	sta.l btl_row
+	lda #1
+	jsr PrefRestoreRow
 	lda #MODE_SKILL
 	sta.l btl_mode
 	jsr ClearNote
@@ -1720,8 +1721,8 @@ OpenItems:
 	lda #$02
 	jsr PushItem
 	.accu 8
-	lda #$00
-	sta.l btl_row
+	lda #3
+	jsr PrefRestoreRow
 	lda #MODE_ITEM
 	sta.l btl_mode
 	jsr ClearNote
@@ -1916,6 +1917,7 @@ OpenEnemy:
 	sta.l btl_from
 	lda #MODE_ENEMY
 	sta.l btl_mode
+	jsr PrefRestoreEnemy
 	jsr ClearNote
 	.accu 8
 	jmp Compose
@@ -1943,6 +1945,7 @@ AllyHp:
 	jsr PickLowHp
 	.accu 8
 AllyOpen:
+	jsr PrefRestoreAlly
 	jsr ClearNote
 	.accu 8
 	jmp Compose
@@ -4149,4 +4152,177 @@ ExpTile:
 	cmp $008A
 	bcc ExpCell
 	ldy $008D
+	rts
+
+; Remember each hero's last confirmed battle choices for this play session.
+; SRAM keeps the same bytes across a diary load. A missing mark leaves Fight.
+PrefBoot:
+	.accu 8
+	.index 8
+	ldx #0
+	lda #0
+PrefClear:
+	sta.l btl_pref,x
+	inx
+	cpx #BTL_PREF_BYTES
+	bne PrefClear
+	lda.l BTL_PREF_MARK
+	cmp #BTL_PREF_MAGIC
+	bne PrefBootDone
+	ldx #0
+PrefLoad:
+	lda.l BTL_PREF_SRAM,x
+	sta.l btl_pref,x
+	inx
+	cpx #BTL_PREF_BYTES
+	bne PrefLoad
+PrefBootDone:
+	rts
+
+PrefIndex:
+	.accu 8
+	.index 8
+	jsr ActingHero
+	cmp #BTL_PREF_HEROES
+	bcc PrefIndexOk
+	lda #0
+PrefIndexOk:
+	sta $96
+	asl a
+	clc
+	adc $96
+	asl a
+	tax
+	rts
+
+PrefRestoreCmd:
+	.accu 8
+	.index 8
+	jsr PrefIndex
+	lda.l btl_pref,x
+	cmp #4
+	bcc PrefCmdOk
+	lda #0
+PrefCmdOk:
+	sta.l btl_cmd
+	rts
+
+; A is the byte offset inside this hero's record.
+PrefRestoreRow:
+	.accu 8
+	.index 8
+	sta $97
+	jsr PrefIndex
+	txa
+	clc
+	adc $97
+	tax
+	lda.l btl_pref,x
+	cmp.l btl_n
+	bcc PrefRowOk
+	lda #0
+PrefRowOk:
+	sta.l btl_row
+	rts
+
+PrefRestoreEnemy:
+	.accu 8
+	.index 8
+	jsr PrefIndex
+	lda.l btl_pref+4,x
+	cmp.l wood_count
+	bcs PrefEnemyDone
+	tax
+	lda.l wood_hp,x
+	beq PrefEnemyDone
+	txa
+	sta.l wood_cursor
+PrefEnemyDone:
+	rts
+
+PrefRestoreAlly:
+	.accu 8
+	.index 8
+	jsr PrefIndex
+	lda.l btl_pref+5,x
+	cmp #4
+	bcs PrefAllyDone
+	tax
+	jsr ActorAlive
+	.accu 8
+	bcc PrefAllyDone
+	txa
+	sta.l btl_row
+PrefAllyDone:
+	rts
+
+PrefRemember:
+	.accu 8
+	.index 8
+	jsr PrefIndex
+	lda.l btl_cmd
+	sta.l btl_pref,x
+	cmp #0
+	beq PrefRememberEnemy
+	cmp #3
+	beq PrefRememberItem
+	lda.l btl_pend
+	cmp #ACT_DEFEND
+	bne PrefRememberKeep
+	lda.l btl_row
+	bra PrefRememberList
+PrefRememberKeep:
+	lda.l btl_keep
+PrefRememberList:
+	sta $97
+	lda.l btl_cmd
+	cmp #1
+	bne PrefRememberSkill
+	lda $97
+	sta.l btl_pref+2,x
+	bra PrefRememberTarget
+PrefRememberSkill:
+	lda $97
+	sta.l btl_pref+1,x
+	lda.l btl_pend
+	cmp #ACT_SKILL
+	bne PrefRememberTarget
+	lda.l btl_actor
+	phx
+	tax
+	lda.l active_ids,x
+	tax
+	lda.l SkillKind,x
+	plx
+	cmp #2
+	bne PrefRememberTarget
+	lda.l btl_row
+	sta.l btl_pref+5,x
+	bra PrefRememberWrite
+PrefRememberItem:
+	lda.l btl_keep
+	sta.l btl_pref+3,x
+	lda.l btl_row
+	sta.l btl_pref+5,x
+	bra PrefRememberWrite
+PrefRememberEnemy:
+	lda.l btl_pend
+	cmp #ACT_DEFEND
+	beq PrefRememberWrite
+PrefRememberTarget:
+	lda.l btl_pend
+	cmp #ACT_ITEM
+	beq PrefRememberWrite
+	lda.l wood_cursor
+	sta.l btl_pref+4,x
+PrefRememberWrite:
+	ldx #0
+PrefSave:
+	lda.l btl_pref,x
+	sta.l BTL_PREF_SRAM,x
+	inx
+	cpx #BTL_PREF_BYTES
+	bne PrefSave
+	lda #BTL_PREF_MAGIC
+	sta.l BTL_PREF_MARK
 	rts

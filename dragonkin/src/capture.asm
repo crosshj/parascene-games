@@ -6,6 +6,9 @@
 ; the high byte. Tile 0 stays black, so the area outside the picture is empty.
 ; A captured tile uses entries 1..255. The picture is 53 by 49 tiles, with the
 ; current screen inset by 10 tiles so the scale can open up without a border.
+; Story maps are packed into a 64 by 64 character field. Cells past the map
+; stay character 0, which is grass, so the margin has to treat those cells as
+; empty instead of copying them.
 
 .define CAP_MARGIN 10
 .define CAP_COLS 53
@@ -79,9 +82,35 @@ CapCol:
 	rep #$30
 	.accu 16
 	.index 16
+	; Unwrapped coordinates past the packed map are grass character 0.
+	lda map_h
+	asl a
+	cmp cap_uy
+	bcc CapOutside
+	beq CapOutside
+	lda map_w
+	asl a
+	cmp cap_ux
+	bcc CapOutside
+	beq CapOutside
 	lda [$0004]
 	and #$03ff
 	tax
+	jsr CapStep
+	.accu 16
+	bra CapFetch
+CapOutside:
+	jsr CapStep
+	.accu 16
+	sep #$20
+	.accu 8
+	lda #0
+	bra CapStore
+CapStep:
+	rep #$30
+	.accu 16
+	.index 16
+	inc cap_ux
 	inc cap_tx
 	lda cap_tx
 	and #$003f
@@ -90,10 +119,9 @@ CapCol:
 	beq CapAdvanceWrap
 	inc $0004
 	inc $0004
-	bra CapFetch
+	rts
 CapAdvanceWrap:
-	jsr CapWrap
-	.accu 16
+	jmp CapWrap
 CapFetch:
 	sep #$20
 	.accu 8
@@ -425,6 +453,7 @@ CapRowPtr:
 	adc cap_row
 	sec
 	sbc #CAP_MARGIN
+	sta cap_uy
 	; BG1SC selects four 32x32 screens, each $800 bytes. Map Y bit 5
 	; selects the bottom pair and X bit 5 selects the right screen.
 	and #$003f
@@ -448,6 +477,7 @@ CapTop:
 	lsr a
 	sec
 	sbc #CAP_MARGIN
+	sta cap_ux
 	and #$003f
 	sta cap_tx
 CapWrap:

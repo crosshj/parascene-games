@@ -90,7 +90,7 @@ FieldBoardCheck:
 FieldCheckObject:
 	jsr PressedA
 	bcc FieldTryQuick
-	jsr FrontTile
+	jsl FrontTile
 	jsl TownInteract
 	bcs FieldControlsUsed
 FieldTryQuick:
@@ -499,6 +499,7 @@ UiComposeReason:
 UiComposeFinish:
 	jsl CampaignPanel
 	jsr UiExpand
+	jsr DiaryNoticePopup
 	lda #1
 	sta.l ui_dirty
 	plp
@@ -1262,6 +1263,191 @@ UiFrameDone:
 	sep #$30
 	.accu 8
 	.index 8
+	rts
+
+; Centered diary notice over the save screen. Scratch: $90 string, $92 width,
+; $94 left, $96 top, $97 row, $98 column. Dialogs 32 and 33 are the diary lists.
+DiaryNoticePopup:
+	php
+	sep #$30
+	.accu 8
+	.index 8
+	lda.l field_ui
+	cmp #TOWN_UI
+	bne DiaryNoticeDone
+	lda.l town_dialog
+	cmp #32
+	bcc DiaryNoticeDone
+	cmp #34
+	bcs DiaryNoticeDone
+	lda.l diary_notice
+	beq DiaryNoticeDone
+	rep #$30
+	.accu 16
+	.index 16
+	and #$00ff
+	dec a
+	asl a
+	tax
+	lda.l DiaryMessages,x
+	sta $90
+	tax
+	ldy #0
+DiaryNoticeLen:
+	lda.l TownTextStart,x
+	and #$00ff
+	beq DiaryNoticeSized
+	inx
+	iny
+	cpy #26
+	bcc DiaryNoticeLen
+DiaryNoticeSized:
+	tya
+	clc
+	adc #4
+	sta $92
+	lda #32
+	sec
+	sbc $92
+	lsr a
+	sta $94
+	lda #11
+	sta $96
+	sep #$30
+	.accu 8
+	.index 8
+	lda #0
+	sta $97
+DiaryNoticeRow:
+	lda #0
+	sta $98
+DiaryNoticeCol:
+	jsr DiaryNoticeCell
+	inc $98
+	lda $98
+	cmp $92
+	bcc DiaryNoticeCol
+	inc $97
+	lda $97
+	cmp #5
+	bcc DiaryNoticeRow
+DiaryNoticeDone:
+	plp
+	rts
+
+DiaryNoticeCell:
+	php
+	sep #$20
+	.accu 8
+	lda $97
+	bne DiaryNoticeNotTop
+	lda $98
+	bne DiaryNoticeTopInner
+	lda #MENU_TL
+	bra DiaryNoticeTile
+DiaryNoticeTopInner:
+	lda $92
+	dec a
+	cmp $98
+	bne DiaryNoticeTopMid
+	lda #MENU_TR
+	bra DiaryNoticeTile
+DiaryNoticeTopMid:
+	lda #MENU_T
+	bra DiaryNoticeTile
+DiaryNoticeNotTop:
+	cmp #4
+	bne DiaryNoticeMid
+	lda $98
+	bne DiaryNoticeBotInner
+	lda #MENU_BL
+	bra DiaryNoticeTile
+DiaryNoticeBotInner:
+	lda $92
+	dec a
+	cmp $98
+	bne DiaryNoticeBotMid
+	lda #MENU_BR
+	bra DiaryNoticeTile
+DiaryNoticeBotMid:
+	lda #MENU_B
+	bra DiaryNoticeTile
+DiaryNoticeMid:
+	lda $98
+	bne DiaryNoticeNotLeft
+	lda #MENU_L
+	bra DiaryNoticeTile
+DiaryNoticeNotLeft:
+	lda $92
+	dec a
+	cmp $98
+	bne DiaryNoticeInterior
+	lda #MENU_R
+	bra DiaryNoticeTile
+DiaryNoticeInterior:
+	lda $97
+	cmp #2
+	bne DiaryNoticeFill
+	lda $98
+	cmp #2
+	bcc DiaryNoticeFill
+	lda $92
+	sec
+	sbc #2
+	cmp $98
+	beq DiaryNoticeFill
+	bcc DiaryNoticeFill
+	lda $98
+	sec
+	sbc #2
+	rep #$30
+	.accu 16
+	.index 16
+	and #$00ff
+	clc
+	adc $90
+	tax
+	sep #$20
+	.accu 8
+	lda.l TownTextStart,x
+	rep #$20
+	.accu 16
+	and #$00ff
+	tax
+	sep #$20
+	.accu 8
+	lda.l MenuGlyph,x
+	bne DiaryNoticeTile
+DiaryNoticeFill:
+	lda #MENU_FILL
+DiaryNoticeTile:
+	sta $99
+	lda $96
+	clc
+	adc $97
+	rep #$30
+	.accu 16
+	.index 16
+	and #$00ff
+	asl a
+	asl a
+	asl a
+	asl a
+	asl a
+	sta $9c
+	lda $94
+	clc
+	adc $98
+	and #$00ff
+	clc
+	adc $9c
+	asl a
+	tax
+	lda $99
+	and #$00ff
+	ora #$2c00
+	sta.l ui_map,x
+	plp
 	rts
 
 ; Y is a tilemap byte offset. Keep the sides of the outer frame intact.
