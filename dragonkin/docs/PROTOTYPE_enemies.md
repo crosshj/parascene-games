@@ -26,23 +26,23 @@ One of three Briarwild random encounters, on the same 92 / 13 / 5 line as Briarb
 
 One of three Briarwild random encounters, on the same 92 / 13 / 5 line as Briarbound Stalker and Thornback Boar. A win drops 2 Ancient Root. The name is the only extra detail: the fight is presented as a pack.
 
-### Archive Sentinel 48×64 L-TALL [ missing ]
+### Archive Sentinel 48×64 L-TALL [ sprite, not added ]
 
 The Old Watchtower’s random encounter, once that region opens after the Watchtower Warden falls. HP 118, attack 16, defense 7. A win drops 2 Iron Ore. After Kael has awakened, beating an Archive Sentinel can make the sentinel’s core resonate with him and add Stone Colossus to his discovered forms.
 
-### Saltworn Wisp 32×32 S [ missing ]
+### Saltworn Wisp 32×32 S [ sprite, not added ]
 
 One of three Ashen Coast random encounters. HP 158, attack 20, defense 8, shared with Reefback Crab and Tidebound Shade. A win drops 2 Pearl Shards. The prototype gives the name and the coast fight, with no further lore.
 
-### Reefback Crab 48×32 M-WIDE [ missing ]
+### Reefback Crab 48×32 M-WIDE [ sprite, not added ]
 
 One of three Ashen Coast random encounters, on the same 158 / 20 / 8 line as Saltworn Wisp and Tidebound Shade. A win drops 2 Pearl Shards. The prototype names it and otherwise treats it as a coast field fight.
 
-### Tidebound Shade 32×48 M-TALL [ missing ]
+### Tidebound Shade 32×48 M-TALL [ sprite, not added ]
 
 One of three Ashen Coast random encounters, on the same 158 / 20 / 8 line as Saltworn Wisp and Reefback Crab. A win drops 2 Pearl Shards. The name is the only extra detail.
 
-### Echo Warden 48×64 L-TALL [ missing ]
+### Echo Warden 48×64 L-TALL [ sprite, not added ]
 
 The First Ember Memory Vault’s random encounter. HP 174, attack 23, defense 9. A win drops 2 Ancient Root. It is distinct from the vault’s story boss, the Aethernal Memory Warden.
 
@@ -52,23 +52,23 @@ The First Ember Memory Vault’s random encounter. HP 174, attack 23, defense 9.
 
 The first story fight, started from the Story tab’s `Defend the village trail` until Veyrwood falls. HP 58, attack 8, defense 2. A briarwolf bursts from the undergrowth, driven toward the village by something deeper in the forest. Lyra steps between it and the road so it stays away from the children. The quest `A Thorn in the Trail` asks the party to defeat the briarwolf threatening the forest path. A first win completes that quest and says the forest path is safer. Later wins still pay a standard victory plus 2 Beast Hide and 1 Iron Ore. Completing the wolf quest is one way Briarwild opens, and it is also listed as the Gale Drake unlock.
 
-### Watchtower Warden 64×64 L [ missing ]
+### Watchtower Warden 64×64 L [ sprite, not added ]
 
 Fought at Veyrwood tile 40 while `The Well That Remembers` is active. HP 82, attack 11, defense 4. The watchtower stones match the elder’s field note, and a buried guardian awakens with a body formed from roots and old armor. A win drops 2 Ancient Root and 2 Iron Ore, opens the Old Watchtower region, and leaves a memory sigil in the tower wall. Claiming the well reward afterward is Kael’s first dragon awakening. The warden can be fought again after a loss, because progress advances only on the win.
 
-### Hollowroot Guardian 64×64 L [ missing ]
+### Hollowroot Guardian 64×64 L [ sprite, not added ]
 
 Fought at the Fallen Shrine in Briarwild once `The Forest That Whispers` is ready. HP 154, attack 18, defense 7. A guardian rises from the roots, not to attack the party, but to keep a buried memory in place. Seris says it is afraid of being forgotten. The voices it guards belong to a family erased from the old records; the shrine kept their names when the kingdoms would not. A win pays 140 crowns and an Ancestral Memory Core. After a loss the quest stays ready, so the fight can be started again.
 
-### Rootbound Colossus 80×64 XL-WIDE [ missing ]
+### Rootbound Colossus 80×64 XL-WIDE [ sprite, not added ]
 
 Fought at the Root-Crowned Gate in Briarwild once `The Bell Beneath Roots` is ready, and only before the village falls. HP 236, attack 19, defense 8. The bell-fragments awaken the gate, and an ancient guardian unfolds from the earth. Theron reads the markings as a passage ward, not a prison. The bell itself preserves the names of people erased from the record; its fragments were scattered to keep this sealed guardian from being disturbed. At half HP the Colossus sheds its outer stone shell, attack rises by 5, and defense falls by 2 to a minimum of 3. Every third round it sends a rootquake through the rest of the party. A win pays 220 crowns, 3 Ancient Root, and an Ancestral Memory Core, and the Chronicle records that the Architects did not create the dragonkin; they feared what the dragonkin remembered.
 
-### Drowned Memory 64×64 L [ missing ]
+### Drowned Memory 64×64 L [ sprite, not added ]
 
 Fought at the Drowned Shrine on the Ashen Coast once `The Lighthouse That Remembers` is ready. HP 268, attack 22, defense 9. A figure made of seawater and broken light rises from the shrine. Mira recognizes it as a memory given a guardian’s duty. At half HP the tide pulls back, a constellation of names appears beneath the shrine, and the guardian fractures into three flowing shapes while Mira hears a child asking not to be forgotten. Attack rises by 6 and defense falls by 3 to a minimum of 3. Every third round a high tide strikes every living ally. A win pays 260 crowns, 3 Pearl Shards, and a Tide Gem. The restored lens opens the coast road toward the old observatory, and the sea still remembers the erased dragonkin refuge Thal’Veyr.
 
-### Astral Tidekeeper 64×64 L [ missing ]
+### Astral Tidekeeper 64×64 L [ sprite, not added ]
 
 Fought at the Tide Observatory once `The Observatory’s Last Lesson` is ready. HP 342, attack 25, defense 11. A guardian of salt, starlight, and forgotten names descends from the ceiling. Theron realizes the observatory mapped a sky that no longer exists. At half HP the Tidekeeper turns the star-map upside down, the battlefield bends beneath another world’s sky, attack rises by 7, and defense falls by 3 to a minimum of 4. Every third round a false constellation drops starlight on the whole party. A win pays 340 crowns, 4 Pearl Shards, and a Storm Gem. The Chronicle records that the Architects replaced the heavens when they began Aetheryn.
 
