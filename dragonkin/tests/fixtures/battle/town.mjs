@@ -31,3 +31,11 @@ export function captureTown(rom, commands, output, sram) {
 export function captureParty(rom, commands, output, sram) {
   return captureTown(rom, sram ? commands : [...fullParty(), ...commands], output, sram);
 }
+
+// Select a fixed formation using the scripted fight path without quest rewards.
+export function briarwolfFight(frame) {
+  const rules = readFileSync(new URL('../../../build/rules.inc', import.meta.url), 'utf8');
+  const id = Number(rules.match(/ENCOUNTER_BRIARWOLF (\d+)/)[1]);
+  return [seed(frame, 'scripted_encounter', 2), seed(frame, 'scripted_fight', id),
+    seed(frame, 'battle_time', 0), seed(frame, 'battle', 8), seed(frame, 'wood_roll', 112)];
+}

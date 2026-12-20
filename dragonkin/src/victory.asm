@@ -6,13 +6,12 @@ VictoryStart:
 	sep #$30
 	.accu 8
 	.index 8
-	; Only the scripted guard awards the frame. Forest practice is independent.
 	lda.l scripted_encounter
-	cmp #ENCOUNTER_LANTERN_GUARD
+	cmp #ENCOUNTER_PLATEAU_WOLF
 	bne VictoryOtherMap
-	lda.l festival_flags
-	ora #FEST_WOLF_WON+FEST_FRAME
-	sta.l festival_flags
+	lda.l song_flags
+	ora #WOLF_BEATEN
+	sta.l song_flags
 VictoryOtherMap:
 	lda #0
 	sta.l victory_step

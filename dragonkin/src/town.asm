@@ -69,16 +69,13 @@ TownInteract:
 	beq TownCheckHome
 	cmp #TOWN_FARM_MAP
 	beq TownCheckFarm
+	lda map_id
+	bne TownAdditionalObject
+	jmp PlateauInteract
 TownAdditionalObject:
 	jmp TownServiceObject
 TownCheckWell:
-	lda tile_x
-	cmp #TOWN_WELL_X
-	bne TownAdditionalObject
-	lda tile_y
-	cmp #TOWN_WELL_Y
-	bne TownAdditionalObject
-	jmp TownEnterWell
+	jmp TownAdditionalObject
 TownCheckHome:
 	lda tile_x
 	cmp #9
@@ -423,6 +420,9 @@ DrawFarmPlots:
 	.accu 8
 	.index 8
 	lda map_id
+	bne FarmTownDraw
+	jmp FestivalDraw
+FarmTownDraw:
 	cmp #STORY_OPEN_MAP
 	bne FarmDrawCheck
 	jmp FestivalDraw
@@ -606,6 +606,10 @@ StoryColRight:
 	and #$08
 	bne StoryColHit
 StoryColOpen:
+	jsr PlateauSolid
+	bcs StoryColHit
+	jsr ForestQuestSolid
+	bcs StoryColHit
 	rep #$20
 	.accu 16
 	clc
@@ -723,6 +727,9 @@ StoryWarpCmp:
 	ply
 	rtl
 
+.include "field-actors.asm"
+.include "capture-actors.asm"
+.include "plateau-wolf.asm"
 .include "scenes.asm"
 .include "festival.asm"
 .include "village-song.asm"

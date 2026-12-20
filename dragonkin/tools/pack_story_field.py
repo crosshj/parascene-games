@@ -337,6 +337,134 @@ def cell_pixels(sheets, source, tile_id):
     return [pixels[(y0 + y) * width + x0 + x] for y in range(TILE) for x in range(TILE)]
 
 
+# Forest quest sites. Parts stay off the map until Bram's search starts.
+FOREST_QUEST_SITES = {
+    "wick": (8, 7),
+    "glass": (23, 7),
+    "frame": (17, 23),
+    "well": (18, 21),
+    "elder": (17, 21),
+}
+
+
+def _nearest_palette(color, palette):
+    return min(range(len(palette)), key=lambda index: sum(
+        (left - right) * (left - right) for left, right in zip(color, palette[index])))
+
+
+def _stamp_field_object(chr_tiles, ground_chars, pixels):
+    """BG1 has no layer underneath. Keep the site's terrain wherever art is clear."""
+    chars = []
+    for name, (top, left) in zip(ground_chars, ((0, 0), (0, 8), (8, 0), (8, 8))):
+        block = list(chr_tiles[name & 0x3FF])
+        for y in range(8):
+            for x in range(8):
+                ink = pixels[(top + y) * TILE + left + x]
+                if ink is not None:
+                    block[y * 8 + x] = ink
+        chars.append(len(chr_tiles))
+        chr_tiles.append(tuple(block))
+    return chars
+
+
+def _town_well_chars(chr_tiles, palette, ground_chars):
+    path = pack_veyrwood_town.ROOT / "docs" / "veyrwood-town-puny.png"
+    width, _height, sheet = pack_sprites.read_png(path)
+    sx = pack_veyrwood_town.WELL_TILE[0] * TILE
+    sy = pack_veyrwood_town.WELL_TILE[1] * TILE
+    pixels = []
+    for y in range(TILE):
+        for x in range(TILE):
+            sample = sheet[(sy + y) * width + sx + x]
+            pixels.append(None if sample[3] < 128 else _nearest_palette(quantize(sample[:3]), palette))
+    return _stamp_field_object(chr_tiles, ground_chars, pixels)
+
+
+# Elder sprite colors sit in the unused upper half of OBJ palette 6.
+# The wolf uses colors 1-9 of that palette.
+FOREST_ELDER_COLORS = (
+    ("k", 10), ("w", 11), ("y", 12), ("t", 13), ("b", 14), ("o", 15),
+)
+
+
+def _planar_4bpp(indices):
+    planar = bytearray(32)
+    for y in range(8):
+        for x in range(8):
+            color = indices[y * 8 + x]
+            mask = 0x80 >> x
+            for plane in range(4):
+                if color & (1 << plane):
+                    planar[(y * 2 if plane < 2 else 16 + y * 2) + (plane & 1)] |= mask
+    return bytes(planar)
+
+
+def _write_forest_elder(out):
+    """Bake the village elder as a transparent 16x16 field sprite."""
+    lookup = {letter: index for letter, index in FOREST_ELDER_COLORS}
+    pixels = []
+    for line in pack_veyrwood_town.ELDER:
+        for pixel in line:
+            pixels.append(0 if pixel == "." else lookup[pixel])
+    tiles = []
+    for top, left in ((0, 0), (0, 8), (8, 0), (8, 8)):
+        tiles.append(_planar_4bpp([
+            pixels[(top + y) * 16 + left + x] for y in range(8) for x in range(8)
+        ]))
+    (out / "story-elder.chr").write_bytes(b"".join(tiles))
+    palette = b"".join(
+        struct.pack("<H", pack_field_assets.snes_color(pack_veyrwood_town.FESTIVAL_COLORS[letter]))
+        for letter, _index in FOREST_ELDER_COLORS
+    )
+    actor_pal = bytearray((out / "story-actor.pal").read_bytes())
+    actor_pal[20:32] = palette
+    (out / "story-actor.pal").write_bytes(actor_pal)
+
+
+def stamp_veyrwood_quest(maps, map_blobs, col_blobs, chr_tiles, palette):
+    """Paint the forest well and elder, and reserve crate tiles for the lantern search."""
+    index = next(i for i, item in enumerate(maps) if item["name"] == "veyrwood")
+    tilemap = bytearray(map_blobs[index])
+    collision = bytearray(col_blobs[index])
+    width = len(maps[index]["grid"][0])
+
+    def read_cell(x, y):
+        chars = []
+        for dy, dx in ((0, 0), (0, 1), (1, 0), (1, 1)):
+            word = snes_word_index(x * 2 + dx, y * 2 + dy)
+            chars.append(struct.unpack_from("<H", tilemap, word * 2)[0])
+        return chars
+
+    def write_cell(x, y, chars):
+        for (dy, dx), char in zip(((0, 0), (0, 1), (1, 0), (1, 1)), chars):
+            word = snes_word_index(x * 2 + dx, y * 2 + dy)
+            struct.pack_into("<H", tilemap, word * 2, char)
+
+    crate_pixels = [
+        None if pixel == "." else _nearest_palette(pack_veyrwood_town.FESTIVAL_COLORS[pixel], palette)
+        for row in pack_veyrwood_town.CRATE for pixel in row
+    ]
+    grass = []
+    crate = []
+    variants = {}
+    for name in ("wick", "glass", "frame"):
+        ground = tuple(read_cell(*FOREST_QUEST_SITES[name]))
+        grass.append(ground)
+        if ground not in variants:
+            variants[ground] = _stamp_field_object(chr_tiles, ground, crate_pixels)
+        crate.extend(variants[ground])
+    well_x, well_y = FOREST_QUEST_SITES["well"]
+    well = _town_well_chars(chr_tiles, palette, read_cell(well_x, well_y))
+    write_cell(well_x, well_y, well)
+    collision[well_y * width + well_x] |= 1
+    # The elder is a field sprite, so his cell keeps the ground under him.
+    elder_x, elder_y = FOREST_QUEST_SITES["elder"]
+    collision[elder_y * width + elder_x] |= 1
+    map_blobs[index] = bytes(tilemap)
+    col_blobs[index] = bytes(collision)
+    return {"sites": FOREST_QUEST_SITES, "crate": crate, "grass": grass}
+
+
 def snes_word_index(tile_x, tile_y):
     return (
         (tile_y // 32) * 2048
@@ -1082,6 +1210,44 @@ def put(grid, x, y, kind):
     grid[y][x] = kind
 
 
+def open_veyrwood_plateau_mouth(grid):
+    """Drop the south jut by the North Lane sign and leave a grass gap in the cliff."""
+    for x, y in ((15, 10), (16, 10), (16, 9)):
+        grid[y][x] = "G"
+
+
+def finish_veyrwood_plateau_mouth(grid):
+    """Stamp the unused-field mouth: cliff walls beside grass, then open the plateau."""
+    stamps = {
+        (15, 8): "h0",
+        (16, 8): "G",
+        (17, 8): "h0",
+        (14, 9): "v1000",
+        (15, 9): "v1001",
+        (16, 9): "G",
+        (17, 9): "v1001",
+        (18, 9): "v0001",
+        (15, 10): "G",
+        (16, 10): "G",
+    }
+    for (x, y), kind in stamps.items():
+        grid[y][x] = kind
+    walkable = {"h0": "G", "h1": "g", "h2": "f"}
+    seen = set()
+    stack = [(15, 8), (16, 8), (17, 8)]
+    while stack:
+        x, y = stack.pop()
+        if (x, y) in seen or not (10 <= x <= 20 and 0 <= y <= 8):
+            continue
+        seen.add((x, y))
+        kind = grid[y][x]
+        if kind in walkable:
+            grid[y][x] = walkable[kind]
+            stack.extend(((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)))
+        elif kind in ("G", "g", "f"):
+            stack.extend(((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)))
+
+
 def build_veyrwood():
     """Village yard, three forks, a river, and a lookout that does not go anywhere."""
     grid = blank(30, 30, "T")
@@ -1142,7 +1308,7 @@ def build_veyrwood():
         "warps": [(15, 29, 2, 15, 1, 0), (28, 1, 1, 8, 28, 0)],
         "signs": [
             (16, 24, "South to Briarwild|Thornpath"),
-            (15, 22, "Veyrhall Yard|The old well is inside"),
+            (15, 22, "Veyrhall Yard|The old well is south"),
             (22, 15, "East to the lookout|The cliff has no road"),
             (15, 11, "North Lane|Old Watchtower"),
             (9, 9, "Lantern Grove|The narrow path ends here"),
@@ -1490,7 +1656,8 @@ def build_maps():
         (15, gate_y, 0, 7, 15, 4),
         (16, gate_y, 0, 8, 15, 4),
     ]
-    maps[well_index]["warps"][0] = (8, 2, town_index, 2, 12, 2)
+    # The chamber stair returns to the grass south of the forest well.
+    maps[well_index]["warps"][0] = (8, 2, 0, 18, 22, 2)
     town["interior_atlas"] = pack_town_interiors.add_rooms(maps, town, town_index)
     pack_town_interiors.add_farm(maps, town, town_index)
 
@@ -1500,10 +1667,14 @@ def build_maps():
         if "tilemap" not in item:
             lone_trees(item["grid"])
             terrace(item["grid"])
+            if item["name"] == "veyrwood":
+                open_veyrwood_plateau_mouth(item["grid"])
             item["grid"] = resolve_floors(resolve_walls(item["grid"]))
             item["grid"] = resolve_coast(resolve_river(resolve_bridges(item["grid"])))
             item["grid"] = resolve_cliffs(resolve_paths(resolve_sand(item["grid"])))
             item["grid"] = resolve_trees(item["grid"])
+            if item["name"] == "veyrwood":
+                finish_veyrwood_plateau_mouth(item["grid"])
         # A block can sit in a room, but not on a door, a stair, or the spawn.
         clear = {item["spawn"]}
         clear.update((entry[0], entry[1]) for entry in item["warps"])
@@ -1835,8 +2006,8 @@ def bake_field_wolf(source):
     crop = Image.open(source).convert("RGBA").crop(PEON_CROP)
     pixels = list(crop.getdata())
     colors = sorted({p[:3] for p in pixels if p[3] >= 128})
-    if len(colors) > 15:
-        raise ValueError(f"field wolf uses {len(colors)} colors; SNES OBJ 4bpp allows 15")
+    if len(colors) > 9:
+        raise ValueError(f"field wolf uses {len(colors)} colors; elder owns slots 10-15")
     lookup = {color: i + 1 for i, color in enumerate(colors)}
     stand = [0 if p[3] < 128 else lookup[p[:3]] for p in pixels]
     blink = list(stand)
@@ -2126,27 +2297,7 @@ def bake(out):
                 chars[index] = water_base + payload
         cell_chars[key] = chars
     anim_bytes = len(anim_series) * 64
-    anim_blob = b"".join(
-        pack_field_assets.encode_8bpp_tile(series[frame])
-        for frame in range(1, 4)
-        for series in anim_series
-    )
-    # 8bpp characters are 32 words. Field OBJ names start at word $6000.
     bg_tiles = (0x6000 - 0x1000) // 32
-    if len(chr_tiles) > bg_tiles:
-        raise ValueError(f"story field needs {len(chr_tiles)} characters; VRAM allows {bg_tiles}")
-    chr_data = b"".join(pack_field_assets.encode_8bpp_tile(tile) for tile in chr_tiles)
-    # Mode 7 wants one byte per pixel. The encounter copies these instead of
-    # unpacking the planar characters while the screen is blank.
-    pix = bytearray()
-    for tile in chr_tiles:
-        if len(tile) != 64:
-            raise ValueError(f"story character is {len(tile)} pixels")
-        pix.extend(tile)
-    # The encounter freezes the currently displayed water phase. Keep the
-    # additional phases in chunky Mode 7 format alongside the planar animation.
-    anim_pix = b"".join(bytes(series[frame]) for frame in range(1, 4) for series in anim_series)
-    (out / "story-anim.pix").write_bytes(anim_pix)
     map_blobs = []
     col_blobs = []
     warp_blobs = []
@@ -2184,6 +2335,32 @@ def bake(out):
         map_blobs.append(tilemap if isinstance(tilemap, bytes) else bytes(tilemap))
         col_blobs.append(bytes(collision))
         warp_blobs.append(b"".join(bytes(warp) for warp in item["warps"]))
+
+    forest_quest = stamp_veyrwood_quest(maps, map_blobs, col_blobs, chr_tiles, palette)
+    if len(chr_tiles) > bg_tiles:
+        raise ValueError(f"story field needs {len(chr_tiles)} characters; VRAM allows {bg_tiles}")
+    # The shared field atlas serves several maps with different color sets.
+    # Reserve OBJ palette 1 on map 0 without quantizing a single pixel.
+    # Permute the shared palette and ALL references together, including the
+    # Mode 7 snapshot and animated water. Other maps can still use $90-$9f.
+    forest_tiles = {word & 1023 for word in struct.unpack("<4096H", map_blobs[0])}
+    forest_tiles.update(forest_quest["crate"])  # drawn at runtime during the search
+    used_colors = {pixel for i in forest_tiles for pixel in chr_tiles[i]}
+    used_colors.update(pixel for series in anim_series for tile in series for pixel in tile)
+    order = sorted(range(len(palette)), key=lambda i: i != 0 and i not in used_colors)
+    remap = {old: new for new, old in enumerate(order)}
+    if any(remap[i] >= 0x90 for i in used_colors):
+        raise ValueError("Veyrwood needs CGRAM $90-$9f for field party sprites")
+    palette = [palette[i] for i in order]
+    chr_tiles = [tuple(remap[i] for i in tile) for tile in chr_tiles]
+    animation = [bytes(remap[i] for i in series[frame])
+                 for frame in range(1, 4) for series in anim_series]
+    anim_blob = b"".join(pack_field_assets.encode_8bpp_tile(tile) for tile in animation)
+    (out / "story-anim.pix").write_bytes(b"".join(animation))
+    chr_data = b"".join(pack_field_assets.encode_8bpp_tile(tile) for tile in chr_tiles)
+    pix = bytearray()
+    for tile in chr_tiles:
+        pix.extend(tile)
 
     pal_blobs = []
     for region in REGIONS:
@@ -2274,15 +2451,21 @@ def bake(out):
     (out / "window.inc").write_text(window_asm + party_asm(out))
     (out / "party-assets.inc").write_text(party_data_asm(out))
     pack_window.preview(out / "window-preview.png", window_tiles, gold_rows, blue_rows)
-    # OBJ palette 6, then the walker at palette 7. The story BG stops at color
-    # 154, so $E0-$EF is empty until this upload.
+    # OBJ palette 6 is shared by wolf and elder. Palette 7 is the walker.
     (out / "story-actor.pal").write_bytes(peon_pal + actor_pal)
+    _write_forest_elder(out)
     for item, blob, collision, warps in zip(maps, map_blobs, col_blobs, warp_blobs):
         # Zero is reserved for the border. Every field tile must have a
         # distinct byte-sized Mode 7 name, including the zoom-out margin.
         # Town and its interiors never enter BattleTouch's Mode 7 capture.
-        if item is not town_item and not item.get("veyrwood_atlas") and len(set(struct.unpack("<4096H", blob))) > 255:
-            raise ValueError(f"{item['name']} exceeds the Mode 7 tile budget")
+        if item is not town_item and not item.get("veyrwood_atlas"):
+            # A misaligned 16x16 sprite can touch nine private Mode 7 cells.
+            # Reserve Kael everywhere, plus elder, Lyra and wolf in Veyrwood.
+            actors = 4 if item["name"] == "veyrwood" else 1
+            terrain = len(set(struct.unpack("<4096H", blob)))
+            if terrain + actors * 9 > 255:
+                raise ValueError(f"{item['name']} needs {terrain} terrain and "
+                                 f"{actors * 9} actor tiles, Mode 7 allows 255")
         (out / f"story-{item['name']}.map").write_bytes(blob)
         (out / f"story-{item['name']}.col").write_bytes(collision)
         (out / f"story-{item['name']}.warps").write_bytes(warps)
@@ -2342,6 +2525,7 @@ def bake(out):
         "StoryAnimPixOff:",
         f"\t.dw 0, {anim_bytes}, {anim_bytes * 2}",
         f".define STORY_ANIM_OFFSET {water_base * 64}",
+        f".define STORY_ANIM_END {water_base * 64 + anim_bytes}",
         ".ends",
         "",
         ".bank 4 slot 0",
@@ -2353,6 +2537,9 @@ def bake(out):
         "StoryActorPal:",
         f'\t.incbin "{source("story-actor.pal")}"',
         "StoryActorPalEnd:",
+        "ForestElderChr:",
+        f'\t.incbin "{source("story-elder.chr")}"',
+        "ForestElderChrEnd:",
         "WindowPal:",
         f'\t.incbin "{source("window.pal")}"',
         "WindowPalEnd:",
@@ -2444,12 +2631,23 @@ def bake(out):
                         ("BOARD", town_item["services"]["job-board"])):
         lines.append(f".define TOWN_{name}_X {x}")
         lines.append(f".define TOWN_{name}_Y {y}")
-    lines.append(f".define FESTIVAL_LAMP {town_item['tiles'] - 12}")
+    lines.append(f".define FESTIVAL_LAMP {town_item['tiles'] - 4}")
     for name in pack_veyrwood_town.FESTIVAL_OBJECTS:
         x, y = town_item["services"][name]
         lines.append(f".define FESTIVAL_{name.upper()}_X {x}")
         lines.append(f".define FESTIVAL_{name.upper()}_Y {y}")
         lines.append(f".define FESTIVAL_{name.upper()}_VRAM {pack_veyrwood_town._snes_word(x*2, y*2)}")
+    for index, (x, y) in enumerate(town_item["lamps"]):
+        lines.append(f".define TOWN_LAMP{index}_VRAM {pack_veyrwood_town._snes_word(x*2, y*2)}")
+    for name, (x, y) in forest_quest["sites"].items():
+        lines.append(f".define FOREST_{name.upper()}_X {x}")
+        lines.append(f".define FOREST_{name.upper()}_Y {y}")
+        lines.append(f".define FOREST_{name.upper()}_VRAM {snes_word_index(x*2, y*2)}")
+    lines.append("ForestSiteChars:")
+    for chars in forest_quest["grass"]:
+        lines.append("\t.dw " + ", ".join(str(word) for word in chars))
+    lines.append("ForestCrateChars:")
+    lines.append("\t.dw " + ", ".join(str(word) for word in forest_quest["crate"]))
     # Index by actual map ID. Multiple doors may share a service.
     services = {"inn": "TOWN_PAID_REST", "general store": "TOWN_HERB",
                 "apothecary": "TOWN_POTION", "weapon shop": "TOWN_WEAPONS",

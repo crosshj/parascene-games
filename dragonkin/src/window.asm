@@ -108,9 +108,8 @@ MenuLine2Next:
 MenuLined:
 	rts
 
-; Full-width 32x4 blue JRPG speech box spanning x=0..255. Sprites 2 and 3 are
-; 16x16 left-edge blocks (marked in the OAM high table by DrawStoryOverlay),
-; leaving 120 8x8 sprites for columns 2..31 (124 OAM slots total).
+; 2 left corners + 2*(14 paired bars + 2 singles) + 60 text cells.
+; With walker and guest this leaves 32 slots free for field objects.
 DrawSpeech:
 	php
 	sep #$20
@@ -138,12 +137,14 @@ DrawSpeech:
 	jsr OamByte
 	lda #$3a
 	jsr OamByte
-	; Row 0: top border (pal 2).
+	; First four slots are large. The top strip starts eight pixels above the box.
+	lda #4
+	sta oam_n
 	lda text_y
 	sta.l MenuHold
 	lda #$34
 	sta.l MenuAttr
-	lda #MENU_T
+	lda #70
 	sta.l MenuTile
 	lda #MENU_TR
 	sta.l MenuTile+1
@@ -180,6 +181,15 @@ DrawSpeech:
 SpeechRow2Go:
 	ldx #26
 	jsr SpeechRow
+	; Synchronize the size-bit cursor after both variable text rows.
+	rep #$20
+	.accu 16
+	lda oam_pos
+	lsr a
+	lsr a
+	sep #$20
+	.accu 8
+	sta oam_n
 	; Row 3: bottom border (pal 5).
 	lda text_y
 	clc
@@ -187,13 +197,11 @@ SpeechRow2Go:
 	sta.l MenuHold
 	lda #$3a
 	sta.l MenuAttr
-	lda #MENU_B
+	lda #72
 	sta.l MenuTile
 	lda #MENU_BR
 	sta.l MenuTile+1
 	jsr SpeechBar
-	lda #124
-	sta oam_n
 	plp
 	rts
 
@@ -201,21 +209,47 @@ SpeechBar:
 	.accu 8
 	.index 16
 	lda #16
-	ldy #29
+	ldy #14
 SpeechBarLoop:
+	pha
+	jsr MarkOamLarge
+	pla
 	jsr OamByte
 	clc
-	adc #8
+	adc #16
 	pha
+	lda.l MenuTile
+	cmp #70
+	bne SpeechBarBottom
 	lda.l MenuHold
+	sec
+	sbc #8
+	bra SpeechBarY
+SpeechBarBottom:
+	lda.l MenuHold
+SpeechBarY:
 	jsr OamByte
 	lda.l MenuTile
 	jsr OamByte
 	lda.l MenuAttr
 	jsr OamByte
+	inc oam_n
 	pla
 	dey
 	bne SpeechBarLoop
+	jsr OamByte
+	lda.l MenuHold
+	jsr OamByte
+	lda.l MenuTile
+	cmp #72
+	lda #MENU_T
+	bcc SpeechBarSingle
+	lda #MENU_B
+SpeechBarSingle:
+	jsr OamByte
+	lda.l MenuAttr
+	jsr OamByte
+	lda #248
 	jsr OamByte
 	lda.l MenuHold
 	jsr OamByte
@@ -223,6 +257,8 @@ SpeechBarLoop:
 	jsr OamByte
 	lda.l MenuAttr
 	jsr OamByte
+	inc oam_n
+	inc oam_n
 	rts
 
 SpeechRow:

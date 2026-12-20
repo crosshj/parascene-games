@@ -1,4 +1,4 @@
-import { captureParty } from '../fixtures/battle/town.mjs';
+import { captureParty, briarwolfFight } from '../fixtures/battle/town.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
@@ -17,9 +17,6 @@ function run(actions, frames, save = false, sram) {
   ], [...Object.keys(frames), ...(save ? ['output.srm'] : [])], sram);
 }
 
-// Exercise the existing scripted guard with a known formation and turn order.
-const guardFight = frame => [seed(frame,'scripted_encounter',1), seed(frame,'battle_time',0),
-  seed(frame,'battle',8), seed(frame,'wood_roll',112)];
 const recruit = [seed(730,'festival_flags',63), seed(730,'roster_mask',31,2)];
 const selectLyra = tap(750,'start','a','down','a','up','a');
 
@@ -75,7 +72,7 @@ test('A switched party wins a real fight, saves, resumes, and rotates the reserv
   const r = run([...recruit, seed(740,'btl_hp',19,2,1), seed(740,'btl_exp',7,2,1),
     ...selectLyra, ...tap(1030,'a','b','b'),
     ...position(1250,240,449),'hold 1270 13 down',
-    ...guardFight(1370),
+    ...briarwolfFight(1370),
     ...Array.from({length:30}, (_,i) => `hold ${1570+18*i} 3 a`),
     'hold 3120 5 up',
     ...tap(3250,'start','up','a','a','a','a'),
@@ -105,7 +102,7 @@ test('A switched party wins a real fight, saves, resumes, and rotates the reserv
 test('Hammer Blow replaces Cross Cut and Kael loses Dawnbreakers while Lyra is in reserve', () => {
   const r = run([...recruit, ...selectLyra, ...tap(1030,'a','b','b'),
     ...position(1250,240,449), 'hold 1270 13 down',
-    seed(1360,'btl_meet',1), ...guardFight(1370),
+    seed(1360,'btl_meet',1), ...briarwolfFight(1370),
     ...tap(1560,'down','down','a','b','right','down','down','a','a','a'),
   ], { kael:1680, bram:1900, hit:2030 });
   assert.equal(value(r.kael,'btl_actor'),0);
@@ -120,7 +117,7 @@ test('Hammer Blow replaces Cross Cut and Kael loses Dawnbreakers while Lyra is i
 test('Dawnbreakers finds Lyra in a different slot and charges only its two partners', () => {
   const r = run([...recruit, ...selectLyra, ...tap(1030,'a','down','a','up','a','a','b','b'),
     ...position(1470,240,449), 'hold 1490 13 down',
-    seed(1580,'btl_meet',1), ...guardFight(1590),
+    seed(1580,'btl_meet',1), ...briarwolfFight(1590),
     ...tap(1780,'down','down','a','up','a','a'),
   ], { menu:1900, hit:2150 });
   assert.deepEqual(ids(r.menu),[0,4,1,3]);
@@ -131,7 +128,7 @@ test('Dawnbreakers finds Lyra in a different slot and charges only its two partn
 test('Enemy target marker tracks the Briarwolf instead of wrapping into PartyFormations', () => {
   const r = run([
     ...position(730,240,449), 'hold 750 13 down',
-    ...guardFight(845),
+    ...briarwolfFight(845),
     'hold 1040 3 a',
   ], { root: 1030, target: 1055 });
   const oam = address('btl_oam') - 0x7e0000;

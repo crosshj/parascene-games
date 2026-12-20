@@ -5,13 +5,15 @@
 .define FEST_MENDED 16
 .define FEST_READY FEST_ACCEPTED+FEST_WICK+FEST_GLASS+FEST_FRAME
 
-FestivalX: .db FESTIVAL_BRAM_X, FESTIVAL_WICK_X, FESTIVAL_GLASS_X, FESTIVAL_FRAME_X, FESTIVAL_LIO_X, FESTIVAL_ELDER_X, FESTIVAL_YARD_X
-FestivalY: .db FESTIVAL_BRAM_Y, FESTIVAL_WICK_Y, FESTIVAL_GLASS_Y, FESTIVAL_FRAME_Y, FESTIVAL_LIO_Y, FESTIVAL_ELDER_Y, FESTIVAL_YARD_Y
+FestivalX: .db FESTIVAL_BRAM_X, FESTIVAL_LIO_X
+FestivalY: .db FESTIVAL_BRAM_Y, FESTIVAL_LIO_Y
 FestivalBit: .db 0, FEST_WICK, FEST_GLASS, FEST_FRAME
+ForestPartX: .db FOREST_WICK_X, FOREST_GLASS_X, FOREST_FRAME_X
+ForestPartY: .db FOREST_WICK_Y, FOREST_GLASS_Y, FOREST_FRAME_Y
 FestivalFind:
 	.accu 8
 	.index 8
-	ldx #6
+	ldx #1
 FestivalScan:
 	lda.l FestivalX,x
 	cmp tile_x
@@ -40,13 +42,10 @@ LanternJournal:
 	ldy #0
 	jmp TownOpenDialog
 FestivalInteract:
-	cpx #4
-	bcc FestivalOriginal
-	jmp SongMeet
-FestivalOriginal:
 	cpx #0
 	beq BramTalk
-	jmp FestivalCrate
+	ldx #4
+	jmp SongMeet
 BramTalk:
 	lda.l festival_flags
 	and #$1f
@@ -89,12 +88,11 @@ FestivalCrate:
 	beq FestivalLocked
 	and.l FestivalBit,x
 	bne FestivalEmpty
-	cpx #3
-	beq FestivalGuard
-FestivalCollect:
 	lda.l festival_flags
 	ora.l FestivalBit,x
 	sta.l festival_flags
+	jsr ForestRefresh
+	lda.l festival_flags
 	and #$1f
 	cmp #FEST_READY
 	beq FestivalLast
@@ -122,42 +120,11 @@ FestivalEmpty:
 	.accu 16
 	lda #FestivalEmptyText
 	jmp BoardShow
-FestivalGuard:
-	rep #$20
-	.accu 16
-	lda #FestivalGuardText
-	jmp BoardShow
 FestivalFoundText: .db "Found a lantern part!", 1, "See Start - Journal.", 0
 FestivalLastText: .db "All three parts found!", 1, "Return to Bram.", 0
 FestivalLitText: .db "A festival lantern.", 1, "Warm light spills out.", 0
 FestivalLockedText: .db "For Bram, engineer.", 1, "Find him by the board.", 0
 FestivalEmptyText: .db "An empty crate.", 1, "Part already taken.", 0
-FestivalGuardText: .db "A wolf guards the frame!", 1, "A: Fight    B: Leave", 0
-
-; Called once on field return, after LoadStoryMap has cleared the old sign.
-FestivalGuardReturn:
-	.accu 8
-	lda.l scripted_encounter
-	cmp #ENCOUNTER_LANTERN_GUARD
-	bne FestivalReturnDone
-	lda #0
-	sta.l scripted_encounter
-	lda.l festival_flags
-	and #FEST_FRAME
-	beq FestivalReturnDone
-	lda.l festival_flags
-	and #$1f
-	cmp #FEST_READY
-	bne FestivalFrameMessage
-	jmp FestivalLast
-FestivalFrameMessage:
-	rep #$20
-	.accu 16
-	lda #FestivalFrameFound
-	jmp BoardShow
-FestivalReturnDone:
-	rtl
-FestivalFrameFound: .db "Found the frame!", 1, "See Start - Journal.", 0
 
 FestivalInput:
 	.accu 8
@@ -194,6 +161,8 @@ FestivalPay:
 	lda.l festival_flags
 	ora #FEST_MENDED
 	sta.l festival_flags
+	jsr ForestRefresh
+	jsr TownLampRefresh
 	lda #HERO_THERON
 	jsr JoinHero
 	Speak LanternReward
@@ -213,6 +182,7 @@ LanternFull: .db "BRAM",4," Make room for 90G",1,"and two potions first.",0,0
 LanternReward:
 	.db "BRAM",4," Let there be light!",1,"Take 90G and two potions.",0
 TheronEntry:
+	StepOut HERO_THERON
 	.db "THERON",4," Hear that tune?",1,"Let's find Lio together.",0
 	.db "Theron joined the party.",0,0
 
@@ -272,11 +242,11 @@ FestivalMeet: .db "MEET BRAM AT THE BOARD", 0
 FestivalPlea: .db "BRAM: NO LIGHT TONIGHT!", 0
 FestivalAsk: .db "FIND MY 3 LANTERN PARTS?", 0
 FestivalYes: .db "A HELP       B DECLINE", 0
-FestivalSearch: .db "BRAM: CHECK THE CRATES", 0
+FestivalSearch: .db "BRAM: SEARCH THE FOREST", 0
 FestivalProgress: .db "BRAM: STILL MISSING...", 0
-FestivalWick: .db "WICK NEAR KAEL'S HOUSE", 0
-FestivalGlass: .db "GLASS EAST OF THE SQUARE", 0
-FestivalFrame: .db "FRAME AT THE SOUTH GATE", 0
+FestivalWick: .db "WICK IN LANTERN GROVE", 0
+FestivalGlass: .db "GLASS AT THE EAST LOOKOUT", 0
+FestivalFrame: .db "FRAME ON THE SOUTH TRAIL", 0
 FestivalGoBack: .db "RETURN TO BRAM AT BOARD", 0
 FestivalReady: .db "BRAM: ALL THREE PARTS!", 0
 FestivalGive: .db "A GIVE PARTS   B WAIT", 0
@@ -286,20 +256,25 @@ FestivalLio: .db "FIND LIO IN THE SQUARE", 0
 FestivalReward: .db "GOT 90G AND 2 POTIONS", 0
 FestivalCapacity: .db "MAKE ROOM FOR 90G AND 2P", 0
 
-; LoadStoryMap runs under forced blank. Replace the crates on every reload.
+; LoadStoryMap runs under forced blank. Light the square, or show forest crates.
 FestivalDraw:
 	.accu 8
 	.index 8
+	lda map_id
+	bne FestivalTownDraw
+	jsr ForestQuestDraw
+	rtl
+FestivalTownDraw:
 	lda.l festival_flags
 	and #FEST_MENDED
 	beq FestivalDrawDone
 	rep #$20
 	.accu 16
-	ldx #4
+	ldx #6
 FestivalDrawLoop:
 	lda.l FestivalAddresses,x
 	sta $2116
-	lda.l FestivalTiles,x
+	lda #FESTIVAL_LAMP
 	sta $2118
 	inc a
 	sta $2118
@@ -307,9 +282,7 @@ FestivalDrawLoop:
 	clc
 	adc #32
 	sta $2116
-	lda.l FestivalTiles,x
-	inc a
-	inc a
+	lda #FESTIVAL_LAMP+2
 	sta $2118
 	inc a
 	sta $2118
@@ -321,6 +294,200 @@ FestivalDrawLoop:
 FestivalDrawDone:
 	rtl
 FestivalAddresses:
-	.dw FESTIVAL_WICK_VRAM, FESTIVAL_GLASS_VRAM, FESTIVAL_FRAME_VRAM
-FestivalTiles:
-	.dw FESTIVAL_LAMP, FESTIVAL_LAMP+4, FESTIVAL_LAMP+8
+	.dw TOWN_LAMP0_VRAM, TOWN_LAMP1_VRAM, TOWN_LAMP2_VRAM, TOWN_LAMP3_VRAM
+
+ForestQuestDraw:
+	phy
+	.accu 8
+	.index 8
+	ldx #0
+ForestQuestDrawLoop:
+	lda.l festival_flags
+	and #FEST_ACCEPTED
+	beq ForestQuestGrass
+	lda.l festival_flags
+	and #FEST_MENDED
+	bne ForestQuestGrass
+	lda.l ForestPartBit,x
+	and.l festival_flags
+	bne ForestQuestGrass
+	; Both tables have four words per site. Select the composited
+	; version or the untouched ground, then upload the same two rows.
+	txa
+	clc
+	adc #3
+	bra ForestQuestWrite
+ForestQuestGrass:
+	txa
+ForestQuestWrite:
+	phx
+	asl a
+	asl a
+	asl a
+	tay
+	txa
+	asl a
+	tax
+	rep #$20
+	.accu 16
+	lda.l ForestPartVram,x
+	sta $2116
+	clc
+	adc #32
+	pha
+	tyx
+	lda.l ForestSiteChars,x
+	sta $2118
+	lda.l ForestSiteChars+2,x
+	sta $2118
+	pla
+	sta $2116
+	lda.l ForestSiteChars+4,x
+	sta $2118
+	lda.l ForestSiteChars+6,x
+	sta $2118
+	sep #$20
+	.accu 8
+	plx
+ForestQuestNext:
+	inx
+	cpx #3
+	bcs ForestQuestDrawn
+	jmp ForestQuestDrawLoop
+ForestQuestDrawn:
+	ply
+	rts
+
+ForestRefresh:
+	.accu 8
+	lda map_id
+	bne ForestRefreshDone
+	php
+	sei
+	lda #$80
+	sta $2100
+	sta $2115
+	jsr ForestQuestDraw
+	lda #$0f
+	sta $2100
+	plp
+ForestRefreshDone:
+	rts
+
+TownLampRefresh:
+	.accu 8
+	lda map_id
+	cmp #STORY_OPEN_MAP
+	bne TownLampDone
+	php
+	sei
+	lda #$80
+	sta $2100
+	sta $2115
+	jsl FestivalDraw
+	lda #$0f
+	sta $2100
+	plp
+TownLampDone:
+	rts
+ForestPartBit: .db FEST_WICK, FEST_GLASS, FEST_FRAME
+ForestPartVram: .dw FOREST_WICK_VRAM, FOREST_GLASS_VRAM, FOREST_FRAME_VRAM
+
+; Forest well, elder, and lantern parts. Called when the plateau talk misses.
+ForestQuestInteract:
+	.accu 8
+	.index 8
+	lda map_id
+	bne ForestQuestMiss
+	lda tile_x
+	cmp #FOREST_WELL_X
+	bne ForestQuestElder
+	lda tile_y
+	cmp #FOREST_WELL_Y
+	bne ForestQuestElder
+	jmp TownEnterWell
+ForestQuestElder:
+	lda tile_x
+	cmp #FOREST_ELDER_X
+	bne ForestQuestParts
+	lda tile_y
+	cmp #FOREST_ELDER_Y
+	bne ForestQuestParts
+	ldx #5
+	jmp SongMeet
+ForestQuestParts:
+	lda.l festival_flags
+	and #FEST_ACCEPTED
+	beq ForestQuestMiss
+	lda.l festival_flags
+	and #FEST_MENDED
+	bne ForestQuestMiss
+	ldx #2
+ForestQuestScan:
+	lda.l ForestPartX,x
+	cmp tile_x
+	bne ForestQuestNextPart
+	lda.l ForestPartY,x
+	cmp tile_y
+	beq ForestQuestPart
+ForestQuestNextPart:
+	dex
+	bpl ForestQuestScan
+ForestQuestMiss:
+	jmp TownAdditionalObject
+ForestQuestPart:
+	inx
+	jmp FestivalCrate
+
+; Carry set when a forest quest prop occupies this cell.
+ForestQuestSolid:
+	.accu 16
+	.index 16
+	sep #$20
+	.accu 8
+	lda map_id
+	bne ForestSolidNo
+	lda tile_x
+	cmp #FOREST_WELL_X
+	bne ForestSolidElder
+	lda tile_y
+	cmp #FOREST_WELL_Y
+	beq ForestSolidYes
+ForestSolidElder:
+	lda tile_x
+	cmp #FOREST_ELDER_X
+	bne ForestSolidParts
+	lda tile_y
+	cmp #FOREST_ELDER_Y
+	beq ForestSolidYes
+ForestSolidParts:
+	lda.l festival_flags
+	and #FEST_ACCEPTED
+	beq ForestSolidNo
+	lda.l festival_flags
+	and #FEST_MENDED
+	bne ForestSolidNo
+	ldx #2
+ForestSolidScan:
+	lda.l ForestPartBit,x
+	and.l festival_flags
+	bne ForestSolidNext
+	lda.l ForestPartX,x
+	cmp tile_x
+	bne ForestSolidNext
+	lda.l ForestPartY,x
+	cmp tile_y
+	beq ForestSolidYes
+ForestSolidNext:
+	dex
+	bpl ForestSolidScan
+ForestSolidNo:
+	rep #$20
+	.accu 16
+	clc
+	rts
+ForestSolidYes:
+	rep #$20
+	.accu 16
+	sec
+	rts

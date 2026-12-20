@@ -2,6 +2,13 @@
 ; 2/3 are angle brackets, 4 is a colon. Reserve the final cell of a
 ; continuing page for the down arrow. A second zero ends the conversation.
 .define SCENE_WAKE 1
+.define SCENE_ASK 6
+.define SCENE_CHOOSE 7
+; Prefix a speech page with this cue for a temporary party speaker.
+; Resident characters already on the map use plain pages.
+.macro StepOut
+	.db 6, \1
+.endm
 .define SCENE_JOB 2
 .define SCENE_REWARD 3
 .macro Speak
@@ -24,17 +31,23 @@ MorningScene:
 SceneOpen:
 	.accu 16
 	sta text_ptr
-	ldx #HERO_LYRA
-	cmp #LyraMeeting
-	beq SceneEntrance
-	cmp #LyraAgain
-	beq SceneEntrance
-	ldx #HERO_THERON
-	cmp #TheronEntry
-	beq SceneEntrance
-	ldx #HERO_MIRA
-	cmp #MiraEntry
+	sep #$20
+	.accu 8
+	lda #:WakeText
+	sta text_ptr+2
+	lda #0
+	sta.l scene_exit
+	ldy #0
+	lda [text_ptr],y
+	cmp #6
 	bne SceneSpeakerSet
+	iny
+	lda [text_ptr],y
+	tax
+	rep #$20
+	.accu 16
+	inc text_ptr
+	inc text_ptr
 SceneEntrance:
 	sep #$20
 	.accu 8
@@ -93,6 +106,36 @@ ScenePublish:
 SceneInput:
 	.accu 8
 	.index 8
+	lda.l scene_action
+	cmp #SCENE_CHOOSE
+	bne SceneCheckMusic
+	jmp SongChoosing
+SceneCheckMusic:
+	rep #$20
+	.accu 16
+	lda text_ptr
+	cmp #DawnMusic
+	sep #$20
+	.accu 8
+	bne SceneCheckExit
+	jmp SongListen
+SceneCheckExit:
+	lda.l scene_exit
+	beq SceneCheckGuest
+	lda.l scene_tick
+	beq SceneReturned
+	dec a
+	sta.l scene_tick
+	sec
+	rtl
+SceneReturned:
+	lda.l scene_facing
+	sta facing
+	lda #0
+	sta.l scene_actor
+	sta.l scene_exit
+	jmp SceneAdvance
+SceneCheckGuest:
 	lda.l scene_actor
 	beq SceneNoGuest
 	lda.l scene_tick
@@ -137,15 +180,42 @@ SceneAnyButton:
 	lda edge
 	ora edge+1
 	and #$f0
-	beq SceneIdle
+	beq SceneWait
 	bra SceneAccept
 SceneChoiceKeys:
 	lda edge
 	bmi SceneAccept
 	lda edge+1
-	bmi SceneClose
-	bra SceneIdle
+	bpl SceneWait
+	jmp SceneClose
+SceneWait:
+	sec
+	rtl
 SceneAccept:
+	lda.l scene_actor
+	beq SceneAdvance
+	lda #1
+	sta.l scene_exit
+	lda.l scene_tick
+	cmp #10
+	bcc SceneIdle
+	lda #10
+	sta.l scene_tick
+	bra SceneIdle
+SceneAdvance:
+	rep #$20
+	.accu 16
+	lda text_ptr
+	cmp #KeepersPaid
+	beq SceneMelody
+	cmp #VillagePaid
+	bne SceneOrdinary
+SceneMelody:
+	lda #DawnMusic
+	jmp SceneOpen
+SceneOrdinary:
+	sep #$20
+	.accu 8
 	lda sign_open
 	cmp #SPEECH_MORE
 	bne SceneFinish
@@ -163,13 +233,25 @@ SceneFinish:
 	pla
 	jmp TownServiceAction
 SceneStory:
+	cmp #SCENE_ASK
+	bne SceneJobCheck
+	jmp SongAsk
+SceneJobCheck:
 	cmp #SCENE_JOB
 	bne ScenePayCheck
 	jsr SceneReset
 	jmp FestivalAccept
 ScenePayCheck:
 	cmp #SCENE_REWARD
+	beq ScenePayNow
+	cmp #SCENE_WOLF_FIGHT
+	bne SceneWellCheck
+	jmp PlateauFightDone
+SceneWellCheck:
+	cmp #SCENE_WOLF_TALK
 	bne SceneClose
+	jmp PlateauTalkDone
+ScenePayNow:
 	jsr SceneReset
 	jmp FestivalPay
 SceneClose:
@@ -345,26 +427,28 @@ SceneActor:
 	.index 8
 	lda sign_open
 	cmp #SPEECH_OPEN
-	bcc ActorAbsent
+	bcs ActorSpeech
+	clc
+	rtl
+ActorSpeech:
 	lda.l scene_actor
 	beq ActorAbsent
 ActorReady:
+	; Ease out from behind Kael, then traverse the same arc in reverse.
 	lda.l scene_tick
-	cmp #16
-	bcs ActorStop
-	lsr a
-	bra ActorStep
-ActorStop:
-	lda #8
+	cmp #10
+	bcc ActorMoving
+	lda #10
+ActorMoving:
+	tax
+	lda.l ActorDistance,x
 ActorStep:
 	sta.l scene_step
 	lda screen_x
 	cmp #216
 	bcs ActorWest
 	clc
-	adc #28
-	sec
-	sbc.l scene_step
+	adc.l scene_step
 	rep #$10
 	.index 16
 	ldx oam_pos
@@ -373,9 +457,7 @@ ActorStep:
 	bra ActorHeight
 ActorWest:
 	sec
-	sbc #28
-	clc
-	adc.l scene_step
+	sbc.l scene_step
 	rep #$10
 	.index 16
 	ldx oam_pos
@@ -383,22 +465,41 @@ ActorWest:
 	lda #$7c
 ActorHeight:
 	pha
+	phx
 	lda.l scene_tick
-	lsr a
-	lsr a
-	and #1
-	clc
-	adc screen_y
+	rep #$20
+	.accu 16
+	and #$ff
+	tax
+	sep #$20
+	.accu 8
+	lda screen_y
+	sec
+	sbc.l ActorLift,x
+	plx
 	sta.l field_oam+1,x
 	lda #78
 	sta.l field_oam+2,x
+	lda map_id
+	bne ActorDefaultPal
+	; The forest has a dedicated party palette. Preserve facing.
 	pla
+	and #$f1
+	ora #$02
+	bra ActorSetPal
+ActorDefaultPal:
+	pla
+ActorSetPal:
 	sta.l field_oam+3,x
 	sec
 	rtl
 ActorAbsent:
 	clc
 	rtl
+
+ActorDistance: .db 0,2,5,8,11,14,16,18,19,20,20
+ActorLift: .db 0,1,2,3,4,4,3,2,1,0
+	.dsb 15,0
 
 UploadSceneActor:
 	php
@@ -412,6 +513,8 @@ UploadSceneActor:
 	rtl
 
 SceneUpload:
+	lda map_id
+	beq SceneUploadChr
 	; Called only from the field sprite pass during blank.
 	lda #$e0
 	sta $2121
@@ -430,6 +533,8 @@ SceneUpload:
 	.accu 8
 	lda #1
 	sta $420b
+SceneUploadChr:
+	lda #1
 	sta $4300
 	lda #$18
 	sta $4301
@@ -464,9 +569,8 @@ SceneStrip:
 	sta $420b
 	rts
 
-; Two 16x16 left-edge sprites (tiles 74/76, matching rows 90/92) reuse Kael's
-; battle-only windup/strike slots during field speech so a full 32x4 box fits
-; inside the 128-sprite OAM table. EnterBattle reloads StoryActorChr.
+; Field-only names 70-77 and 86-93. The paired bars have a transparent
+; outer row so the 16x16 sprites never count against the text scanlines.
 UploadSpeechCorners:
 	php
 	sep #$20
@@ -481,11 +585,11 @@ UploadSpeechCorners:
 	sta $4304
 	rep #$20
 	.accu 16
-	lda #$6000+74*16
+	lda #$6000+70*16
 	sta $2116
 	lda #SpeechCornerTop
 	sta $4302
-	lda #128
+	lda #256
 	sta $4305
 	sep #$20
 	.accu 8
@@ -493,11 +597,11 @@ UploadSpeechCorners:
 	sta $420b
 	rep #$20
 	.accu 16
-	lda #$6000+90*16
+	lda #$6000+86*16
 	sta $2116
 	lda #SpeechCornerBot
 	sta $4302
-	lda #128
+	lda #256
 	sta $4305
 	sep #$20
 	.accu 8
@@ -508,6 +612,9 @@ UploadSpeechCorners:
 	rtl
 
 SpeechCornerTop:
+	.dsb 64,0
+	.incbin "story-actor.chr" skip MENU_B*32 read 32
+	.incbin "story-actor.chr" skip MENU_B*32 read 32
 	.db $1f, $00, $3f, $1f, $7f, $3f, $e0, $60, $ff, $c0, $c0, $ff, $ff, $ff, $c0, $c0
 	.db $00, $1f, $1f, $3f, $20, $7f, $5f, $e0, $bf, $c0, $bf, $c0, $bf, $c0, $80, $ff
 	.db $ff, $00, $ff, $ff, $ff, $ff, $00, $00, $ff, $00, $00, $ff, $ff, $ff, $00, $00
@@ -517,6 +624,9 @@ SpeechCornerTop:
 	.db $00, $ff, $00, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $00, $00, $00, $00, $00, $00
 	.db $ff, $00, $ff, $00, $ff, $00, $ff, $00, $ff, $00, $00, $ff, $00, $ff, $00, $ff
 SpeechCornerBot:
+	.incbin "story-actor.chr" skip MENU_T*32 read 32
+	.incbin "story-actor.chr" skip MENU_T*32 read 32
+	.dsb 64,0
 	.db $ff, $ff, $ff, $c0, $ff, $c0, $ff, $c0, $c0, $ff, $c0, $ff, $c0, $ff, $ff, $ff
 	.db $bf, $c0, $80, $c0, $80, $c0, $80, $c0, $80, $c0, $80, $c0, $80, $c0, $80, $c0
 	.db $ff, $ff, $ff, $00, $ff, $00, $ff, $00, $00, $ff, $00, $ff, $00, $ff, $ff, $ff

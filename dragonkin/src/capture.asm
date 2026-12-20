@@ -171,6 +171,7 @@ CapNextRow:
 	jmp CapRow
 
 CapPatch:
+	jsl CaptureFieldActors
 	rep #$30
 	.accu 16
 	.index 16
@@ -382,6 +383,10 @@ CopyTile:
 	asl a
 	cmp #STORY_ANIM_OFFSET
 	bcc CopyStatic
+	; Tiles past the river block are ordinary field art. The well, the
+	; lantern crates, and anything stamped after the water live there.
+	cmp #STORY_ANIM_END
+	bcs CopyStatic
 	pha
 	sep #$20
 	.accu 8

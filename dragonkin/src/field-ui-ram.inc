@@ -19,9 +19,11 @@
 .define town_shipments $7F084D
 .define town_quest $7F084E ; 0 available, 1 accepted, 2 completed
 ; Former padding, zeroed by TownNewGame and included in v1 diary CRC.
-.define FEST_WOLF_WON $20
+; Legacy festival bit $20 is ignored and preserved in diaries.
 .define FEST_FRAME 4
-.define ENCOUNTER_LANTERN_GUARD 1
+.define ENCOUNTER_PLATEAU_WOLF 3
+.define WOLF_BEATEN 64
+.define WOLF_DONE 128
 .define scripted_fight $7F083E ; Boss encounter index when scripted_encounter is 2
 .define scripted_encounter $7F083F
 .define festival_flags $7F084F
@@ -55,6 +57,7 @@
 .define scene_facing $7F09EB
 .define scene_step $7F09EC
 .define speech_gfx $7F09ED
+.define scene_exit $7F09EE
 .define scene_tick $7F09E8
 .define gear_item $7F09E0
 .define gear_kind $7F09E1

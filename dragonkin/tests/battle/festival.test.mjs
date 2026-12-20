@@ -22,6 +22,10 @@ function speech(state) {
       g => glyphToChar.get(g) ?? '').join('').trim()).join('\n');
 }
 
+const forest = {
+  wick: [8, 7], glass: [23, 7], frame: [17, 23],
+  elder: [17, 21], lyra: [14, 4], well: [18, 22],
+};
 function visit(frame, name) {
   const [x, y] = festival[name];
   return [
@@ -29,6 +33,41 @@ function visit(frame, name) {
     `seed ${frame} ${(address('player_y') + 1).toString(16)} u16 ${y * 16 + 17}`,
     seed(frame, 'facing', 1), `hold ${frame + 15} 3 a`,
   ];
+}
+function closeSpeech() {
+  return ['press 3 b', 'pause 20', 'press 3 b', 'pause 20'];
+}
+function toForest() {
+  return [...closeSpeech(), 'put 15 28', 'press 30 down', 'warp 0', 'pause 200'];
+}
+function toTown() {
+  return [...closeSpeech(), 'pause 80', 'put 7 16', 'pause 30', 'press 30 up', 'warp 16', 'pause 200'];
+}
+function visitForest(name, keys = ['a']) {
+  const [x, y] = forest[name];
+  if (name === 'elder') {
+    return [`put ${x - 1} ${y}`, 'press 3 right', ...keys.flatMap(key => [`press 3 ${key}`, 'pause 25'])];
+  }
+  return [`put ${x} ${y + 1}`, 'press 3 up', ...keys.flatMap(key => [`press 3 ${key}`, 'pause 25'])];
+}
+function finishFight() {
+  return [
+    ...Array.from({ length: 36 }, () => ['press 3 a', 'pause 70']).flat(),
+    'pause 900',
+    ...Array.from({ length: 6 }, () => ['press 3 a', 'pause 40']).flat(),
+    'press 3 b', 'pause 40',
+  ];
+}
+function visitTownWalk(name, keys = ['a']) {
+  const [x, y] = festival[name];
+  return [`put ${x} ${y + 1}`, 'press 3 up', ...keys.flatMap(key => [`press 3 ${key}`, 'pause 25'])];
+}
+function walkRun(commands, dumps) {
+  const frames = 12000;
+  return captureTown(buildRom('dragonkin'), [
+    `frames ${frames}`, 'pause 620', ...commands, 'pause 2500',
+    ...Object.entries(dumps).map(([name, frame]) => `dump ${frame} wram 0 131072 ${name}`),
+  ], Object.keys(dumps));
 }
 function taps(frame, count, step = 12, key = 'a') {
   return Array.from({ length: count }, (_, i) => `hold ${frame + i * step} 3 ${key}`);
@@ -64,45 +103,48 @@ test('Opening bedside scene plays three button-advanced pages and stays solo', (
   assert.equal(value(r.done, 'roster_mask', 2), 1);
 });
 
-test('Bram accepts, tracks unique parts, waits for victory and pays once', () => {
-  const r = run([
-    ...visit(730, 'wick'), 'hold 780 3 b',
-    ...visit(810, 'bram'), 'hold 880 3 b',
-    'hold 960 3 a', 'hold 1010 3 a', 'hold 1060 3 a',
-    ...visit(1120, 'wick'), 'hold 1170 3 b',
-    'hold 1220 3 a', 'hold 1250 3 b',
-    ...visit(1280, 'bram'), 'hold 1350 3 a',
-    ...visit(1410, 'glass'), 'hold 1460 3 b',
-    ...visit(1490, 'frame'), 'hold 1540 3 b',
-    'hold 1590 3 a', 'hold 1630 3 a', 'hold 1780 3 l+r',
-    // Escape, dismiss the result and retry from the same field position.
-    'hold 2090 3 a', 'hold 2210 3 a', 'hold 2260 3 a',
-    ...Array.from({ length: 26 }, (_, i) => `hold ${2410 + 80 * i} 3 a`),
-    'hold 4750 3 b',
-    seed(4800, 'btl_gold', 50, 2), seed(4800, 'btl_pot', 4),
-    ...visit(4800, 'bram'), ...taps(4860, 4, 20),
-    'hold 5010 3 a', 'hold 5060 3 a',
-  ], { locked: 770, offered: 865, declined: 920, active: 1040, wick: 1240, progress: 1340,
-    guarded: 1530, escaped: 2190, soloStart: 2400, ready: 4700, paid: 4960, again: 5100 });
+for (const [order, initial] of [['first', 8], ['second', 9], ['last', 11]]) {
+  test(`Collecting the frame ${order} updates the journal without a fight`, () => {
+    const r = captureTown(buildRom('dragonkin'), [
+      'frames 1850', 'pause 620', 'put 15 28', 'press 30 down', 'warp 0',
+      seed(750, 'festival_flags', initial), 'pause 200', ...visitForest('frame'),
+      'pause 600', 'hold 1490 3 b', ...journal(1540), 'pause 400',
+      'dump 1470 wram 0 131072 found', 'dump 1740 wram 0 131072 journal',
+    ], ['found', 'journal']);
+    assert.equal(flags(r.found), initial | 4);
+    assert.equal(value(r.found, 'scripted_encounter'), 0);
+    assert.equal(value(r.found, 'battle'), 0);
+    assert.equal(value(r.found, 'btl_gold', 2), 0);
+    assert.doesNotMatch(screen(r.journal), /FRAME/);
+    assert.match(screen(r.journal), order === 'last' ? /BRAM/ : /EAST LOOKOUT/);
+  });
+}
+
+test('Bram accepts, tracks unique parts and pays once after the frame pickup', () => {
+  const r = walkRun([
+    ...toForest(), ...visitForest('wick'), 'press 3 b', 'pause 20',
+    ...toTown(), ...visitTownWalk('bram'), 'press 3 b', 'pause 30',
+    ...visitTownWalk('bram', ['a', 'a', 'a']),
+    ...toForest(), ...visitForest('wick'), 'press 3 b', 'pause 20',
+    ...toTown(), ...visitTownWalk('bram'), 'press 3 a', 'pause 30',
+    ...toForest(), ...visitForest('glass'), 'press 3 b', 'pause 20',
+    ...visitForest('frame'), 'pause 200',
+    ...toTown(), ...visitTownWalk('bram', ['a', 'a', 'a', 'a']),
+    'press 3 a', 'pause 30', 'press 3 a', 'pause 30',
+    ...visitTownWalk('bram'),
+  ], { locked: 1400, offered: 1850, declined: 1890, active: 2050, wick: 2500, progress: 2900,
+    ready: 3500, paid: 4300, again: 4600 });
   assert.equal(flags(r.locked), 0);
   assert.match(speech(r.offered), /lantern parts\?/);
   assert.equal(flags(r.declined), 0);
   assert.equal(flags(r.active), 8);
   assert.equal(flags(r.wick), 9);
   assert.match(speech(r.progress), /Still missing parts/);
-  assert.equal(flags(r.guarded), 11);
-  assert.equal(value(r.escaped, 'btl_outcome'), 3);
-  assert.equal(value(r.escaped, 'battle'), 0);
-  assert.equal(flags(r.escaped), 11);
-  assert.equal(value(r.soloStart, 'btl_enemy', 2), 58);
-  assert.equal(value(r.ready, 'btl_outcome'), 1);
   assert.equal(value(r.ready, 'battle'), 0);
-  assert.ok(value(r.ready, 'sign_open'));
-  assert.equal(flags(r.ready), 47);
+  assert.equal(flags(r.ready), 15);
   for (const state of [r.paid, r.again]) {
-    assert.equal(flags(state), 63);
-    assert.equal(value(state, 'btl_gold', 2), 140);
-    assert.equal(value(state, 'btl_pot'), 6);
+    assert.equal(flags(state), 31);
+    assert.equal(value(state, 'btl_gold', 2), 90);
     assert.equal(value(state, 'roster_mask', 2), 5);
   }
 });
@@ -114,7 +156,7 @@ test('Journal shows only missing parts, and full pockets preserve the reward', (
     seed(990, 'festival_flags', 47), seed(990, 'btl_pot', 254), seed(990, 'btl_gold', 125, 2),
     ...visit(990, 'bram'), 'hold 1060 3 a',
   ], { journal: 905, full: 1100 });
-  assert.match(screen(r.journal), /GLASS EAST/);
+  assert.match(screen(r.journal), /EAST LOOKOUT/);
   assert.doesNotMatch(screen(r.journal), /WICK/);
   assert.match(speech(r.full), /Make room/);
   assert.equal(flags(r.full), 47);
@@ -189,24 +231,32 @@ function journal(frame) {
 
 for (const shared of [false, true]) {
   test(`Song Before Dawn — ${shared ? 'village' : 'keepers'} choice pays once and survives a cold boot`, () => {
-    const shots = { locked: 770, theron: 980, lio: 1080, hint: 1170, lyra: 1270, missing: 1500,
-      both: 1690, ready: 1790, choice: 2010, cancel: 2100, paid: 2370, repeat: 2620 };
+    const shots = { locked: 1140, theron: 1450, lio: 1550, hint: 1900, lyra: 3460, wellHint: 3533, missing: 6200,
+      both: 6800, ready: 7100, choice: 7170, cancel: 7240, paid: 7500, repeat: 8360 };
     const r = captureTown(buildRom('dragonkin'), [
-      'frames 3200', 'pause 3200', 'save-sram',
-      ...visit(730, 'lio'), 'hold 800 3 a',
-      seed(840, 'festival_flags', 47), seed(840, 'btl_gold', 50, 2),
-      ...visit(850, 'bram'), ...taps(900, 4, 18),
-      ...visit(1020, 'lio'), ...taps(1065, 2, 20),
-      ...visit(1130, 'elder'), 'hold 1190 3 a',
-      ...visit(1230, 'yard'), ...taps(1290, 3, 18),
-      ...journal(1360), 'hold 1530 3 b',
-      ...visit(1570, 'elder'), ...taps(1615, 4, 18),
-      ...visit(1730, 'lio'), 'hold 1810 3 a',
-      ...journal(1850), 'hold 2040 3 b',
-      ...journal(2120), ...(shared ? ['hold 2290 3 down'] : []), 'hold 2330 3 a', 'hold 2400 3 b',
-      ...journal(2460), 'hold 2650 3 a',
-      // Save the actual result of the choice from the Start menu.
-      'hold 2750 3 start', 'hold 2790 3 up', 'hold 2830 3 a', 'hold 2890 3 a', 'hold 2950 3 a', 'hold 3010 3 a',
+      'frames 20000', 'save-sram', 'pause 620',
+      ...visitTownWalk('lio'), 'press 3 a', 'pause 40',
+      'pause 80',
+      seed(1280, 'festival_flags', 47), seed(1280, 'btl_gold', 50, 2),
+      ...closeSpeech(),
+      ...visitTownWalk('bram', ['a', 'a', 'a', 'a']),
+      ...closeSpeech(),
+      ...visitTownWalk('lio', ['a', 'a']), ...closeSpeech(),
+      ...toForest(), ...visitForest('elder'), ...closeSpeech(),
+      ...visitForest('lyra', ['a', 'a', 'a']),
+      ...finishFight(),
+      ...Array.from({ length: 6 }, () => ['press 3 a', 'pause 30']).flat(),
+      ...closeSpeech(),
+      'press 3 start', 'pause 20', 'press 3 down', 'pause 20', 'press 3 down', 'pause 20',
+      'press 3 down', 'pause 20', 'press 3 a', 'pause 40', 'press 3 b', 'pause 20',
+      ...visitForest('elder', ['a', 'a', 'a', 'a', 'a', 'a']),
+      ...closeSpeech(),
+      ...toTown(), ...visitTownWalk('lio'), 'pause 4400',
+      'hold 7120 3 a', 'hold 7150 3 a', 'hold 7200 3 b',
+      ...taps(7280, 3, 35), ...(shared ? ['hold 7400 3 down'] : []),
+      ...taps(7450, 3, 35), ...taps(7700, 9, 40),
+      ...journal(8130), 'hold 8400 3 b',
+      ...['start','up','a','a','a','a','a'].map((key,i) => `hold ${8500+i*50} 3 ${key}`),
       ...Object.entries(shots).map(([name, frame]) => `dump ${frame} wram 0 131072 ${name}`),
     ], [...Object.keys(shots), 'output.srm']);
     assert.match(speech(r.locked), /No lanterns yet/);
@@ -215,14 +265,19 @@ for (const shared of [false, true]) {
     assert.match(speech(r.lio), /two verses/);
     assert.match(speech(r.hint), /Find Lyra/);
     assert.equal(value(r.hint, 'song_flags'), 1);
-    assert.match(speech(r.lyra), /sister/);
+    assert.match(speech(r.lyra), /LYRA: I sang her verse/);
+    assert.equal(value(r.lyra, 'song_flags'), 65, 'wolf beaten, conversation still open');
+    assert.equal(value(r.lyra, 'roster_mask', 2), 7, 'Lyra already joined for the fight');
+    assert.match(speech(r.wellHint), /The old well knows/);
     assert.match(screen(r.missing), /OLD WELL/);
-    assert.equal(value(r.both, 'song_flags'), 7);
+    assert.equal(value(r.both, 'song_flags'), 199);
     assert.equal(value(r.both, 'roster_mask', 2), 15);
-    assert.equal(value(r.ready, 'song_flags'), 15);
-    assert.match(screen(r.choice), /WHO CARRIES/);
-    assert.equal(value(r.cancel, 'btl_gold', 2), 140);
-    assert.equal(value(r.cancel, 'song_flags'), 15);
+    assert.equal(value(r.ready, 'song_flags'), 207);
+    assert.match(speech(r.choice), /> The keepers/);
+    assert.equal(value(r.cancel, 'sign_open'), 0);
+    assert.match(screen(r.repeat), /AN ANSWER IN THE HILLS/);
+    assert.equal(value(r.cancel, 'btl_gold', 2), 185);
+    assert.equal(value(r.cancel, 'song_flags'), 207);
     // Party order after recruitment is Kael (0), Theron (1), Lyra (2), Mira (3).
     const { loaded, party, status } = run([
       'hold 790 3 a', 'hold 840 3 a',
@@ -232,8 +287,8 @@ for (const shared of [false, true]) {
     assert.match(screen(party), /Mira/);
     assert.match(screen(status), shared ? /Bond +1/ : /Bond +2/);
     for (const s of [r.paid, r.repeat, loaded]) {
-      assert.equal(value(s, 'song_flags'), shared ? 47 : 31);
-      assert.equal(value(s, 'btl_gold', 2), 230);
+      assert.equal(value(s, 'song_flags'), shared ? 239 : 223);
+      assert.equal(value(s, 'btl_gold', 2), 275);
       assert.equal(value(s, 'roster_mask', 2), 15);
       assert.deepEqual([0, 1, 2, 3, 4].map(i => value(s, 'bonds', 1, i)),
         shared ? [1, 1, 1, 1, 0] : [0, 2, 0, 0, 0]);
@@ -248,10 +303,10 @@ test('Song rewards follow character IDs, skip empty slots and wait for room in t
     // Future formation fixture. Bram takes Lyra's slot and the last slot is empty.
     seed(730, 'active_ids', 4, 1, 1), seed(730, 'active_ids', 255, 1, 3),
     seed(730, 'bonds', 255, 1, 2),
-    ...journal(750), 'hold 930 3 down', 'hold 970 3 a', 'hold 1020 3 b',
-    seed(1080, 'btl_gold', 0, 2), ...journal(1100), 'hold 1280 3 down', 'hold 1320 3 a',
+    ...visit(750, 'lio'), ...taps(800, 2, 40), 'hold 930 3 down', 'hold 970 3 a', 'hold 1020 3 b',
+    seed(1080, 'btl_gold', 0, 2), ...visit(1100, 'lio'), ...taps(1150, 2, 40), 'hold 1280 3 down', 'hold 1320 3 a',
   ], { full: 1000, paid: 1360 });
-  assert.match(screen(r.full), /MAKE ROOM/);
+  assert.match(speech(r.full), /Make room/);
   assert.equal(value(r.full, 'btl_gold', 2), 65500);
   assert.equal(value(r.full, 'song_flags'), 15);
   assert.equal(value(r.full, 'bonds', 1, 4), 0);

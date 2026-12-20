@@ -318,13 +318,16 @@ test('Map pulses missing parts, switches to forest, and backs out to the same ro
     'hold 730 3 start','hold 750 3 down','hold 770 3 down','hold 790 3 a',
     'hold 910 3 right','hold 980 3 b',
     ...frames.map(f=>`dump ${f} wram 0 131072 ${f}.bin`),
-    'dump 850 oam 0 16 markers', 'shot 850 a.png', 'shot 890 b.png',
-  ], [...frames.map(f=>f+'.bin'),'markers','a.png','b.png']);
+    'dump 850 oam 0 16 village', 'dump 950 oam 0 16 markers',
+    'shot 950 a.png', 'shot 990 b.png',
+  ], [...frames.map(f=>f+'.bin'),'village','markers','a.png','b.png']);
   assert.equal(value(r['850.bin'],'field_ui'),8);
   assert.equal(value(r['850.bin'],'chart_page'),0);
-  assert.equal(r.markers[2],2); // player
-  assert.deepEqual([r.markers[4],r.markers[8]],[28+17*6,28+21*6]); // frame and glass
-  assert.equal(r.markers[13],0xf0); // wick already collected
+  assert.equal(r.village[2],2); // player
+  assert.equal(r.village[5],0xf0); // forest parts are not village rings
+  assert.deepEqual([r.markers[0], r.markers[1], r.markers[4], r.markers[5]],
+    [28+17*6, 32+23*5, 28+23*6, 32+7*5]); // frame and glass
+  assert.equal(r.markers[9],0xf0); // wick already collected
   assert.ok(!r['a.png'].equals(r['b.png']));
   assert.equal(value(r['950.bin'],'chart_page'),1);
   assert.equal(value(r['1020.bin'],'field_ui'),1);

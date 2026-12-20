@@ -191,23 +191,6 @@ def collision_grid(stamps, buildings, services):
                 overlaps_x = stamp["x"] < (cx + 1) * TILE and stamp["x"] + box_w > cx * TILE
                 if overlaps_x and _cell_covered(stamp["x"], stamp["y"], box_w, stamp["h"], cx, cy):
                     solid[cy][cx] = True
-    well_ok = False
-    for cy in range(HEIGHT):
-        for cx in range(WIDTH):
-            covered = False
-            for stamp in stamps:
-                if stamp["sheet"] != "puny":
-                    continue
-                if (stamp["sx"] // TILE, stamp["sy"] // TILE) != WELL_TILE:
-                    continue
-                if _covers_center(stamp, cx, cy):
-                    covered = True
-            if covered:
-                solid[cy][cx] = True
-                if (cx, cy) == WELL:
-                    well_ok = True
-    if not well_ok:
-        raise ValueError("the well is not a solid cell at (1, 12)")
     for x, y in services.values():
         if solid[y][x]:
             raise ValueError(f"town service at {(x, y)} overlaps a building or wall")
@@ -419,8 +402,9 @@ YARD = (
     "......kbbk......", ".kkkkkkkkkkkkkk.", "kbbbooyyyyoobbbk", ".kkkkoyyyookkkk.",
     "....kyyttyyk....", "....koyyyyok....", ".....kkkkkk.....", ".......bb.......",
     ".......bb.......", "......kbbk......", "....kkboobkk....", "...kkkkkkkkkk...")
-FESTIVAL_ACTORS = dict(bram=BRAM, lio=LIO, elder=ELDER, yard=YARD)
-FESTIVAL_OBJECTS = ("wick", "glass", "frame", *FESTIVAL_ACTORS)
+FESTIVAL_ACTORS = dict(bram=BRAM, lio=LIO)
+FESTIVAL_OBJECTS = tuple(FESTIVAL_ACTORS)
+FESTIVAL_LAMPS = ("lamp0", "lamp1", "lamp2", "lamp3")
 
 CRATE = (
     ".......w........", "......wyw.......", ".......w........", "..kkkkkkkkkkkk..",
@@ -433,6 +417,12 @@ LAMP = (
     "..kbbbbbbbbbbk..", "..koyyyyyyyyok..", "..kywwyyyywwyk..", "..kywwwwwwwyyk..",
     "..kyywwwwwwyyk..", "..koyyyyyyyyok..", "...kboooooobk...", "....kkkkkkkk....",
     "......kbbk......", "......kyyk......", "......kook......", "......kkkk......")
+# Same post, with the glass left dark until the festival is mended.
+DARK_LAMP = (
+    "......kkkk......", ".....kb..bk.....", "....kkkkkkkk....", "...kbbbbbbbbk...",
+    "..kbbbbbbbbbbk..", "..kbbbbbbbbbbk..", "..kbkkkkkkkkbk..", "..kbkkkkkkkkbk..",
+    "..kbkkkkkkkkbk..", "..kbbbbbbbbbbk..", "...kbbbbbbbbk...", "....kkkkkkkk....",
+    "......kbbk......", "......kbbk......", "......kbbk......", "......kkkk......")
 
 
 def paint_icon(image, cell, icon):
@@ -519,11 +509,20 @@ def story_map(layout=None, definitions=None):
         if not (0 <= x < WIDTH and 0 <= y < HEIGHT - 1):
             raise ValueError(f"Invalid festival cell for {name}")
         services[name] = (x, y)
-        if name not in FESTIVAL_ACTORS:
-            lamps.append([image[(y*TILE + row)*MAP_W + x*TILE + col] if pixel == "."
-                          else FESTIVAL_COLORS[pixel]
-                          for row, line in enumerate(LAMP) for col, pixel in enumerate(line)])
-        paint_icon(image, (x, y), FESTIVAL_ACTORS.get(name, CRATE))
+        paint_icon(image, (x, y), FESTIVAL_ACTORS[name])
+    for name in FESTIVAL_LAMPS:
+        x, y = festival[name]
+        if not (0 <= x < WIDTH and 0 <= y < HEIGHT - 1):
+            raise ValueError(f"Invalid festival cell for {name}")
+        services[name] = (x, y)
+        paint_icon(image, (x, y), DARK_LAMP)
+    # One lit lamp graphic is reused at all four square corners.
+    lamp_x, lamp_y = festival["lamp0"]
+    lamps.append([
+        image[(lamp_y * TILE + row) * MAP_W + lamp_x * TILE + col] if pixel == "."
+        else FESTIVAL_COLORS[pixel]
+        for row, line in enumerate(LAMP) for col, pixel in enumerate(line)
+    ])
     grid = collision_grid([s for s in stamps if s["sheet"] == "puny"], buildings, services)
     subtile = building_subtile(buildings, grid)
     doors = {}
@@ -557,6 +556,7 @@ def story_map(layout=None, definitions=None):
         "name": "veyrwood-town",
         "garden_door": garden_door,
         "services": services,
+        "lamps": [festival[name] for name in FESTIVAL_LAMPS],
         "region": "woods",
         "grid": grid,
         "subtile": subtile,
@@ -588,8 +588,6 @@ def main():
                 text.append("K")
             elif (x, y) == SPAWN:
                 text.append("S")
-            elif (x, y) == WELL:
-                text.append("W")
             elif (x, y) in GATE:
                 text.append("G")
             elif cell == "G":

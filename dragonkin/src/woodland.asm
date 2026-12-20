@@ -38,8 +38,10 @@ WoodInitClear:
 	sta.l wood_dirty
 	lda.l scripted_encounter
 	beq WoodInitWild
-	cmp #2
-	bcs WoodInitBoss
+	cmp #ENCOUNTER_PLATEAU_WOLF
+	beq WoodInitWolf
+	bra WoodInitBoss
+WoodInitWolf:
 	lda #ENCOUNTER_BRIARWOLF
 	bra WoodInitEncounter
 WoodInitBoss:

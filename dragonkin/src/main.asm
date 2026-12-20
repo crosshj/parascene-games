@@ -217,6 +217,7 @@
 .define shown_y $015e
 .define shown_anim $0160
 .define overlay_end $0161
+.define resident_end $0162
 ; 0 is the blue window block. 1 is the gold signboard block, 128 bytes later.
 .define menu_tone $7F0100
 .define QUICK_LEFT 136
@@ -1668,6 +1669,11 @@ StartFieldBattle:
 	.accu 8
 	rts
 
+StartFieldBattleFar:
+	jsr StartFieldBattle
+	.accu 8
+	rtl
+
 ; A or B on a boss tile starts that fight. Story flags can wait.
 ; DrawBossMarks puts a white "!" on each of those tiles while the field is open.
 CheckBossFight:
@@ -1799,7 +1805,7 @@ BattleRestore:
 BattleReload:
 	jsr RestoreFieldDisplay
 	.accu 8
-	jsl FestivalGuardReturn
+	jsl PlateauWolfReturn
 	.accu 8
 	lda.l scripted_encounter
 	cmp #2
@@ -2871,6 +2877,16 @@ FieldDrawWorld:
 	rep #$20
 	.accu 16
 FieldBright:
+	; The village fade owns brightness until WarpTransition clears it.
+	; An NMI that forces level 15 here shows one lit frame, then the fade
+	; starts over. That flash is the exit from Veyrwood onto the forest.
+	sep #$20
+	.accu 8
+	lda warp_effect
+	cmp #WARP_FADE
+	beq FieldBrightDone
+	rep #$20
+	.accu 16
 	lda #$000f
 .ifdef STORY_ATLAS
 	jsl RestBrightness
@@ -2879,6 +2895,7 @@ StoreLevel:
 	sep #$20
 	.accu 8
 	sta $2100
+FieldBrightDone:
 	; A song transfer can span most of a refresh. Finish all PPU work,
 	; including the whirlpool HDMA pointers, before servicing the APU.
 	jsl tad_process
@@ -3279,6 +3296,8 @@ StoryGfxReady:
 	.index 8
 	jsr UploadStoryActorPal
 	jsl DrawFarmPlots
+	jsl UploadPlateauLyra
+	jsl UploadForestElder
 	plp
 	rts
 
@@ -3319,7 +3338,7 @@ UploadStoryActorPal:
 	lda #$22
 	sta $4301
 	; OBJ palettes 2-5, the first half of the blue block. Signs swap in gold.
-	; The field picture stops at color 154, so $A0 is free.
+	; The field picture stops at color 159, so $A0 is free.
 	lda #$a0
 	sta $2121
 	lda #$01
@@ -3694,7 +3713,9 @@ ClearFieldHi:
 	.accu 8
 	lda.l field_ui
 	cmp #1
-	beq BuildQuickFieldOam
+	bne BuildFieldNormal
+	jmp BuildQuickFieldOam
+BuildFieldNormal:
 	lda screen_x
 	sta.l field_oam
 	lda screen_y
@@ -3723,10 +3744,16 @@ ClearFieldHi:
 	sta oam_pos
 	sep #$20
 	.accu 8
+	lda #2
+	sta oam_n
+	; Speech keeps sprites 2 and 3 for the box corners, so plateau actors
+	; are appended after the overlay and mark their own large bits.
 	jsl DrawStoryOverlay
 	.accu 8
 	sta.l field_oam_hi
-	bra HideFieldTail
+	jsl DrawFieldActors
+	.accu 8
+	jmp HideFieldTail
 BuildQuickFieldOam:
 	; Lower OAM indices win ties, so the Start menu is written before the
 	; player and world sprites.
@@ -3766,7 +3793,6 @@ HideFieldTail:
 	sep #$20
 	.accu 8
 	jsr DrawBossMarks
-	.accu 8
 	rep #$30
 	.accu 16
 	.index 16
@@ -3906,8 +3932,6 @@ DrawStoryOverlay:
 	rep #$10
 	.accu 8
 	.index 16
-	lda #2
-	sta oam_n
 	lda.l field_ui
 	cmp #1
 	bne OverlayIdle
@@ -3940,6 +3964,7 @@ OverlayPad:
 	lda #$aa
 	bra OverlayMask
 OverlaySmall:
+	; Toast letters stay 8x8. Speech already returned the large mask above.
 	lda #$0a
 OverlayMask:
 	plp
@@ -3989,6 +4014,10 @@ ToastLeft:
 ToastSpot:
 	lda #8
 	sta text_y
+	; Lyra and the wolf stand on the north plateau, where the name sits.
+	jsl PlateauToastClear
+	.accu 8
+	.index 16
 	lda name_ptr
 	sta text_ptr
 	lda name_ptr+1
@@ -4382,7 +4411,12 @@ BossMarkPlace:
 	rep #$10
 	.index 16
 	phx
-	ldx oam_pos
+	lda oam_n
+	cmp #127
+	bcs BossMarkNoRoom
+	jsl ClaimFieldOam
+	bcc BossMarkNoRoom
+	lda $0082
 	sta.l field_oam,x
 	xba
 	sta.l field_oam+1,x
@@ -4391,17 +4425,10 @@ BossMarkPlace:
 	sta.l field_oam+2,x
 	lda #$3e
 	sta.l field_oam+3,x
-	rep #$20
-	.accu 16
-	txa
-	clc
-	adc #4
-	sta oam_pos
-	sep #$20
-	.accu 8
-	inc oam_n
+	jsl FinishFieldOam
 	; Same place, one sprite behind the bang. Lower OAM index wins.
-	ldx oam_pos
+	jsl ClaimFieldOam
+	bcc BossMarkNoRoom
 	lda $0082
 	sta.l field_oam,x
 	lda $0083
@@ -4410,17 +4437,13 @@ BossMarkPlace:
 	sta.l field_oam+2,x
 	lda #BOSS_BACK_ATTR
 	sta.l field_oam+3,x
-	rep #$20
-	.accu 16
-	txa
-	clc
-	adc #4
-	sta oam_pos
-	sep #$20
-	.accu 8
-	inc oam_n
+	jsl FinishFieldOam
 	plx
 	rts
+BossMarkNoRoom:
+	plx
+	rts
+
 BossMarkSkip:
 	sep #$30
 	.accu 8

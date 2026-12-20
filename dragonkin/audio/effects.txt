@@ -33,3 +33,11 @@ A @1 v6 s0,%10
 === step2 === mml
 @1 tread
 A @1 v6 s1,%11
+
+=== dawn === mml
+@1 chime adsr 15 7 2 20
+A @1 v10 o5 d%16 f%16 a%24 g%12 f%12 d%32
+
+=== answer === mml
+@1 chime adsr 12 6 2 17
+A @1 v5 o4 g%12 f%12 d%38

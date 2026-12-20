@@ -199,54 +199,120 @@ ChartNoPin:
 ChartGoals:
 	lda.l chart_page
 	beq ChartVillage
-	; The village entrance leads back to the festival quest.
-	lda.l song_flags
-	and #SONG_VILLAGE+SONG_KEEPERS
-	bne ChartDone
-	lda #70
-	sta $2104
-	lda #107
-	bra ChartRing
+	jmp ChartForestGoals
 ChartVillage:
 	lda.l festival_flags
 	and #FEST_MENDED
 	bne ChartSong
-	ldx #0
 	lda.l festival_flags
 	and #FEST_ACCEPTED
-	beq ChartGoal
+	beq ChartDone
 	lda.l festival_flags
 	and #7
 	cmp #7
-	beq ChartGoal
-	ldx #3
-ChartParts:
-	lda.l FestivalBit,x
-	and.l festival_flags
-	bne ChartNext
-	jsr ChartGoal
-ChartNext:
-	dex
-	bne ChartParts
+	bne ChartDone
+	ldx #0
+	jmp ChartGoal
 ChartDone:
 	rts
 ChartSong:
-	ldx #4
 	lda.l song_flags
 	and #SONG_VILLAGE+SONG_KEEPERS
 	bne ChartDone
+	lda.l festival_flags
+	and #FEST_MENDED
+	beq ChartDone
 	lda.l song_flags
 	and #VERSE_LIO
-	beq ChartGoal
-	ldx #6
+	beq ChartLio
+	cmp #0
+	lda.l song_flags
+	and #VERSES_ALL
+	cmp #VERSES_ALL
+	bne ChartDone
+ChartLio:
+	ldx #1
+	jmp ChartGoal
+ChartForestGoals:
+	lda.l festival_flags
+	and #FEST_MENDED
+	bne ChartForestSong
+	lda.l festival_flags
+	and #FEST_ACCEPTED
+	bne ChartForestPartsStart
+	jmp ChartDone
+ChartForestPartsStart:
+	ldx #2
+ChartForestParts:
+	lda.l ForestPartBit,x
+	and.l festival_flags
+	bne ChartForestNext
+	phx
+	lda.l ForestPartX,x
+	jsr ChartForestRing
+	plx
+ChartForestNext:
+	dex
+	bpl ChartForestParts
+	rts
+ChartForestSong:
+	lda.l song_flags
+	and #SONG_VILLAGE+SONG_KEEPERS
+	beq ChartForestSongOpen
+	lda #28
+	ldx #1
+	jmp ChartForestAt
+ChartForestSongOpen:
+	lda.l song_flags
+	and #VERSE_LIO
+	bne ChartForestVerse
+	jmp ChartDone
+ChartForestVerse:
 	lda.l song_flags
 	and #VERSE_LYRA
-	beq ChartGoal
-	dex
+	bne ChartForestElder
+	lda #PLATEAU_LYRA_X
+	ldx #PLATEAU_LYRA_Y
+	jmp ChartForestAt
+ChartForestElder:
 	lda.l song_flags
 	and #VERSE_ELDER
-	beq ChartGoal
-	dex
+	beq ChartForestElderRing
+	jmp ChartDone
+ChartForestElderRing:
+	lda #FOREST_WELL_X
+	ldx #FOREST_WELL_Y
+	jsr ChartForestAt
+	lda #FOREST_ELDER_X
+	ldx #FOREST_ELDER_Y
+	jmp ChartForestAt
+ChartForestRing:
+	; A is the forest tile X. Y comes from the matching part table.
+	pha
+	lda.l ForestPartY,x
+	tax
+	pla
+ChartForestAt:
+	; A is tile X, X is tile Y.
+	sta $98
+	asl a
+	sta $99
+	lda $98
+	asl a
+	asl a
+	clc
+	adc $99
+	adc #28
+	sta $2104
+	txa
+	sta $98
+	asl a
+	asl a
+	clc
+	adc $98
+	adc #32
+	jsr ChartRing
+	rts
 ChartGoal:
 	lda.l FestivalX,x
 	asl a

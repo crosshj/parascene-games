@@ -339,22 +339,6 @@ TownBoardInput:
 	rep #$20
 	.accu 16
 	lda text_ptr
-	cmp #FestivalGuardText
-	bne BoardCheckDelivery
-	sep #$20
-	.accu 8
-	lda #ENCOUNTER_LANTERN_GUARD
-	sta.l scripted_encounter
-	stz battle_time
-	stz battle_bg
-	lda #BATTLE_SCRIPT_FADE
-	sta battle
-	lda #SONG_ENCOUNTER
-	jsl PlaySongFar
-	.accu 8
-	bra BoardClose
-BoardCheckDelivery:
-	.accu 16
 	cmp #BoardReadyText
 	bne BoardDismiss
 	lda.l btl_gold

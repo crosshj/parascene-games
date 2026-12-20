@@ -995,7 +995,7 @@ PairFound:
 AtbSeed:
 	.accu 8
 	.index 8
-	; Preserve the guard's original opening order across forest visits.
+	; Scripted fights use a stable seed independent of the travel roll.
 	lda.l scripted_encounter
 	beq SeedWild
 	lda #4

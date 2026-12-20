@@ -40,7 +40,7 @@ Add operations as scenes need them, including encounter selection, actor movemen
 
 ### B. Encounter-driven battles
 
-[Woodland encounters](../src/woodland.asm) already select formations from the [enemy sheet](battle-sprites.md) and read stats from [pack_rules.py](../tools/pack_rules.py). The lantern-guard fight and the boss tiles use that same engine. The [Watchtower Warden](../data/enemies/watchtower-warden.json) has a playtest speed.
+[Woodland encounters](../src/woodland.asm) already select formations from the [enemy sheet](battle-sprites.md) and read stats from [pack_rules.py](../tools/pack_rules.py). The plateau wolf fight and the boss tiles use that same engine. The [Watchtower Warden](../data/enemies/watchtower-warden.json) has a playtest speed.
 
 An encounter ID should also select boss phases, and victory and defeat consequences. Validate required values such as ATB speed before enabling an encounter. A boss can be lost and retried. Only victory should advance the story. Use the [first battle plan](PLAN_battle.md), [battle menu plan](PLAN_battle_menu.md), and [sprite constraints](battle-sprites.md) alongside that work.
 
@@ -67,13 +67,13 @@ Eventually, selecting the Old Well should reveal its interaction, available dial
 
 ### First priority — Kael alone in the forest
 
-The current town pickups and scripted Briarwolf fight let players finish *A Festival Mended* without leaving Veyrwood. The [first morning plan](veyrwood-morning-maps.html) sends Kael through the gate alone. The [prototype search rules](PROTOTYPE_dragonkin.md) place the parts at North Clearing, Lantern Grove and South Trail (tiles 6, 12 and 35).
+Kael collects the wick, glass and frame in any order outside Veyrwood. The frame is an ordinary pickup. The scripted Briarwolf encounter happens later when Lyra joins on the north plateau.
 
-1. Move the three pickups out of town. Use the existing Lantern Grove and establish North Clearing and South Trail as distinct, reachable sites. Update Bram’s directions and the Journal.
+1. Playtest the three pickup routes and Bram’s directions against the journal.
 2. Give Kael brief reactions at familiar landmarks that reveal what the festival and the people back home mean to him.
 3. Move the missing-part rings to the forest page of Start → Map alongside the pickups. Use broad search areas around the new landmarks.
-4. Playtest [encounter frequency](PLAN_snes_port.md) on each route. Remove the town battle requirement from Bram’s turn-in.
-5. Update the [controller-only walkthrough](captures.md#walk-both-festival-quests-from-a-new-game). Verify that a mid-search save preserves collected parts and map hints, that all three parts can be found in any order, and that returning to Bram pays once, recruits Theron and opens the song quest.
+4. Playtest [encounter frequency](PLAN_snes_port.md) on each route.
+5. Run the [festival walkthrough](captures.md#walk-both-festival-quests-from-a-new-game). Verify that a mid-search save preserves collected parts and map hints, that all three parts can be found in any order, and that returning to Bram pays once, recruits Theron and opens the song quest.
 
 **Playtest goal.** A new player can find the clearings using the map, learn combat without grinding and return home with a sense of who Kael is.
 

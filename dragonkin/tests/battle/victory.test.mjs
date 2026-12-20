@@ -4,11 +4,10 @@ import { readFileSync } from 'node:fs';
 import { playGame } from '../fixtures/battle/play-game.mjs';
 import { address, party, value, seed } from '../fixtures/battle/game-state.mjs';
 
-// Use the fixed lantern guard so victory timing is independent of wild rolls.
-const guard = () => [seed(550, 'festival_flags', 8),
-  'pause 120', 'put 17 28', 'press 2 up', 'pause 20', 'press 3 a', 'pause 35',
-  'press 3 a', 'pause 165'];
-const fight = () => [...guard(), ...Array.from({ length: 35 }, () => ['press 3 a', 'pause 15']).flat(), 'pause 1500'];
+import { briarwolfFight } from '../fixtures/battle/town.mjs';
+
+const encounter = () => [...briarwolfFight(800), 'pause 970'];
+const fight = () => [...encounter(), ...Array.from({ length: 35 }, () => ['press 3 a', 'pause 15']).flat(), 'pause 1500'];
 const banner = state => {
   const offset = address('btl_scratch') - 0x7e0000;
   return state.subarray(offset, offset + 30).toString('ascii').trim();
@@ -30,7 +29,7 @@ test('All four XP meters fill together, then each profile keeps its own remainde
     holds: [15, 110, 180, 246].map(frame => `hold until+${frame} 3 a`),
     snapshots: { exp: 10, charging: 100, lyra: 150, risen: 180, kael: 240, crowns: 300, field: 700 },
   });
-  assert.equal(value(r.field, 'festival_flags'), 44, 'guard victory awards the frame');
+  assert.equal(value(r.field, 'festival_flags'), 0, 'ordinary victory leaves lantern parts alone');
   assert.equal(banner(r.exp), 'Earned 32 EXP!');
   assert.equal(row(r.exp, 2).toString('ascii', 1, 10), 'Theron Lv');
   const charging = [0, 1, 2, 3].map(index => value(r.charging, 'victory_exp', 2, index));
@@ -82,7 +81,7 @@ test('Only the profiles that cross their threshold finish at the next level', ()
 
 test('Holding A through the finishing hit does not skip the victory messages', () => {
   const r = playGame({
-    actions: [...guard(), ...Array.from({ length: 22 }, () => ['press 3 a', 'pause 15']).flat(),
+    actions: [...encounter(), ...Array.from({ length: 22 }, () => ['press 3 a', 'pause 15']).flat(),
       'press 400 a', 'pause 1500'], until: ['btl_mode', 7],
     snapshots: { level: 300, field: 700 },
   });
@@ -117,7 +116,7 @@ test('The first battle preserves HP and inventory changed by the field menu', ()
       'pause 20', 'press 3 down', 'pause 30', 'press 3 down', 'pause 30', 'press 3 down', 'pause 40',
       'pause 20', 'press 3 a', 'pause 40', 'press 3 a', 'pause 40',
       'pause 30', 'press 3 b', 'pause 40', 'press 3 b', 'pause 40', 'press 3 b',
-      'pause 40', 'press 3 b', 'pause 60', 'press 3 b', 'pause 80', ...guard(), 'pause 500'],
+      'pause 40', 'press 3 b', 'pause 60', 'press 3 b', 'pause 80', ...briarwolfFight(1900), 'pause 1500'],
     until: ['btl_enemy', 58, 16],
     // Damage Kael after the party is live and before the potion confirm.
     seeds: [seed('550', 'btl_hp', 14, 2)], snapshots: { start: 0 },
@@ -143,7 +142,7 @@ test('A level-1 win presents each profile\'s own crossings without changing the 
 
 test('Losing restores the pre-fight party without crowns, experience, or level growth', () => {
   const r = playGame({
-    actions: [...guard(), 'pause 2500'], until: ['btl_mode', 7],
+    actions: [...encounter(), 'pause 2500'], until: ['btl_mode', 7],
     seeds: [0, 1, 2, 3].map(index => seed('550', 'btl_hp', 1, 2, index)),
     snapshots: { loss: 10, field: 500 },
   });

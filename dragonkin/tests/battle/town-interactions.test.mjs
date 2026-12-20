@@ -18,20 +18,31 @@ function run(commands, snapshots) {
   ], Object.keys(snapshots));
 }
 
-test('The outside of Kael’s house does not rest the party and the well leads directly to the dungeon', () => {
-  const { house, well, back } = run([
+test('The outside of Kael’s house does not rest the party and the forest well leads to the chamber', () => {
+  const house = run([
     'hold 720 1 up', 'hold 725 3 a',
+  ], { house: 740 }).house;
+  const townWell = run([
     ...position(750, 32, 193), 'hold 760 3 left', 'hold 770 3 a',
-    'hold 820 12 up',
-  ], { house: 740, well: 810, back: 870 });
+  ], { townWell: 820 }).townWell;
+  const { well, back } = captureTown(buildRom('dragonkin'), [
+    'frames 4000', 'pause 620',
+    'put 15 28', 'press 30 down', 'warp 0', 'pause 200',
+    'put 18 22', 'press 3 up', 'press 3 a', 'pause 80',
+    'press 20 up', 'pause 80',
+    'pause 2000',
+    'dump 1400 wram 0 131072 well',
+    'dump 1700 wram 0 131072 back',
+  ], ['well', 'back']);
   const story = readFileSync(new URL('../../build/story-field.inc', import.meta.url), 'utf8');
   assert.equal(value(house, 'facing'), 1);
   assert.equal(value(house, 'rest_phase'), 0);
   assert.equal(value(house, 'town_day', 2), 1);
+  assert.equal(value(townWell, 'map_id'), value(house, 'map_id'));
   assert.equal(value(well, 'map_id'), Number(story.match(/STORY_WELL_MAP (\d+)/)[1]));
   assert.equal(value(well, 'field_ui'), 0);
-  assert.equal(value(back, 'map_id'), value(house, 'map_id'));
-  assert.equal(value(back, 'player_x', 3) / 256, 36);
+  assert.equal(value(back, 'map_id'), 0);
+  assert.equal(value(back, 'player_x', 3) / 256, 18 * 16 + 4);
 });
 
 test('Board accepts a job, waits for deliberate delivery and pays exactly once', () => {

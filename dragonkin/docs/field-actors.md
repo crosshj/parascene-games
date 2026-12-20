@@ -1,0 +1,83 @@
+# Field actors and speech
+
+Use the elder for a permanent resident and Lyra or the wolf for a conditional one.
+The well is fixed terrain. The packer stamps it on BG1 and marks its cell solid.
+
+## Add a resident
+
+1. Choose a map and cell. Define its coordinates once. For Veyrwood, the packer
+   exports the elder's coordinates and `plateau-wolf.asm` defines the plateau cells.
+2. Write one presence predicate that checks the map and persistent quest flags.
+   Use it for drawing, interaction and collision. Permanent obstacles can use
+   the packed collision map. Check conditional ones in `StoryColOpen`.
+3. Allocate a 16×16 OBJ name and palette for the map. Its four 8×8 pieces use
+   names n, n+1, n+16 and n+17 in the same OBJ page. Upload the two strips
+   during forced blank in `LoadStoryMap`. Check the field return after battle.
+4. In the map's drawing routine, use `FieldActor x, y, name, attributes`.
+   It accepts tile coordinates, projects through the camera, clips all four
+   edges and updates both OAM tables. Call with A8 and X/Y16. It clobbers
+   A, X, Y and scratch $82–$8A. The caller selects visibility and facing.
+5. Open speech with `SceneOpen`. A resident stays in its world slot.
+   Reserve `SceneEntrance` for someone actually walking into the scene.
+6. Capture the new scene with the heaviest nearby overlay and markers. Check
+   both dialogue positions, camera edges, victory, returning and reloading.
+   Run `node --test tests/battle/field-actors.test.mjs` from dragonkin.
+
+## Field resource ownership
+
+Mode 3 uses BG1 for the scrolling 8bpp field. Its map occupies VRAM words
+$0000–$0FFF, graphics $1000–$5FFF, and OBJ starts at $6000. Speech uses
+the existing OBJ font. The battle display reloads its own graphics.
+
+| Field OBJ names | Owner |
+| --- | --- |
+| 0–31 | Walker |
+| 32–63 | Region lettering and marker glyphs |
+| 64, 66, 68 plus their three companion tiles each | Wolf, elder, Lyra |
+| 70–77 and 86–93 | Paired speech borders and left corners |
+| 78–79 and 94–95 | Scripted guest |
+| 96 onward | Digits, window art, text, dissolve frames and marker backdrop |
+
+The forest reserves CGRAM $90–$9F for party sprites. The packer permutes
+shared indices and colors together, including animation and Mode 7 pixels.
+It checks the forest terrain, crates and water against that reservation.
+Other maps can use those colors for terrain. Extend the packer's checked
+set before assigning OBJ palette 1 on another map. Palettes 2–5 belong
+to windows, 6 to the wolf and elder (colors 1–9 and 10–15), and 7 to Kael.
+
+OAM slots 0 and 1 hold the walker and guest. Speech consumes 94 more,
+leaving 32. A 28×4 sign leaves 14. Pairing the repeated border cells
+saves 28 slots. Transparent halves face away from the text rows.
+`ClaimFieldOam` rejects excess actors and markers are admitted in pairs.
+This prevents memory corruption but a crowded scanline can still drop
+sprites. Check 32 sprites and 34 tile columns per line in the emulator.
+The scanline test covers its captured scenes only.
+
+## The Song Before Dawn
+
+Kael gathers three parts outside town. Bram lights the square and Theron
+joins. Lio sends them to the plateau. Lyra joins before combat. Victory
+sets WOLF_BEATEN, removing only the wolf. Closing the well conversation
+sets VERSE_LYRA and WOLF_DONE, removing the resident Lyra and unlocking
+the elder. Mira joins at the well. Return to Lio and choose in the journal.
+Older saves with VERSE_LYRA already set skip the plateau.
+
+## Mode 7 encounters
+
+The field builder records the half-open resident range from `overlay_end` to
+`resident_end` before adding boss markers. `CaptureFieldActors` draws that
+range back to front, then slot 0 (Kael). Keep dialogue, guest entrances,
+toasts and markers outside the resident range.
+
+The capture reads live OBJ tiles 0–95 into $7E:B000–BBFF in VBlank. Keep
+all four pieces of each field actor inside that range. The compositor
+duplicates the affected terrain cells before writing opaque pixels, so
+a shared grass tile elsewhere stays unchanged. The transformed image
+uses field CGRAM directly. Hardware OBJ stays off during the swirl.
+
+Mode 7 has 255 usable tile names after the blank tile. Allow nine private
+tiles per actor for a 16×16 sprite crossing both cell boundaries. When
+adding residents, update the worst-case count in `pack_story_field.py`.
+The runtime skips a whole actor if a snapshot runs out of tile names.
+The field actor tests compare the visible sprites' 4bpp pixels against
+the actual Mode 7 VRAM for both the plateau and the well.

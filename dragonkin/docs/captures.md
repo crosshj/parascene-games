@@ -57,6 +57,17 @@ python3 tools/festival_walk.py > build/festival-walk.txt
 python3 tools/capture.py build/dragonkin.sfc --script build/festival-walk.txt --out build/festival-walk --symbols none
 ```
 
-The route uses the built town collision and warps, the editor's landmark positions and the walkthrough pathfinder. The host walks with controller inputs from Kael's home, fights the scripted guard, recruits Bram, hears both verses and teaches the village. It checks saved-state fields in WRAM relative to the moment the ending is chosen. Inspect `build/festival-walk/last.png` for the final screen. The festival Node tests cover diary writes and cold boots separately.
+The headless host places Kael near each landmark and uses controller inputs
+for interactions, warps and fights. The normal route gathers the three parts,
+recruits Theron, fights alongside Lyra, meets the elder and Mira, and teaches
+the village. It checks the final song flags, party order and bond rewards.
+Inspect `build/festival-walk/last.png` for the final screen. The festival tests
+cover diary writes and cold boots separately.
 
-To check party switching on this route, generate the script with `python3 tools/festival_walk.py --with-bram > build/festival-walk.txt`. The walkthrough switches Lyra for Bram after recruitment and verifies that teaching the village increases Bram's bond while Lyra's stays unchanged.
+For reserve switching, generate the script with
+`python3 tools/festival_walk.py --with-bram > build/festival-walk.txt`.
+This optional fixture enables Bram in the roster after Mira joins, then
+switches him in for Lyra and verifies that Bram receives the bond increase.
+
+See [Field actors and speech](field-actors.md) for sprite and palette ownership
+and the emulator tests for adding residents to an overworld map.
