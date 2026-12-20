@@ -7,7 +7,7 @@
 - The unchecked battle-menu work is a separate backlog in [PLAN_battle_menu.md](PLAN_battle_menu.md), including command navigation, battle items/skills/gems/team arts/dragon actions, and run/boss behavior. Continue from that checklist only if taking on the next battle slice.
 - The historical “Order of work” and “Acceptance” text below describes the original gate. The implementation status and checked lists above are the current record.
 
-Hand this to the implementing agent. It is the design for one slice of the SNES ROM. The browser prototype in [PROTOTYPE_dragonkin.md](PROTOTYPE_dragonkin.md) is the rules reference. [dragonkin-roadmap.html](dragonkin-roadmap.html) is the priority. [dragonkin-victory.html](dragonkin-victory.html) is the victory screen. Where those three disagree, follow the rule in **Which source wins**.
+Hand this to the implementing agent. It is the design for one slice of the SNES ROM. The browser prototype in [PROTOTYPE_dragonkin.md](PROTOTYPE_dragonkin.md) is the rules reference. [dragonkin-roadmap.html](dragonkin-roadmap.html) is the priority. Where those disagree, follow the rule in **Which source wins**.
 
 ## Order of work
 
@@ -31,7 +31,7 @@ Shops, crafting, formation, and saving stay later milestones. Equipping is in th
 ## Which source wins
 
 - **Experience is stored, and a win does not level the whole party.** The prototype’s win ([PROTOTYPE_dragonkin.md](PROTOTYPE_dragonkin.md), “A win”) announces 32 experience, does not store it, then gives every active character a level, a full heal, +3 max HP, +1 attack, and +4 MP. [PLAN_snes_port.md](PLAN_snes_port.md) (“Combat and Progression”) and [PLAN_battle_menu.md](PLAN_battle_menu.md) (“Run, loss, and victory”) reject that. Keep the 32 experience and 45 crowns. Apply a level only when that character’s own experience crosses the next threshold.
-- **The victory screen is the HTML mock, not the current banner.** [dragonkin-victory.html](dragonkin-victory.html) (“Victory sequence”, “HUD behavior”, “Implementation considerations”): keep the battlefield and the party panel, close the command menu, turn the right-hand gauges into experience gauges, and step through messages in the top window. Rewards are applied once, before the animation. The animation is not the source of truth. The reward presentation plays through automatically. Attribute detail stays on the field status screen. The numbers in that mock (120 EXP, gauge lengths, timing) are illustrative. Use the amounts in this plan.
+- **The victory screen keeps the battlefield and the party panel.** Close the command menu, turn the right-hand gauges into experience gauges, and step through messages in the top window. Rewards are applied once, before the animation. The animation is not the source of truth. The reward presentation plays through automatically. Attribute detail stays on the field status screen. Example EXP, gauge lengths, and timing are illustrative. Use the amounts in this plan.
 - **Items still cannot revive.** Prototype “Gems, equipment, crafting, and items”: Potion 25 HP, Herb 12 HP, Ether 12 MP, on a chosen living ally. Field use refuses 0 HP and refuses a full bar. One item is spent only on a successful use. Revive is rest, not an item.
 - **Rest at Kael’s home is free and includes the fallen.** The prototype’s only rest is Hunter’s Rest in Briarwild, 20 crowns, active party HP and MP, no mention of a revive. That place is unchanged. Kael’s home is the village recovery for this slice: no fee, full HP and MP, fallen allies stand back up.
 - **Personal defense stays unused in a fight.** Prototype “People”: armor defense is what a hit uses. The status screen shows the armor defense from the equipped armor file.
@@ -44,7 +44,7 @@ Shops, crafting, formation, and saving stay later milestones. Equipping is in th
 - One shared `btl_xp` word starts at 0. `LeaveFight` on a win adds 45 crowns and 32 experience and does not change level, max HP, or current HP. A loss restores the pre-fight snapshot of HP, MP, and item counts.
 - A win already dissolves the enemy, plays `PartyResultPose` in [../src/battle.asm](../src/battle.asm), and draws one top banner, `45 crowns` and `32 xp`, from `DrawBanner`. That banner is what this slice replaces.
 - There is no field menu. Start is unused on the field. A or B in front of a sign opens it (`StoryTalk`).
-- Veyrwood town is `build_veyrwood_town` in [../tools/pack_story_field.py](../tools/pack_story_field.py). Kael’s house is the solid `kael` cell at the north end of the north path. The opening spawn is the path tile one step south of it. The house has no warp and no sign. The south gate returns to the forest. The forest cottage enters the village. Do not add an interior map. [veyrwood-town-plan.html](veyrwood-town-plan.html) is the layout: “Kael’s house ends the north path.”
+- Veyrwood town is `build_veyrwood_town` in [../tools/pack_story_field.py](../tools/pack_story_field.py). Kael’s house is the solid `kael` cell at the north end of the north path. The opening spawn is the path tile one step south of it. The house has no warp and no sign. The south gate returns to the forest. The forest cottage enters the village. Do not add an interior map. Kael’s house ends the north path.
 
 ## Party record
 

@@ -159,4 +159,4 @@
 .define BTL_PREF_SRAM $701802
 .define BTL_PREF_MARK $701820
 .define BTL_PREF_MAGIC $5a
-.define wood_melt_buf $7F8000     ; 1536 bytes: transient masked 4bpp tiles (up to 48)
+.define wood_melt_buf $7F8000     ; 4000 bytes: transient masked 4bpp tiles (up to 125)

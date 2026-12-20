@@ -1182,12 +1182,12 @@ WoodStartMeltFresh:
 	sta.l wood_melt_rebase
 	lda #20
 	sta.l wood_melt_ticks
-	; Check unique tile count fits the 48-tile transient WRAM staging buffer.
+	; Check unique tile count fits the 125-tile transient WRAM staging buffer.
 	lda.l wood_melt_species
 	dec a
 	tax
 	lda.l WoodSpeciesUniqueCount,x
-	cmp #49
+	cmp #126
 	bcc WoodStartTileFits
 	jmp WoodStartMeltFallback
 WoodStartTileFits:

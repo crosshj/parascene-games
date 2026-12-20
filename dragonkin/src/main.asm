@@ -4302,6 +4302,7 @@ FrontOut:
 .include "victory.asm"
 
 ; White "!" on each boss tile of this map. Font tile 62 is the bang.
+; A black disk is written after the bang, so the bang stays in front.
 ; Lives beside BuildFieldOam so the field OAM builder can jsr here.
 ; Drawn only while the field is open, and after the menu sprites, so the
 ; Start menu still covers the mark. Scratch $0082 holds the screen position.
@@ -4385,9 +4386,29 @@ BossMarkPlace:
 	sta.l field_oam,x
 	xba
 	sta.l field_oam+1,x
+	sta $0083
 	lda #62
 	sta.l field_oam+2,x
 	lda #$3e
+	sta.l field_oam+3,x
+	rep #$20
+	.accu 16
+	txa
+	clc
+	adc #4
+	sta oam_pos
+	sep #$20
+	.accu 8
+	inc oam_n
+	; Same place, one sprite behind the bang. Lower OAM index wins.
+	ldx oam_pos
+	lda $0082
+	sta.l field_oam,x
+	lda $0083
+	sta.l field_oam+1,x
+	lda #BOSS_BACK_TILE
+	sta.l field_oam+2,x
+	lda #BOSS_BACK_ATTR
 	sta.l field_oam+3,x
 	rep #$20
 	.accu 16

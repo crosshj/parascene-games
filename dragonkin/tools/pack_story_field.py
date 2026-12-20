@@ -148,6 +148,10 @@ CELLS = {
     "D": ("over", 848, False),
     "E": ("over", 848, False),
     "C": ("dun", 462, False),
+    # Walkable black outside the wall, used as a sky gate.
+    "H": ("dun", 289, False),
+    # Stone column beside that opening.
+    "I": ("dun", 61, True),
     "a": ("over", 734, True),
     "b": ("over", 735, True),
     "c": ("over", 761, True),
@@ -371,6 +375,13 @@ def column(grid, x, y0, y1, kind):
         grid[y][x] = kind
 
 
+def sky_gate(grid, x, y):
+    """A black opening in the wall, with a stone column on each side."""
+    grid[y][x] = "H"
+    grid[y][x - 1] = "I"
+    grid[y][x + 1] = "I"
+
+
 def row(grid, y, x0, x1, kind):
     for x in range(x0, x1 + 1):
         grid[y][x] = kind
@@ -578,7 +589,7 @@ def resolve_walls(grid):
     """Face the wall tile into the room, the way the sample maps do."""
     height = len(grid)
     width = len(grid[0])
-    open_cells = {"F", "C", "M"}
+    open_cells = {"F", "C", "M", "H"}
 
     def is_open(x, y):
         return 0 <= x < width and 0 <= y < height and grid[y][x] in open_cells
@@ -1214,7 +1225,9 @@ def build_briarwild():
     put(grid, 16, 3, "N")
     put(grid, 18, 13, "N")
     put(grid, 15, 22, "N")
-    put(grid, 6, 14, "N")
+    # The west-road boss mark sits on (6, 14). The sign stays one tile west
+    # so facing the mark starts the fight instead of opening the sign.
+    put(grid, 5, 14, "N")
     put(grid, 17, 7, "N")
     scatter_grass(grid)
     return {
@@ -1227,7 +1240,7 @@ def build_briarwild():
             (16, 3, "Thornpath|North to Veyrwood"),
             (18, 13, "Hunters Rest|The yard is east"),
             (15, 22, "Root-crowned gate|South to the Ashen Coast"),
-            (6, 14, "The first road|West, when you are ready"),
+            (5, 14, "The first road|West, when you are ready"),
             (17, 7, "A path that stops|Not the way through"),
         ],
     }
@@ -1342,7 +1355,7 @@ def build_maps():
     house(grid, 18, 6)
     grid[12][29] = "P"
     grid[23][15] = "D"
-    grid[1][15] = "F"
+    grid[1][15] = "C"
     grid[0][15] = "F"
     grid[12][8] = "C"
     maps.append({
@@ -1438,20 +1451,20 @@ def build_maps():
     carve_border(grid, "F", "B")
     column(grid, 15, 2, 14, "F")
     house(grid, 10, 6)
-    grid[15][15] = "F"
-    grid[1][15] = "F"
+    sky_gate(grid, 15, 0)
+    sky_gate(grid, 15, 15)
     maps.append({
         "name": "aetherion",
         "region": "sky",
         "grid": grid,
         "spawn": (15, 8),
-        "warps": [(15, 15, 7, 15, 2, 0), (15, 1, 15, 12, 22, 0)],
+        "warps": [(15, 15, 7, 15, 2, 0), (15, 0, 15, 12, 22, 0)],
     })
 
     grid = blank(24, 24, "F")
     carve_border(grid, "F", "B")
     column(grid, 12, 2, 22, "F")
-    grid[23][12] = "F"
+    sky_gate(grid, 12, 23)
     maps.append({
         "name": "dominion",
         "region": "sky",
@@ -1514,6 +1527,7 @@ def build_maps():
         item.setdefault("signs", [])
         item.setdefault("title", TITLES.get(item["name"], item["name"].replace("-", " ").upper()))
         check_signs(item)
+    check_boss_signs(maps)
     for index, item in enumerate(maps):
         height = len(item["grid"])
         width = len(item["grid"][0])
@@ -1542,6 +1556,21 @@ def build_maps():
                         continue
                     raise ValueError(f"{item['name']} lands on a warp in {other['name']}")
     return maps
+
+
+def check_boss_signs(maps):
+    """A boss mark and a sign cannot share a tile. Facing that tile opens the sign."""
+    import json
+    path = Path(__file__).resolve().parents[1] / "data" / "battle-formations.json"
+    sites = json.loads(path.read_text(encoding="utf-8")).get("boss_sites", [])
+    for site in sites:
+        item = maps[site["map"]]
+        tile = (site["x"], site["y"])
+        signs = {(x, y) for x, y, _text in item.get("signs", [])}
+        if tile in signs:
+            raise ValueError(
+                f"{item['name']} boss {site['encounter']} shares sign tile {tile}"
+            )
 
 
 def check_signs(item):
@@ -1661,6 +1690,26 @@ def encode_4bpp(tile):
                 if color & (1 << plane):
                     planar[(y * 2 if plane < 2 else 16 + y * 2) + (plane & 1)] |= mask
     return planar
+
+
+def build_boss_back():
+    """One 8x8 sprite. Black disk behind the boss bang, walker palette color 4."""
+    rows = (
+        "..####..",
+        ".######.",
+        "########",
+        "########",
+        "########",
+        "########",
+        ".######.",
+        "..####..",
+    )
+    tile = [0] * 64
+    for y, row in enumerate(rows):
+        for x, bit in enumerate(row):
+            if bit == "#":
+                tile[y * 8 + x] = 4
+    return encode_4bpp(tile)
 
 
 def build_font():
@@ -2159,6 +2208,11 @@ def bake(out):
     actor_chr = actor_chr + font_chr + peon_chr + digit_chr + window_chr
     if actor_chr[96 * 32:106 * 32] != digit_chr:
         raise ValueError("damage digits are not at their advertised OBJ tile names 96-105")
+    # Tile 511 is the blank OBJ name at VRAM word $7FF0.
+    boss_back_tile = len(actor_chr) // 32
+    if boss_back_tile >= 511:
+        raise ValueError(f"boss mark backdrop tile {boss_back_tile} reaches the blank OBJ tile")
+    actor_chr = actor_chr + build_boss_back()
     (out / "story.chr").write_bytes(chr_data)
     (out / "story.pix").write_bytes(pix)
     town_item = next(item for item in maps if item["name"] == "veyrwood-town")
@@ -2253,6 +2307,8 @@ def bake(out):
         f".define FIRST_TOWN_INTERIOR {town_item['index'] + 1}",
         f".define TOWN_HOME_MAP {next(item['index'] for item in maps if item.get('role') == 'kael')}",
         f".define TOWN_FARM_MAP {next(item['index'] for item in maps if item.get('role') == 'farm')}",
+        f".define BOSS_BACK_TILE {boss_back_tile & 0xff}",
+        f".define BOSS_BACK_ATTR {0x3f if boss_back_tile >= 256 else 0x3e}",
         "",
         ".bank 11 slot 0",
         ".org $0000",

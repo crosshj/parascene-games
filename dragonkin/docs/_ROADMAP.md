@@ -40,15 +40,13 @@ Add operations as scenes need them, including encounter selection, actor movemen
 
 ### B. Encounter-driven battles
 
-[Woodland encounters](../src/woodland.asm) select formations from the [enemy sheet](battle-sprites.md) and read stats from [pack_rules.py](../tools/pack_rules.py). The scripted guard still has its own renderer. The [Watchtower Warden](../data/enemies/watchtower-warden.json) has a definition, but its speed is undefined.
+[Woodland encounters](../src/woodland.asm) already select formations from the [enemy sheet](battle-sprites.md) and read stats from [pack_rules.py](../tools/pack_rules.py). The lantern-guard fight and the boss tiles use that same engine. The [Watchtower Warden](../data/enemies/watchtower-warden.json) has a playtest speed.
 
-Connect these pieces. An encounter ID should select enemy statistics, graphics, background, music, behavior, rewards, boss phases, and victory and defeat consequences. Validate required values such as ATB speed before enabling an encounter.
-
-Make the forest encounter and the Warden use the same engine. Preserve the existing Briarwolf regression tests and add a boss that can be lost and retried. Use the [first battle plan](PLAN_battle.md), [battle menu plan](PLAN_battle_menu.md), [sprite constraints](battle-sprites.md), and [victory design](dragonkin-victory.html) alongside the implementation.
+An encounter ID should also select boss phases, and victory and defeat consequences. Validate required values such as ATB speed before enabling an encounter. A boss can be lost and retried. Only victory should advance the story. Use the [first battle plan](PLAN_battle.md), [battle menu plan](PLAN_battle_menu.md), and [sprite constraints](battle-sprites.md) alongside that work.
 
 ### C. Campaign persistence
 
-Extend the [v4 diary](../src/town-save.asm) to record boss victories, the awakening, later chapter decisions and persistent world changes such as collected treasures. Define safe resume points beyond Kael's home. Preserve older saves and test invalid records, defeat, retry and reload after victory.
+The [diary](../src/town-save.asm) already saves the map, facing, and field coordinates, and older slots still load. Extend it to record boss victories, the awakening, later chapter decisions and persistent world changes such as collected treasures. Test invalid records, defeat, retry and reload after a boss victory.
 
 ### D. From map editing to game authoring
 
@@ -84,11 +82,10 @@ The current town pickups and scripted Briarwolf fight let players finish *A Fest
 | Order | Work | Completion test |
 |---:|---|---|
 | 1 | Balance shop prices | Quest rewards give players a meaningful choice between supplies and upgrades. |
-| 2 | Extend forest encounter selection to bosses | The same engine runs forest enemies and the Warden independently of the trigger. |
-| 3 | Connect the Watchtower route and boss | The player can reach the Warden, lose, retry and win. Only victory advances the story. |
-| 4 | Return to the elder and awaken Ember Wyrm | The player can use the newly unlocked command in a subsequent battle. |
-| 5 | Extend the diary and automated walkthrough | A fresh game reaches the awakening through ordinary inputs. Continue preserves the unlock and prevents duplicate rewards. |
-| 6 | Playtest the opening on a second emulator or hardware | Check pacing, navigation, audio, menu and rest interactions, difficulty and diary persistence. |
+| 2 | Gate the Watchtower on the story | The player can reach the Warden, lose, retry and win. Only victory advances the story. |
+| 3 | Return to the elder and awaken Ember Wyrm | The player can use the newly unlocked command in a subsequent battle. |
+| 4 | Extend the diary and automated walkthrough | A fresh game reaches the awakening through ordinary inputs. Continue preserves the unlock and prevents duplicate rewards. |
+| 5 | Playtest the opening on a second emulator or hardware | Check pacing, navigation, audio, menu and rest interactions, difficulty and diary persistence. |
 
 Defer additional standalone gameplay systems until this sequence works.
 
@@ -305,7 +302,7 @@ Give characters, enemies, buildings and quests stable identities independent of 
 
 ### Documentation drift
 
-Several plans describe systems that have since been substantially implemented. Keep the existing plans as design history and subsystem references, including the [field menu and rest handoff](PLAN_field_menu_and_rest.md). Keep [STATUS.md](STATUS.md) current and add two references as the project grows.
+Keep the existing plans as design history and subsystem references, including the [field menu and rest handoff](PLAN_field_menu_and_rest.md). Keep [STATUS.md](STATUS.md) current and add two references as the project grows.
 
 | Proposed document | Purpose |
 |---|---|
