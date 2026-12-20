@@ -1,6 +1,6 @@
 # The Last Dragonkin — SNES development roadmap
 
-See [working status](STATUS.md) for implemented features and verification notes.
+See [working status](STATUS.md) for implemented features and verification notes. The story order for the SNES version is [CANONICAL_path.md](CANONICAL_path.md).
 
 **Next milestone — The First Awakening**
 
@@ -83,7 +83,7 @@ Kael collects the wick, glass and frame in any order outside Veyrwood. The frame
 |---:|---|---|
 | 1 | Balance shop prices | Quest rewards give players a meaningful choice between supplies and upgrades. |
 | 2 | Gate the Watchtower on the story | The player can reach the Warden, lose, retry and win. Only victory advances the story. |
-| 3 | Return to the elder and awaken Ember Wyrm | The player can use the newly unlocked command in a subsequent battle. |
+| 3 | Awaken Ember Wyrm at the top of the watchtower, as set out in [CANONICAL_path.md](CANONICAL_path.md) | The player can use the newly unlocked command in a subsequent battle. |
 | 4 | Extend the diary and automated walkthrough | A fresh game reaches the awakening through ordinary inputs. Continue preserves the unlock and prevents duplicate rewards. |
 | 5 | Playtest the opening on a second emulator or hardware | Check pacing, navigation, audio, menu and rest interactions, difficulty and diary persistence. |
 

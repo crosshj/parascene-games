@@ -55,12 +55,14 @@ The scanline test covers its captured scenes only.
 
 ## The Song Before Dawn
 
+The story order is in [CANONICAL_path.md](CANONICAL_path.md).
+
 Kael gathers three parts outside town. Bram lights the square and Theron
 joins. Lio sends them to the plateau. Lyra joins before combat. Victory
 sets WOLF_BEATEN, removing only the wolf. Closing the well conversation
 sets VERSE_LYRA and WOLF_DONE, removing the resident Lyra and unlocking
-the elder. Mira joins at the well. Return to Lio and choose in the journal.
-Older saves with VERSE_LYRA already set skip the plateau.
+the elder. Mira joins at the well. Return to Lio and choose in his
+conversation. Older saves with VERSE_LYRA already set skip the plateau.
 
 ## Mode 7 encounters
 

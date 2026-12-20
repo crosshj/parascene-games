@@ -1,5 +1,7 @@
 # The Last Dragonkin — what the game is
 
+> The story order for the SNES version is [CANONICAL_path.md](CANONICAL_path.md). This file describes the browser prototype.
+
 This file is the game in `dragonkin/browser-prototype/index.html`, for a version of that game on another machine. Words in backticks are lines the game speaks or writes down. `{name}`, `{n}`, and `{place}` stand in for a value filled in at the time. Page titles, button captions, build numbers, and the web page’s controls are left out. The plot retelling is [STORY_dragonkin.md](STORY_dragonkin.md). When they differ, this file is the game.
 
 The game is one morning in Veyrwood, the night the village falls, and the first answers in the forest and on the coast. It stops after Ilyan Vey stays at the refuge. Era II and Era III are named and have no quests. Nothing sets chapter 2.

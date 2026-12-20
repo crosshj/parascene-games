@@ -1,5 +1,7 @@
 # The Last Dragonkin — how the prototype plays
 
+> The story order for the SNES version is [CANONICAL_path.md](CANONICAL_path.md). This file describes the browser prototype.
+
 The playable story is one morning in Veyrwood, the night the village falls, and the first answers the survivors find in the forest. It stops there. The seven-year timeskip and every later region stay sealed.
 
 This is the story as the browser prototype in `dragonkin/browser-prototype/index.html` actually runs it. Era II and Era III are named on the world map and have no quests. Stats, prices, spoken lines, and the rules the program actually applies are in [PROTOTYPE_dragonkin.md](PROTOTYPE_dragonkin.md).

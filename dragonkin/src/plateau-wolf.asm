@@ -419,7 +419,7 @@ PlateauToastMiss:
 PlateauHello: .db "LYRA",4," The north path is",1,"quiet for now.",0,0
 PlateauWaitSong: .db "LYRA",4," Hear Lio in the",1,"square, then come back.",0,0
 PlateauWolfTalk:
-	.db "LYRA",4," This wolf came",1,"down from the ridge.",0
+	.db "LYRA",4," Something must've",1,"driven it off the ridge.",0
 	.db "LYRA",4," Help me drive it",1,"back. I'll fight with you.",0
 	.db "Lyra joined the party.",0,0
 PlateauWellText:
