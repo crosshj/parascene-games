@@ -767,7 +767,7 @@ FrameRow:
 FrameCell:
 	jsr FrameTile
 	.accu 8
-	sta $2118
+	sta $2180
 	jsr FrameAttr
 	.accu 8
 	iny
@@ -840,9 +840,10 @@ FrameAttr:
 	asl a
 	asl a
 	ora #$22
-	sta $2119
+	sta $2180
 	rts
 
+; Seed the permanent frame in WRAM. BattlePaint uploads it with the text.
 FrameAddr:
 	rep #$20
 	.accu 16
@@ -858,13 +859,14 @@ FrameAddr:
 	and #$00ff
 	clc
 	adc $64
+	asl a
 	clc
-	adc #BTL_BG2_MAP
-	sta $2116
+	adc #((btl_tiles & $ffff)-BTL_BG2_MENU_FIRST_ROW*64)
+	sta $2181
 	sep #$20
 	.accu 8
-	lda #$80
-	sta $2115
+	lda #1
+	sta $2183
 	rts
 
 .include "battle-menu.asm"

@@ -203,6 +203,13 @@ add_custom_command(
 	VERBATIM)
 add_custom_target(sram-audio-probe DEPENDS "${SRAM_PROBE_ROM}")
 
+set(CARDS_INC "${PACK_DIR}/cards.inc")
+add_custom_command(OUTPUT "${CARDS_INC}"
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_cards.py"
+        "${CMAKE_CURRENT_SOURCE_DIR}/data/story/cards.json" "${CARDS_INC}"
+    DEPENDS tools/pack_cards.py data/story/cards.json
+    VERBATIM)
+
 add_custom_command(
 	OUTPUT "${ROM}"
 	WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/.."
@@ -245,7 +252,7 @@ add_custom_command(
 		--actor-pal "${PACK_DIR}/story-actor.pal"
 	COMMAND "${CMAKE_COMMAND}" -E copy_if_different
 		"${DEV_ROM}" "${DISC_DIR}/dragonkin-dev.sfc"
-	DEPENDS "${RULES_INC}"
+	DEPENDS "${RULES_INC}" "${CARDS_INC}"
 		"${CMAKE_CURRENT_SOURCE_DIR}/src/main.asm"
 		"${CMAKE_CURRENT_SOURCE_DIR}/src/battle.asm"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/woodland.asm"

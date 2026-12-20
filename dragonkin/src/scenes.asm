@@ -103,6 +103,152 @@ ScenePublish:
 	sec
 	rtl
 
+; Mode 3 intertitles. Enter from black with story font resident.
+; CardLine takes a tile row (0-27), ink and up to 32 ASCII characters.
+; PlayCard takes hold frames, frames per brightness step and black pause.
+.define CARD_WHITE $0000
+.define CARD_MUTED $0400
+.macro CardLine
+	bra @draw\@
+@text\@:
+	.db \3
+@draw\@:
+	rep #$20
+	.accu 16
+	lda #$5800+32*\1+((32-(@draw\@-@text\@))/2)
+	sta $2116
+	sep #$20
+	.accu 8
+	ldy #0
+@next\@:
+	tya
+	tax
+	lda.l @text\@,x
+	tax
+	lda.l MenuGlyph,x
+	sta $2118
+	lda #(\2 >> 8)
+	sta $2119
+	iny
+	cpy #@draw\@-@text\@
+	bne @next\@
+.endm
+
+.macro PlayCard
+	lda #\2
+	sta.l scene_tick
+	jsr CardReveal
+	rep #$10
+	.index 16
+	ldx #\1
+@hold\@:
+	wai
+	dex
+	bne @hold\@
+	sep #$10
+	.index 8
+	jsr CardHide
+	ldx #\3
+@pause\@:
+	wai
+	dex
+	bne @pause\@
+.endm
+
+.include "cards.inc"
+
+EndCards:
+	lda #0
+	sta.l field_ui
+	jsl RestoreAfterTitleCards
+	rtl
+
+BeginCards:
+	sei
+	stz $4200
+	stz $420c
+	lda #$80
+	sta $2100
+	lda #TITLE_CARD_UI
+	sta.l field_ui
+	lda #3
+	sta $2105
+	lda #$60
+	sta $210b
+	lda #$58
+	sta $2108
+	lda #2
+	sta $212c
+	stz $212d
+	stz $210f
+	stz $210f
+	stz $2110
+	stz $2110
+	; Both palettes black out the menu glyph's scanline fills.
+	stz $2121
+	ldx #0
+CardPalette:
+	lda.l CardColors,x
+	sta $2122
+	inx
+	cpx #64
+	bne CardPalette
+ClearCard:
+	stz $4200
+	lda #$80
+	sta $2100
+	sta $2115
+	rep #$30
+	.accu 16
+	.index 16
+	lda #$5800
+	sta $2116
+	ldx #1024
+	lda #MENU_FILL
+CardBlank:
+	sta $2118
+	dex
+	bne CardBlank
+	sep #$30
+	.accu 8
+	.index 8
+	rts
+
+CardReveal:
+	stz $2100
+	lda #$81
+	sta $4200
+	cli
+	ldx #0
+CardUp:
+	jsr CardStep
+	inx
+	cpx #16
+	bne CardUp
+	rts
+CardHide:
+	ldx #15
+CardDown:
+	jsr CardStep
+	dex
+	bpl CardDown
+	rts
+CardStep:
+	lda.l scene_tick
+	tay
+CardWait:
+	wai
+	dey
+	bne CardWait
+	txa
+	sta $2100
+	rts
+CardColors:
+	.dsb 30,0
+	.dw $7fff
+	.dsb 30,0
+	.dw $6318
+
 SceneInput:
 	.accu 8
 	.index 8

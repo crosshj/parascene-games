@@ -1,0 +1,14 @@
+{
+  "defaults": { "width": 28, "spacing": 3, "fade": 0.5, "pause": 0.4 },
+  "sequences": {
+    "Prologue": [
+      { "heading": "Chapter 1", "text": "Before The Ashes", "hold": 3.5 },
+      { "text": "Raiders from the north prepare to attack Veyrwood.", "hold": 4.5, "fade": 0.33 },
+      {
+        "heading": "Meanwhile,",
+        "text": "the people of the village busy themselves for the annual Lantern Festival...",
+        "spacing": 2, "hold": 6, "fade": 0.33, "pause": 0.6
+      }
+    ]
+  }
+}

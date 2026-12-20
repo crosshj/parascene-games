@@ -188,7 +188,7 @@
 .define btl_left $7F0290
 .define btl_right $7F02E0
 .define btl_scratch $7F0360
-.define btl_tiles $7F0380
+.define btl_tiles ui_map ; battle owns the first eight rows of field UI scratch
 ; Scratch for the Mode 7 capture. It runs with NMI off, before the next joypad read.
 .define cap_n $0140
 .define cap_finex $0142
@@ -458,19 +458,7 @@ StartFieldDev:
 	jsr EnterField
 .ifdef STORY_ATLAS
 	jsl DiaryContinue
-	lda.l field_ui
-	bne StartFieldReady
-	jsl BuildFieldOam
-	.accu 8
-	jsr FlushFieldPpu
-	.accu 8
-	lda #$00
-	sta $2100
-	lda #$81
-	sta $4200
-	cli
-	jsl FadeFromBlack
-StartFieldReady:
+
 .endif
 	jmp Hold
 
@@ -1995,6 +1983,22 @@ RevealLoadedField:
 	plp
 	rtl
 
+RestoreAfterTitleCards:
+	sep #$30
+	.accu 8
+	.index 8
+	jsr RestoreFieldDisplay
+	.accu 8
+	lda #WARP_FADE
+	sta warp_effect
+	stz $2100
+	lda #$81
+	sta $4200
+	cli
+	jsl FadeFromBlack
+	stz warp_effect
+	rtl
+
 CloseFieldScreen:
 	php
 	sep #$30
@@ -2863,6 +2867,10 @@ FieldDraw:
 	jsl ChartPulse
 	bra FieldUiLit
 FieldNormalUi:
+	cmp #TITLE_CARD_UI
+	bne FieldPaintMenu
+	jmp FieldBrightDone
+FieldPaintMenu:
 	jsl FieldMenuPaint
 FieldUiLit:
 	.accu 16

@@ -861,7 +861,7 @@ CommitHave:
 	sta.l btl_phase,x
 	jsr HandOff
 	.accu 8
-	jmp Compose
+	rts
 
 OpenPhases:
 	.accu 8
@@ -1486,6 +1486,7 @@ InMelt:
 	jsr MeltStep
 	.accu 8
 InOut:
+	; Publish once after both the ATB update and input handling.
 	jsr Compose
 	.accu 8
 	plp
@@ -1566,7 +1567,7 @@ DoRoot:
 	jsr CycleReady
 	.accu 8
 	bcc RootUp
-	jmp Compose
+	rts
 RootRight:
 	lda edge+1
 	and #$01
@@ -1575,7 +1576,7 @@ RootRight:
 	jsr CycleReady
 	.accu 8
 	bcc RootUp
-	jmp Compose
+	rts
 RootUp:
 	lda edge+1
 	and #$08
@@ -1590,7 +1591,7 @@ RootStore:
 	sta.l btl_cmd
 	jsr ClearNote
 	.accu 8
-	jmp Compose
+	rts
 RootDown:
 	lda edge+1
 	and #$04
@@ -1628,7 +1629,7 @@ OpenFight:
 	jsr PrefRestoreEnemy
 	jsr ClearNote
 	.accu 8
-	jmp Compose
+	rts
 
 OpenMagic:
 	.accu 8
@@ -1661,7 +1662,7 @@ MagicOpen:
 	sta.l btl_mode
 	jsr ClearNote
 	.accu 8
-	jmp Compose
+	rts
 
 OpenSkill:
 	.accu 8
@@ -1705,7 +1706,7 @@ SkillOpen:
 	sta.l btl_mode
 	jsr ClearNote
 	.accu 8
-	jmp Compose
+	rts
 
 OpenItems:
 	.accu 8
@@ -1727,7 +1728,7 @@ OpenItems:
 	sta.l btl_mode
 	jsr ClearNote
 	.accu 8
-	jmp Compose
+	rts
 
 PushKind:
 	.accu 8
@@ -1814,7 +1815,7 @@ ListStore:
 	sta.l btl_row
 	jsr ClearNote
 	.accu 8
-	jmp Compose
+	rts
 ListDown:
 	lda edge+1
 	and #$04
@@ -1920,7 +1921,7 @@ OpenEnemy:
 	jsr PrefRestoreEnemy
 	jsr ClearNote
 	.accu 8
-	jmp Compose
+	rts
 
 OpenAlly:
 	.accu 8
@@ -1948,19 +1949,30 @@ AllyOpen:
 	jsr PrefRestoreAlly
 	jsr ClearNote
 	.accu 8
-	jmp Compose
+	rts
 
 GoBack:
 	.accu 8
 	lda #SFX_BACK
 	jsl PlayEffect
-	lda.l btl_from
-	sta.l btl_mode
+	; Only target pickers have a variable parent. Lists always close to
+	; the command cursor, even after visiting a target and returning.
+	lda.l btl_mode
+	cmp #MODE_ENEMY
+	beq BackFromTarget
+	cmp #MODE_ALLY
+	beq BackFromTarget
+	lda #MODE_ROOT
+	bra BackSetMode
+BackFromTarget:
 	lda.l btl_keep
 	sta.l btl_row
+	lda.l btl_from
+BackSetMode:
+	sta.l btl_mode
 	jsr ClearNote
 	.accu 8
-	jmp Compose
+	rts
 
 DoEnemy:
 	jsl WoodCycle
@@ -1984,7 +1996,7 @@ DoAlly:
 	lda #$ff
 	jsr AllyMove
 	.accu 8
-	jmp Compose
+	rts
 AllyDown:
 	lda edge+1
 	and #$04
@@ -1992,7 +2004,7 @@ AllyDown:
 	lda #$01
 	jsr AllyMove
 	.accu 8
-	jmp Compose
+	rts
 AllyA:
 	jsr PressedA
 	.accu 8
@@ -2073,7 +2085,7 @@ ResSkill:
 	.accu 8
 	bcs ResSkillGo
 	NoteMsg MsgNope
-	jmp Compose
+	rts
 ResSkillGo:
 	lda #ACT_SKILL
 	sta.l btl_pend
@@ -2086,7 +2098,7 @@ ResGem:
 	.accu 8
 	bcs ResGemGo
 	NoteMsg MsgNope
-	jmp Compose
+	rts
 ResGemGo:
 	jmp CommitTurn
 
@@ -2097,7 +2109,7 @@ ResDawn:
 	.accu 8
 	bcc ResDawnGo
 	NoteMsg MsgNope
-	jmp Compose
+	rts
 ResDawnGo:
 	lda #ACT_DAWN
 	sta.l btl_pend
@@ -2110,7 +2122,7 @@ ResTide:
 	.accu 8
 	bcc ResTideGo
 	NoteMsg MsgNope
-	jmp Compose
+	rts
 ResTideGo:
 	lda #ACT_TIDE
 	sta.l btl_pend
@@ -2142,7 +2154,7 @@ AllyLive:
 	.accu 8
 	bcs AllyHeal
 	NoteMsg MsgNope
-	jmp Compose
+	rts
 AllyHeal:
 	lda.l btl_row
 	tax
@@ -2150,7 +2162,7 @@ AllyHeal:
 	.accu 8
 	bcc AllyHealGo
 	NoteMsg MsgFull
-	jmp Compose
+	rts
 AllyHealGo:
 	jmp CommitTurn
 
@@ -2162,7 +2174,7 @@ AllyItem:
 	lda.l btl_pot,x
 	bne AllyHave
 	NoteMsg MsgNone
-	jmp Compose
+	rts
 AllyHave:
 	lda.l btl_pending_arg
 	cmp #2
@@ -2173,7 +2185,7 @@ AllyHave:
 	.accu 8
 	bcc AllyDrink
 	NoteMsg MsgFull
-	jmp Compose
+	rts
 AllyDrink:
 	jmp CommitTurn
 AllyEther:
@@ -2183,7 +2195,7 @@ AllyEther:
 	cmp.l btl_maxmp,x
 	bcc EtherRoom
 	NoteMsg MsgFull
-	jmp Compose
+	rts
 EtherRoom:
 	jmp CommitTurn
 
@@ -2233,7 +2245,7 @@ HoldMode:
 	sta.l btl_mode
 	lda #40
 	sta.l btl_hold
-	jmp Compose
+	rts
 
 BeginRun:
 	.accu 8
@@ -2244,7 +2256,7 @@ BeginRun:
 	sta.l btl_mode
 	lda #180
 	sta.l btl_hold
-	jmp Compose
+	rts
 
 FinishMsg:
 	.accu 8
@@ -2276,7 +2288,7 @@ FinishWin:
 	lda #SONG_FANFARE
 	jsl PlaySongFar
 	.accu 8
-	jmp Compose
+	rts
 FinishAfter:
 	lda #$00
 	sta.l btl_actor
@@ -2290,13 +2302,13 @@ FinishAfter:
 	sta.l btl_mode
 	lda #180
 	sta.l btl_hold
-	jmp Compose
+	rts
 FinishRoot:
 	lda #MODE_ROOT
 	sta.l btl_mode
 	jsr ClearNote
 	.accu 8
-	jmp Compose
+	rts
 
 Advance:
 	.accu 8
@@ -2312,7 +2324,7 @@ AdvanceRoot:
 	sta.l btl_mode
 	jsr ClearNote
 	.accu 8
-	jmp Compose
+	rts
 
 SkipDead:
 	.accu 8
@@ -2351,7 +2363,7 @@ EnemyPhase:
 	sta.l btl_mode
 	lda #180
 	sta.l btl_hold
-	jmp Compose
+	rts
 EnemyHit:
 	lda #4
 	sta.l btl_busy
@@ -3747,275 +3759,89 @@ PutRaw:
 	sta [line_c],y
 	rts
 
-; A cell-by-cell upload does not finish before the picture turns back on, so the
-; last menu row never reaches VRAM. Compose already built the words. Vblank
-; only starts the DMA.
+; Transfer both windows, including all borders, as one contiguous block.
 BattlePaint:
 	php
-	sep #$30
+	sep #$20
 	.accu 8
-	.index 8
 	lda #$80
 	sta $2115
-	ldy #$00
-DmaRow:
-	phy
-	jsr DmaLeft
+	rep #$20
+	.accu 16
+	lda #BTL_BG2_MAP+BTL_BG2_MENU_FIRST_ROW*32
+	sta $2116
+	lda #(btl_tiles & $ffff)
+	sta $4302
+	lda #BTL_BG2_MENU_ROWS*64
+	sta $4305
+	sep #$20
 	.accu 8
-	ply
-	phy
-	jsr DmaRight
-	.accu 8
-	ply
-	iny
-	cpy #$06
-	bne DmaRow
-	jsr PopFrame
-	.accu 8
+	lda #$7f
+	sta $4304
+	lda #1
+	sta $4300
+	lda #$18
+	sta $4301
+	lda #1
+	sta $420b
 	lda.l btl_mode
 	cmp #MODE_RESULT
 	bne PaintClear
 	jsr BannerDma
-	.accu 8
 PaintClear:
-	lda #$00
+	lda #0
 	sta.l btl_dirty
 	plp
 	rtl
 
-; Command window: same 64px height as the menu. Its left edge is one tile
-; in from the enemy window, and its right edge stops one tile short of the
-; enemy window's right border. Closing it puts the top and bottom back.
+; ExpandTiles overwrites both inner sides with text every frame. Restore
+; the four corner cells when closed, or overlay the inset command frame.
 PopFrame:
-	php
-	sep #$30
-	.accu 8
-	.index 8
 	lda.l btl_mode
-	cmp #MODE_HOLD
-	beq PopShut
-	cmp #MODE_RESULT
-	beq PopShut
-	cmp #MODE_IDLE
-	beq PopShut
-	cmp #MODE_MELT
-	beq PopShut
-	cmp #MODE_ENEMY
-	beq PopShut
+	beq PopOpen
+	cmp #MODE_SKILL
+	bcc PopClosed
 	cmp #MODE_ALLY
-	beq PopShut
-	lda #20
-	sta $60
-	lda #1
-	jsr PopCol
-	.accu 8
+	bcc PopOpen
+PopClosed:
+	lda #MENU_T
+	sta.l btl_tiles+2
+	sta.l btl_tiles+22
+	lda #MENU_B
+	sta.l btl_tiles+448+2
+	sta.l btl_tiles+448+22
+	rts
+PopOpen:
 	lda #MENU_TL
-	jsr PopTile
-	.accu 8
-	ldy #9
-PopTop:
-	lda #MENU_T
-	jsr PopTile
-	.accu 8
-	dey
-	bne PopTop
+	sta.l btl_tiles+2
 	lda #MENU_TR
-	jsr PopTile
-	.accu 8
-	lda #21
-	sta $60
-PopSide:
-	lda #1
-	jsr PopCol
-	.accu 8
-	lda #MENU_L
-	jsr PopTile
-	.accu 8
-	lda #11
-	jsr PopCol
-	.accu 8
-	lda #MENU_R
-	jsr PopTile
-	.accu 8
-	inc $60
-	lda $60
-	cmp #27
-	bcc PopSide
-	lda #1
-	jsr PopCol
-	.accu 8
+	sta.l btl_tiles+22
 	lda #MENU_BL
-	jsr PopTile
-	.accu 8
-	ldy #9
-PopBot:
-	lda #MENU_B
-	jsr PopTile
-	.accu 8
-	dey
-	bne PopBot
+	sta.l btl_tiles+448+2
 	lda #MENU_BR
-	jsr PopTile
-	.accu 8
-	bra PopExit
-PopShut:
-	lda #20
-	sta $60
-	lda #1
-	jsr PopCol
-	.accu 8
-	ldy #11
-PopFixTop:
-	lda #MENU_T
-	jsr PopTile
-	.accu 8
-	dey
-	bne PopFixTop
-	lda #27
-	sta $60
-	lda #1
-	jsr PopCol
-	.accu 8
-	ldy #11
-PopFixBot:
-	lda #MENU_B
-	jsr PopTile
-	.accu 8
-	dey
-	bne PopFixBot
-PopExit:
-	plp
-	rts
-
-PopCol:
-	.accu 8
-	.index 8
-	sta $61
+	sta.l btl_tiles+448+22
+	rep #$10
+	.index 16
+	ldx #64
+PopSide:
+	lda #MENU_L
+	sta.l btl_tiles+2,x
+	lda #MENU_R
+	sta.l btl_tiles+22,x
 	rep #$20
 	.accu 16
-	lda $60
-	and #$00ff
-	asl a
-	asl a
-	asl a
-	asl a
-	asl a
-	sta $62
-	lda $61
-	and #$00ff
+	txa
 	clc
-	adc $62
-	clc
-	adc #BTL_BG2_MAP
-	sta $2116
+	adc #64
+	tax
 	sep #$20
 	.accu 8
-	rts
-
-PopTile:
-	.accu 8
+	cpx #448
+	bne PopSide
+	sep #$10
 	.index 8
-	sta $2118
-	lda $60
-	sec
-	sbc #BTL_BG2_MENU_FIRST_ROW
-	asl a
-	asl a
-	ora #$22
-	sta $2119
 	rts
 
-DmaLeft:
-	.accu 8
-	.index 8
-	rep #$20
-	.accu 16
-	jsr TileRow
-	.accu 16
-	sta $4302
-	jsr MapRow
-	.accu 16
-	clc
-	adc #BTL_BG2_MAP+1
-	sta $2116
-	sep #$20
-	.accu 8
-	lda #22
-	jsr DmaGo
-	.accu 8
-	rts
-
-DmaRight:
-	.accu 8
-	.index 8
-	rep #$20
-	.accu 16
-	jsr TileRow
-	.accu 16
-	clc
-	adc #22
-	sta $4302
-	jsr MapRow
-	.accu 16
-	clc
-	adc #BTL_BG2_MAP+$0E
-	sta $2116
-	sep #$20
-	.accu 8
-	lda #34
-	jsr DmaGo
-	.accu 8
-	rts
-
-DmaGo:
-	.accu 8
-	sta $4305
-	stz $4306
-	lda #$7F
-	sta $4304
-	lda #$01
-	sta $4300
-	lda #$18
-	sta $4301
-	lda #$01
-	sta $420b
-	rts
-
-TileRow:
-	.accu 16
-	.index 8
-	tya
-	and #$00ff
-	sta $0084
-	asl a
-	asl a
-	asl a
-	sta $0086
-	asl a
-	asl a
-	asl a
-	sec
-	sbc $0086
-	clc
-	adc #btl_tiles & $FFFF
-	rts
-
-MapRow:
-	.accu 16
-	.index 8
-	tya
-	and #$00ff
-	clc
-	adc #21
-	asl a
-	asl a
-	asl a
-	asl a
-	asl a
-	rts
-
-; Turn the two ASCII windows into tilemap words. Row r is 11 command words
-; followed by 17 party words. The attribute is that row's blue palette.
 ExpandTiles:
 	php
 	sep #$30
@@ -4032,8 +3858,16 @@ ExpRow:
 	sta $009F
 	rep #$20
 	.accu 16
-	jsr TileRow
-	.accu 16
+	tya
+	and #$ff
+	asl a
+	asl a
+	asl a
+	asl a
+	asl a
+	asl a
+	clc
+	adc #((btl_tiles & $ffff)+64+2)
 	sta $0084
 	sep #$20
 	.accu 8
@@ -4068,7 +3902,7 @@ ExpRow:
 	.accu 16
 	lda $0084
 	clc
-	adc #22
+	adc #26
 	sta $0084
 	tya
 	and #$00ff
@@ -4093,6 +3927,7 @@ ExpRow:
 	iny
 	cpy #$06
 	bne ExpRow
+	jsr PopFrame
 	plp
 	rts
 

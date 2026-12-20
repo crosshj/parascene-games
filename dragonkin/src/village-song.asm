@@ -165,8 +165,7 @@ DawnMusic:
 	.db "MIRA",4," That tower's been",1,"empty for a hundred years.",0
 	StepOut HERO_THERON
 	.db "THERON",4," Well, now I'm",1,"curious.",0
-	.db "KAEL",4," Let's go look.",1,"Northeast of here.",0
-	.db "An Answer in the Hills",1,"Find the old watchtower.",0,0
+	.db "KAEL",4," Let's go look.",1,"Northeast of here.",0,0
 ElderMeeting:
 	.db "ELDER",4," Child or stranger,",1,"there is room for you",0
 	.db "ELDER",4," Beside our fire.",1,"That was our promise.",0

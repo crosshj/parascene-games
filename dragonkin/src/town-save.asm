@@ -84,6 +84,7 @@ DiaryContinueCheck:
 	cmp #3
 	bcc DiaryContinueCheck
 DiaryContinueFresh:
+	jsl Cards_Prologue
 	jmp MorningScene
 DiaryContinueOffer:
 	lda #1
@@ -223,8 +224,9 @@ DiaryClose:
 	beq DiaryExit
 	lda #0
 	sta.l diary_continue
-	jsr TownClose
-	jmp MorningScene
+	sta.l town_dialog
+	jsl FadeToBlack
+	jmp DiaryContinueFresh
 DiaryExit:
 	lda #0
 	sta.l diary_continue

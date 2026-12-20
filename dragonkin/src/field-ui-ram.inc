@@ -71,6 +71,7 @@
 .define sign_y $7F0E23 ; latched popup Y while a sign is dissolving
 .define title_has_save $7F0E24 ; 1 when at least one valid diary slot exists
 .define load_window $7F0E25 ; 13-byte HDMA table for the diary reveal
+.define TITLE_CARD_UI 9
 .define diary_record $7F0900
 .define storage_kind $7F080E
 .define storage_direction $7F080F
