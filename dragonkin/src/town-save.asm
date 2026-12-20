@@ -1,11 +1,11 @@
 ; Three 2 KiB records in 8 KiB of LoROM SRAM. v5 appends map, facing and
-; both 24-bit field coordinates. The signature is committed last.
+; both 24-bit field coordinates. v6 adds the campaign state. Commit magic last.
 .define DIARY_SRAM $700000
 .define diary_version $700002
 .define diary_crc $700004
 .define diary_payload $700006
 .define DIARY_MAGIC $d16a
-.define DIARY_VERSION 5
+.define DIARY_VERSION 6
 .define DIARY_V4_SIZE 154
 .define DIARY_V3_SIZE 139
 .define DIARY_V2_SIZE 126
@@ -13,7 +13,8 @@
 .define DIARY_LEVEL_OFFSET 19
 .define DIARY_DAY_OFFSET 55
 .define DIARY_LOCATION diary_record+DIARY_V4_SIZE
-.define DIARY_SIZE DIARY_V4_SIZE+8
+.define DIARY_V5_SIZE DIARY_V4_SIZE+8
+.define DIARY_V6_SIZE DIARY_V5_SIZE+8
 ; Unused tail of the 8 KiB SRAM, after the three 2 KiB diary records.
 .define DIARY_LAST_SLOT $701800
 .define DIARY_LAST_MARK $701801
@@ -269,6 +270,8 @@ DiaryValidate:
 	beq DiaryKnownVersion
 	cmp #4
 	beq DiaryKnownVersion
+	cmp #5
+	beq DiaryKnownVersion
 	cmp #DIARY_VERSION
 	bne DiaryInvalid
 DiaryKnownVersion:
@@ -283,8 +286,13 @@ DiaryInvalid:
 
 DiaryChecksum:
 	phx
-	ldy #DIARY_SIZE
+	ldy #DIARY_V6_SIZE
 	lda.l diary_version,x
+	cmp #5
+	bne DiaryCheckFourth
+	ldy #DIARY_V5_SIZE
+	bra DiaryHashStart
+DiaryCheckFourth:
 	cmp #4
 	bne DiaryCheckThird
 	ldy #DIARY_V4_SIZE
@@ -390,7 +398,7 @@ DiarySaveByte:
 	sta.l diary_payload,x
 	inx
 	iny
-	cpy #DIARY_SIZE
+	cpy #DIARY_V6_SIZE
 	bcc DiarySaveByte
 	rep #$20
 	.accu 16
@@ -426,7 +434,7 @@ DiaryReadByte:
 	plx
 	inx
 	iny
-	cpy #DIARY_SIZE
+	cpy #DIARY_V6_SIZE
 	bcc DiaryReadByte
 	rep #$20
 	.accu 16
@@ -439,7 +447,9 @@ DiaryReadByte:
 	plb
 	pla
 	cmp #DIARY_VERSION
-	beq DiaryRestorePosition
+	beq DiaryRestoreV6
+	cmp #5
+	beq DiaryRestoreV5
 	cmp #4
 	beq DiaryRestored
 	pha
@@ -469,10 +479,17 @@ DiaryCheckOld:
 	.accu 8
 	jsr LegacyCampaignInit
 DiaryRestored:
+	jsl CampaignMigrateLegacy
 	sep #$20
 	.accu 8
 	stz facing
 	bra DiaryFinishRead
+DiaryRestoreV6:
+	jsr CampaignRestore
+	bra DiaryRestorePosition
+DiaryRestoreV5:
+	; Deprecated compatibility for version 5 diaries.
+	jsl CampaignMigrateLegacy
 DiaryRestorePosition:
 	sep #$20
 	.accu 8

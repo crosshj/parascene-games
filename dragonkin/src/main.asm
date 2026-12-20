@@ -1462,6 +1462,14 @@ PointYes:
 	sec
 	rts
 
+; Scene commands can reposition the player or change the viewpoint
+; while normal field movement is suspended.
+SceneRecenter:
+	jsr UpdateFieldCamera
+SceneReproject:
+	jsr UpdateFieldPlayer
+	rtl
+
 UpdateFieldCamera:
 	rep #$30
 	.accu 16
@@ -1551,6 +1559,8 @@ CheckForestEncounter:
 	bne TouchOut
 	jsr FieldTile
 	.accu 8
+	jsl CampaignApproach
+	bcs TouchOut
 	jsr FieldSafeTile
 	.accu 8
 	bcs TouchOut
@@ -1712,6 +1722,9 @@ BossScan:
 	bne BossNext
 	lda.l BossSiteEncounter,x
 	sta.l scripted_fight
+	jsl CampaignBossGate
+	.accu 8
+	bcc BossNext
 	sec
 	rts
 BossNext:
@@ -1794,6 +1807,8 @@ BattleReload:
 	jsr RestoreFieldDisplay
 	.accu 8
 	jsl PlateauWolfReturn
+	.accu 8
+	jsl CampaignBattleReturn
 	.accu 8
 	lda.l scripted_encounter
 	cmp #2
@@ -3542,6 +3557,11 @@ WarpOffset:
 	sep #$20
 	.accu 8
 WarpDestinationReady:
+	jsl CampaignCheckRoute
+	.accu 8
+	bcc WarpRouteAllowed
+	jmp WarpNone
+WarpRouteAllowed:
 	jsl SetWarpDestination
 	rep #$20
 	.accu 16
@@ -3896,6 +3916,7 @@ FlushStoryVBlank:
 FlushStoryPal:
 	jsr MenuColors
 FlushStoryChr:
+	jsl FlushTowerFrame
 	lda sign_open
 	cmp #SPEECH_OPEN
 	bcc FlushStoryDma
@@ -4365,6 +4386,10 @@ BossMarkLoop:
 	lda.l BossSiteMap,x
 	cmp map_id
 	bne BossMarkNext
+	jsl CampaignBossGate
+	.accu 8
+	.index 16
+	bcc BossMarkNext
 	jsr BossMarkPlace
 	.accu 8
 	.index 16

@@ -1,0 +1,279 @@
+{
+  "sequences": {
+    "WakeText": [
+      {
+        "say": "WakeText"
+      }
+    ],
+    "BramRequest": [
+      {
+        "say": "BramRequest"
+      }
+    ],
+    "BramOffer": [
+      {
+        "say": "BramOffer"
+      }
+    ],
+    "BramProgress": [
+      {
+        "say": "BramProgress"
+      }
+    ],
+    "BramThanks": [
+      {
+        "say": "BramThanks"
+      }
+    ],
+    "LanternAccepted": [
+      {
+        "milestone": "parts"
+      },
+      {
+        "say": "LanternAccepted"
+      }
+    ],
+    "LanternFull": [
+      {
+        "say": "LanternFull"
+      }
+    ],
+    "LanternReward": [
+      {
+        "milestone": "lanterns"
+      },
+      {
+        "say": "LanternReward"
+      }
+    ],
+    "PlateauHello": [
+      {
+        "say": "PlateauHello"
+      }
+    ],
+    "PlateauWaitSong": [
+      {
+        "say": "PlateauWaitSong"
+      }
+    ],
+    "PlateauWolfTalk": [
+      {
+        "say": "PlateauWolfTalk"
+      }
+    ],
+    "PlateauWellText": [
+      {
+        "say": "PlateauWellText"
+      }
+    ],
+    "LanternHint": [
+      {
+        "say": "LanternHint"
+      }
+    ],
+    "SongFinished": [
+      {
+        "say": "SongFinished"
+      }
+    ],
+    "SongFindLio": [
+      {
+        "say": "SongFindLio"
+      }
+    ],
+    "SongYardHint": [
+      {
+        "say": "SongYardHint"
+      }
+    ],
+    "LioFirst": [
+      {
+        "milestone": "verses"
+      },
+      {
+        "say": "LioFirst"
+      }
+    ],
+    "LioSearch": [
+      {
+        "say": "LioSearch"
+      }
+    ],
+    "LioReturn": [
+      {
+        "milestone": "choice"
+      },
+      {
+        "say": "LioReturn"
+      },
+      {
+        "choice": [
+          [
+            "KeepersChoice",
+            "KeepersLearn"
+          ],
+          [
+            "VillageChoice",
+            "VillageLearns"
+          ]
+        ]
+      }
+    ],
+    "PurseFull": [
+      {
+        "say": "PurseFull"
+      }
+    ],
+    "KeepersLearn": [
+      {
+        "reward": {
+          "gold": 90,
+          "full": "PurseFull",
+          "bonds": 2,
+          "to": "LYRA"
+        }
+      },
+      {
+        "milestone": "tower"
+      },
+      {
+        "say": "KeepersLearn"
+      },
+      {
+        "say": "DawnMusic"
+      }
+    ],
+    "VillageLearns": [
+      {
+        "reward": {
+          "gold": 90,
+          "full": "PurseFull",
+          "bonds": 1,
+          "to": "party"
+        }
+      },
+      {
+        "decision": 0
+      },
+      {
+        "milestone": "tower"
+      },
+      {
+        "say": "VillageLearns"
+      },
+      {
+        "say": "DawnMusic"
+      }
+    ],
+    "ElderMeeting": [
+      {
+        "milestone": "lio"
+      },
+      {
+        "say": "ElderMeeting"
+      }
+    ],
+    "ElderAgain": [
+      {
+        "say": "ElderAgain"
+      }
+    ],
+    "sigil": [
+      {
+        "walkTo": [
+          9,
+          5
+        ]
+      },
+      {
+        "say": "SigilText"
+      },
+      {
+        "milestone": "well"
+      },
+      {
+        "pauseMusic": true
+      },
+      {
+        "sound": "dawn"
+      },
+      {
+        "wait": 90
+      },
+      {
+        "sound": "answer"
+      },
+      {
+        "wait": 50
+      },
+      {
+        "resumeMusic": true
+      },
+      {
+        "say": "SouthSongText"
+      }
+    ],
+    "sealed": [
+      {
+        "say": "SealedSigilText"
+      }
+    ],
+    "remembered": [
+      {
+        "say": "RememberedSigilText"
+      }
+    ],
+    "message": [
+      {
+        "pauseMusic": true
+      },
+      {
+        "sound": "answer"
+      },
+      {
+        "wait": 60
+      },
+      {
+        "resumeMusic": true
+      },
+      {
+        "say": "MotherMessageText"
+      },
+      {
+        "milestone": "bram"
+      }
+    ],
+    "reminder": [
+      {
+        "say": "MotherReminderText"
+      }
+    ],
+    "engineer": [
+      {
+        "say": "EngineerText"
+      }
+    ],
+    "wardenVictory": [
+      {
+        "milestone": "summit"
+      },
+      {
+        "say": "WardenVictoryText"
+      }
+    ],
+    "wardenApproach": [
+      {
+        "walkTo": [
+          8,
+          11
+        ]
+      },
+      {
+        "wait": 22
+      },
+      {
+        "battle": 63
+      }
+    ]
+  }
+}

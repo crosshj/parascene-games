@@ -51,6 +51,7 @@ TownClearState:
 	lda #1
 	sta.l town_day
 	jsr ReserveInit
+	jsl CampaignNewGame
 	plx
 	plp
 	rtl
@@ -62,6 +63,10 @@ TownNoObject:
 TownInteract:
 	.accu 8
 	.index 8
+	jsl CampaignInteract
+	bcc TownInteractExisting
+	rtl
+TownInteractExisting:
 	lda map_id
 	cmp #STORY_OPEN_MAP
 	beq TownCheckWell
@@ -214,6 +219,9 @@ TownApplyPlant:
 TownCancelInput:
 	jmp TownCancel
 TownEnterWell:
+	lda #STORY_WELL_MAP
+	jsr CampaignRouteBlocked
+	bcs TownInputDone
 	lda #STORY_WELL_MAP
 	sta map_id
 	stz facing
@@ -738,4 +746,11 @@ StoryWarpCmp:
 .include "town-services.asm"
 .include "town-storage.asm"
 .include "town-calendar.asm"
+.include "campaign.asm"
+.ends
+
+
+; All speech pointers are relative to this bank, including shop prompts.
+.section "Story dialogue" superfree
+.include "dialogue.inc"
 .ends

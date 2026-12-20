@@ -432,8 +432,3 @@ TalkCounter:
 	jmp SceneOpen
 CounterLines:
 	.dw CounterInn, CounterPotion, CounterHerb
-CounterInn: .db "INNKEEPER",4," Rest for 10G?",1,"A Stay          B Leave",0,0
-CounterPotion: .db "APOTHECARY",4," Potion for 8G?",1,"A Buy           B Leave",0,0
-CounterHerb: .db "CLERK",4," One herb for 4G?",1,"A Buy           B Leave",0,0
-CounterPoor: .db "KAEL",4," I need more crowns.",0,0
-CounterFull: .db "KAEL",4," My bag is full.",0,0

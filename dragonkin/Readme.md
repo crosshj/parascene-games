@@ -8,27 +8,31 @@ Walk south through the village gate to encounter woodland enemies. Every overwor
 
 ### A Festival Mended
 
-Find Bram beside the job board in Veyrwood. Face him and press **A** to talk. Accept with **A** or leave with **B**. Open **Start → Journal** to see the parts still missing. Look for crates by Kael's house, east of the square and at the south gate. The gate crate offers a fight. Win to recover the frame, or use **L + R** during command selection to flee and try again. Return to Bram for 90 crowns and two potions.
+Find Bram beside the job board in Veyrwood. Face him and press **A** to talk. Accept with **A** or leave with **B**. Open **Start → Journal** to see the parts still missing. Collect the wick in Lantern Grove, the glass at the east lookout and the frame on the south trail outside town. Return to Bram for 90 crowns and two potions.
 
-Save at the diary inside Kael's house. The standard ROM offers **Continue** after the title when a valid slot exists. Choose a slot and confirm the load, or select **New Game** to leave existing saves untouched. The development ROM skips the title.
+Use **Start → Save** to write a diary. The standard ROM offers **Continue** after the title when a valid slot exists. Choose a slot and confirm the load, or select **New Game** to leave existing saves untouched. The development ROM skips the title.
 
 See [current status](docs/STATUS.md) and the [long-term roadmap](docs/_ROADMAP.md).
 
 ### Party switching
 
-Bram joins the reserve when you return all three lantern parts. Open **Start → Party**, select Lyra, Theron or Mira, then choose **Switch**. Check the incoming hero's level and HP, press **A** to exchange or **B** to cancel. Use the same command to bring the resting hero back into any companion slot. Kael leads the party. The last conscious fighter cannot leave the field for a fallen reserve.
+When a reserve is available, open **Start → Party** and select a companion. Check the incoming hero's level and HP, press **A** to exchange or **B** to cancel. Use the same command to bring the resting hero back into any companion slot. Kael leads the party. The last conscious fighter cannot leave the field for a fallen reserve.
 
 The reserve keeps their HP, MP, level, XP and equipment. Active fighters earn battle XP. Each hero keeps their own bonds. Bram starts at level 2 with Hammer Blow. Team attacks require both partners in the active party.
 
 ### The Song Before Dawn
 
-Talk to Lio in the square south of the board. Visit the elder southeast of the well and examine the training dummy east of Lio to hear Lyra's verse. Either order works. Return to Lio, then open **Start → Journal**. Select with the D-pad, press **A** to commit or **B** to wait. Entrusting the song to the keepers earns Lyra two bond points. Teaching the village earns each active hero one. Both endings pay 90 crowns once. **Party → Status** shows the selected character's bond.
+Talk to Lio in the square. Help Lyra fight the wolf on the north plateau, then speak to the elder at the old well in the forest. Return to Lio and choose who learns the song. Select with the D-pad, press **A** to commit or **B** to wait. Entrusting the song to the keepers earns Lyra two bond points. Teaching the village earns each active hero one. Both endings pay 90 crowns once. **Party → Status** shows the selected character's bond.
+
+### The Old Watchtower
+
+After teaching the song, take the northeast forest path. Approach the armored Warden to start the fight. After victory, walk through the arch to the summit and press **A** near the pulsing teal star. Kael gains Ember Wyrm. Follow the answering song south to the elder at the well. The current story ends with a request to find Bram in Veyrwood. Briarwild remains closed until the raid.
 
 ### Shops and equipment
 
 Enter a sword or shield house and face the counter. Press **A** to review and **A** again to buy. The Ironbound Blade costs 60 crowns and Trailguard Mail costs 45. Open **Start → Party → hero → Equip**. Use left/right for weapon or armor and up/down for spare items. Press **A** to apply, or choose **None** to remove gear. **B** returns. Worn items stay with their hero when switching. Spare items are shared.
 
-The diary loads versions 1 through 4. Saving writes v4 with the formation, reserve and spare equipment. Older ROM builds cannot read v4 saves.
+The diary loads versions 1 through 6. All new saves use [v6](docs/campaign.md), including exact field position and campaign progress. Earlier ROMs cannot read v6.
 
 ### Map and tilesheet editor
 

@@ -130,6 +130,7 @@ ChartColors:
 	stz $2103
 	jsr ChartLocate
 	jsr ChartGoals
+	jsl CampaignChartMarkers
 	stz $2102
 	stz $2103
 	stz $2100
@@ -259,6 +260,13 @@ ChartForestSong:
 	lda.l song_flags
 	and #SONG_VILLAGE+SONG_KEEPERS
 	beq ChartForestSongOpen
+	rep #$20
+	.accu 16
+	lda.l campaign_position
+	cmp #MILESTONE_SUMMIT
+	sep #$20
+	.accu 8
+	bcs ChartDone
 	lda #28
 	ldx #1
 	jmp ChartForestAt

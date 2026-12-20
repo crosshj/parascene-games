@@ -1,0 +1,172 @@
+{
+  "WakeText": [
+    "KAEL:|<yawn>",
+    "KAEL:|Today is the festival!!",
+    "KAEL: Guess I better|check out the square..."
+  ],
+  "BramRequest": [
+    "BRAM: Find my three|lantern parts? A Yes B No"
+  ],
+  "BramOffer": [
+    "BRAM: All three parts!|Hand them over? A Yes B No"
+  ],
+  "BramProgress": [
+    "BRAM: Still missing parts.|Check your journal."
+  ],
+  "BramThanks": [
+    "BRAM: The lanterns glow!|Listen to Lio's song."
+  ],
+  "LanternAccepted": [
+    "BRAM: Wick, glass, frame.|I marked your journal."
+  ],
+  "LanternFull": [
+    "BRAM: Make room for 90G|and two potions first."
+  ],
+  "LanternReward": [
+    "BRAM: Let there be light!|Take 90G and two potions.",
+    "@THERON THERON: Hear that tune?|Let's find Lio together.",
+    "Theron joined the party."
+  ],
+  "PlateauHello": [
+    "LYRA: The north path is|quiet for now."
+  ],
+  "PlateauWaitSong": [
+    "LYRA: Hear Lio in the|square, then come back."
+  ],
+  "PlateauWolfTalk": [
+    "LYRA: Something must've|driven it off the ridge.",
+    "LYRA: Help me drive it|back. I'll fight with you.",
+    "Lyra joined the party."
+  ],
+  "PlateauWellText": [
+    "LYRA: My sister sang|that song every winter.",
+    "LYRA: I sang her verse|all the way home.",
+    "LYRA: The old well knows|the rest. We should go."
+  ],
+  "LanternHint": [
+    "KAEL: No lanterns yet.|Bram needs help."
+  ],
+  "SongFinished": [
+    "KAEL: I can still hear|the village singing."
+  ],
+  "SongFindLio": [
+    "KAEL: That's Lio singing|down in the square."
+  ],
+  "SongYardHint": [
+    "ELDER: Find Lyra on the|north plateau first."
+  ],
+  "LioFirst": [
+    "LIO: Gran sang this when|the roads were closed.",
+    "LIO: I forgot two verses.|Ask Lyra, then the elder."
+  ],
+  "LioSearch": [
+    "LIO: Did you ask Lyra|and the elder yet?"
+  ],
+  "LioReturn": [
+    "LIO: You found both|verses! I remember now.",
+    "LIO: Who should we|teach the song to?"
+  ],
+  "KeepersChoice": [
+    "> The keepers|  The whole village"
+  ],
+  "VillageChoice": [
+    "  The keepers|> The whole village"
+  ],
+  "PurseFull": [
+    "Make room for 90G.|Then talk to Lio again."
+  ],
+  "KeepersLearn": [
+    "The keepers learn the|song. Lio ties a ribbon",
+    "around your wrist.|90G and 2 bonds for Lyra."
+  ],
+  "VillageLearns": [
+    "The whole village sings.|Even the elder laughs.",
+    "90G and 1 bond for each|active party member."
+  ],
+  "DawnMusic": [
+    "The last notes linger|over the square...",
+    "LIO: Did you hear that?",
+    "@THERON THERON: That wasn't us.",
+    "@LYRA LYRA: It came from the|north.",
+    "@MIRA MIRA: The watchtower!|The note named it.",
+    "KAEL: Who up there|would know this song?",
+    "@MIRA MIRA: That tower's been|empty for a hundred years.",
+    "@THERON THERON: Well, now I'm|curious.",
+    "KAEL: Let's go look.|Northeast of here."
+  ],
+  "ElderMeeting": [
+    "ELDER: Child or stranger,|there is room for you",
+    "ELDER: Beside our fire.|That was our promise.",
+    "@MIRA MIRA: This note names|the old watchtower.",
+    "Mira joined the party.|Return to Lio."
+  ],
+  "ElderAgain": [
+    "ELDER: Child or stranger,|there is room for you."
+  ],
+  "BriarwildClosed": [
+    "The way to Briarwild|is closed for now."
+  ],
+  "WatchtowerClosed": [
+    "The way to the old|watchtower is closed."
+  ],
+  "VaultClosed": [
+    "The passage beneath|the well stays shut."
+  ],
+  "SigilText": [
+    "KAEL: A memory sigil|glows at the summit.",
+    "The light gathers|around Kael.",
+    "Ember Wyrm awakens!"
+  ],
+  "SouthSongText": [
+    "@LYRA LYRA: Listen! A second|song, from the south.",
+    "KAEL: That song came|from the old well.",
+    "@MIRA MIRA: Then we should|go back and listen."
+  ],
+  "SealedSigilText": [
+    "The sigil at the summit|is dark and silent."
+  ],
+  "RememberedSigilText": [
+    "The memory sigil keeps|its quiet light."
+  ],
+  "MotherMessageText": [
+    "KAEL: That tune... Mum|sang it to me at night.",
+    "ELDER: She left a message|for you, Kael.",
+    "MOTHER: My little flame,|the key lies in pieces",
+    "MOTHER: scattered across|the continent.",
+    "MOTHER: Bring them all|back here, and the way",
+    "MOTHER: beneath the well|will open for you.",
+    "KAEL: We'll start with|Briarwild.",
+    "ELDER: The bridge is out.|Find Bram in Veyrwood.",
+    "ELDER: Ask him for help.|He built that bridge."
+  ],
+  "MotherReminderText": [
+    "ELDER: Find Bram in|Veyrwood. Ask him to help",
+    "ELDER: open the bridge|to Briarwild."
+  ],
+  "ClosedWellText": [
+    "The passage beneath|the well stays shut."
+  ],
+  "EngineerText": [
+    "BRAM: The bridge to|Briarwild? I can look",
+    "BRAM: at that problem.|Give me a moment."
+  ],
+  "WardenVictoryText": [
+    "The Watchtower Warden|has fallen.",
+    "KAEL: The summit is|just above us."
+  ],
+  "CounterInn": [
+    "INNKEEPER: Rest for 10G?|A Stay          B Leave"
+  ],
+  "CounterPotion": [
+    "APOTHECARY: Potion for 8G?|A Buy           B Leave"
+  ],
+  "CounterHerb": [
+    "CLERK: One herb for 4G?|A Buy           B Leave"
+  ],
+  "CounterPoor": [
+    "KAEL: I need more crowns."
+  ],
+  "CounterFull": [
+    "KAEL: My bag is full."
+  ]
+}

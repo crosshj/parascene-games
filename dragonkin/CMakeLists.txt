@@ -211,6 +211,19 @@ add_custom_command(OUTPUT "${CARDS_INC}"
     VERBATIM)
 
 add_custom_command(
+    OUTPUT
+        "${PACK_DIR}/dialogue.inc"
+        "${PACK_DIR}/campaign.inc"
+        "${PACK_DIR}/scenes.inc"
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_story.py"
+        "${CMAKE_CURRENT_SOURCE_DIR}/data/story" "${PACK_DIR}"
+    DEPENDS tools/pack_story.py
+        data/story/dialogue.json
+        data/story/campaign.json
+        data/story/scenes.json
+    VERBATIM)
+
+add_custom_command(
 	OUTPUT "${ROM}"
 	WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/.."
 	COMMAND "${WLA_65816}" -D STORY_ATLAS -o "${PACK_DIR}/main.o"
@@ -253,6 +266,11 @@ add_custom_command(
 	COMMAND "${CMAKE_COMMAND}" -E copy_if_different
 		"${DEV_ROM}" "${DISC_DIR}/dragonkin-dev.sfc"
 	DEPENDS "${RULES_INC}" "${CARDS_INC}"
+		"${PACK_DIR}/dialogue.inc"
+		"${PACK_DIR}/campaign.inc"
+		"${PACK_DIR}/scenes.inc"
+		"${CMAKE_CURRENT_SOURCE_DIR}/src/campaign.asm"
+		"${CMAKE_CURRENT_SOURCE_DIR}/src/tower.asm"
 		"${CMAKE_CURRENT_SOURCE_DIR}/src/main.asm"
 		"${CMAKE_CURRENT_SOURCE_DIR}/src/battle.asm"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/woodland.asm"
@@ -308,6 +326,7 @@ add_custom_command(
 		"${PACK_DIR}/interior.chr"
 		"${PACK_DIR}/interior.pal"
 		"${PACK_DIR}/story-elder.chr"
+		"${PACK_DIR}/tower-objects.bin"
 		"${PACK_DIR}/story-actor.chr"
 		"${PACK_DIR}/story-actor.pal"
 		"${PACK_DIR}/story-anim.chr"
@@ -335,6 +354,7 @@ add_custom_command(
 		"${PACK_DIR}/interior.chr"
 		"${PACK_DIR}/interior.pal"
 		"${PACK_DIR}/story-elder.chr"
+		"${PACK_DIR}/tower-objects.bin"
 		"${PACK_DIR}/story-actor.chr"
 		"${PACK_DIR}/story-actor.pal"
 		"${PACK_DIR}/whirlpool.bin"

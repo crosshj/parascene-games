@@ -38,19 +38,19 @@ Update the mark when a story part reaches the game.
 
 ### The Old Watchtower
 
-10. `[PART]` **The Watchtower Warden.** The party climbs the Old Watchtower. The Warden is near the top and is the next-to-last step of the tower. This climb is The Well That Remembers. The tower map and the Warden’s boss tile at (8, 6) are in the game. The fight is not yet tied to the story, so it can start before the party has been sent there.
+10. `[IN]` **The Watchtower Warden.** The party climbs the Old Watchtower. The armored Warden guards the arch into the upper third. This climb is The Well That Remembers. Walking north into row 12 brings Kael face to face with the Warden at (8, 10) and starts combat. Victory clears the arch permanently.
 
-11. `[TODO]` **The memory sigil and the Ember Wyrm.** Past the Warden, at the top of the tower, Kael sees the memory sigil. Seeing it awakens the Ember Wyrm. From then on, Kael can use Ember Wyrm in battle. The sign at the top currently reads “Nothing past here / The wall is the end.”
+11. `[IN]` **The memory sigil and the Ember Wyrm.** Past the Warden, at the top of the tower, Kael sees the memory sigil. Press A near the teal star to awaken the Ember Wyrm. From then on, Kael can use Ember Wyrm in battle. Examine the sigil at (9, 4).
 
-12. `[TODO]` **A second song from the south.** After the awakening, the party hears a second song coming from the south, from the well. This sends them back to the well.
+12. `[IN]` **A second song from the south.** After the awakening, the party hears a second song coming from the south, from the well. This sends them back to the well.
 
 ### The old well and Kael’s mother
 
-13. `[TODO]` **The elder gives Kael his mother’s message.** The second song calls the party to the old well. The old well answers with a melody Kael remembers from childhood. That melody leads the elder to give Kael his mother’s message. The message tells Kael that there are pieces of a key scattered across the continent. The passage beneath the well stays shut until Kael returns with all of the pieces. The search for the pieces begins after the raid, once the party has taken refuge in Briarwild.
+13. `[IN]` **The elder gives Kael his mother’s message.** The second song calls the party to the old well. The old well answers with a melody Kael remembers from childhood. That melody leads the elder to give Kael his mother’s message. The message tells Kael that there are pieces of a key scattered across the continent. The passage beneath the well stays shut until Kael returns with all of the pieces. The search for the pieces begins after the raid, once the party has taken refuge in Briarwild.
 
 ### Back to the village for Bram
 
-14. `[TODO]` **Enlist Bram to open the way to Briarwild.** After the well, the party returns to Veyrwood village to ask Bram for help. Bram is an engineer. The way to Briarwild has an engineering problem at the bridge, and Bram is the one who can solve it. While the party is in Veyrwood town, before Bram can open the way to Briarwild, the raid happens.
+14. `[PART]` **Enlist Bram to open the way to Briarwild.** After the well, the party returns to Veyrwood village to ask Bram for help. Bram is an engineer. The way to Briarwild has an engineering problem at the bridge, and Bram is the one who can solve it. While the party is in Veyrwood town, before Bram can open the way to Briarwild, the raid happens. The journal currently directs the party to Bram. The raid and bridge work remain to be implemented.
 
 Briarwild and the Ashen Coast are visited after the raid.
 
@@ -210,7 +210,7 @@ Veyrwood holds the festival, the song, the mother’s message from the elder, an
 
 ## Dragon forms
 
-- `[PART]` **Ember Wyrm.** The battle command exists and deals a fixed 26 damage. The story does not unlock it yet. Its damage should grow with Kael’s attack. The proposed amount is twice the attack used by his normal hit, including his weapon and any Might bonus. With Hearthfang, that is 32 at level 3. It awakens at the top of the Old Watchtower, step 11.
+- `[IN]` **Ember Wyrm.** The memory sigil at the top of the Old Watchtower unlocks this command. It deals twice Kael’s attack including weapon and Might bonuses, capped at 255.
 - `[TODO]` **Stone Colossus.** Khar’Duum, step 41.
 - `[TODO]` **Gale Drake.** Sahr Vey, step 44.
 - `[TODO]` **Tide Serpent.** Thalassar, step 47.

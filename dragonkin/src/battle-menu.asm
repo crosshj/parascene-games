@@ -765,7 +765,14 @@ ExecWyrm:
 	.accu 8
 	lda #1
 	sta.l btl_dused
-	lda #26
+	jsr UseBusy
+	jsr CoreStatus
+	jsr RestoreActor
+	lda.l core_attack
+	asl a
+	bcc WyrmHit
+	lda #255
+WyrmHit:
 	jsr HurtEnemy
 	.accu 8
 	php
@@ -1538,23 +1545,13 @@ RunNo:
 PressedA:
 	.accu 8
 	lda edge
-	and #$80
-	bne PressYes
-	clc
-	rts
-PressYes:
-	sec
+	asl a
 	rts
 
 PressedB:
 	.accu 8
 	lda edge+1
-	and #$80
-	bne PressBYes
-	clc
-	rts
-PressBYes:
-	sec
+	asl a
 	rts
 
 DoRoot:

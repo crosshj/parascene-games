@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { captureTown } from '../fixtures/battle/town.mjs';
-import { walkToSign } from '../fixtures/battle/forest.mjs';
+import { readFileSync } from 'node:fs';
 import { buildRom } from '../fixtures/battle/snes-runner.mjs';
 import { address, seed, value } from '../fixtures/battle/game-state.mjs';
 
@@ -17,13 +17,18 @@ function forest(actions, frames) {
   return files.map(file => r[file]);
 }
 
+// Use an outdoor diary and simulate the future raid for regional combat tests.
+// campaign.test.mjs covers both blocked exits and the automatic Warden encounter.
+const outdoor = readFileSync(new URL('../fixtures/campaign-v5/wolf.srm', import.meta.url));
+const afterRaid = ['pause 1000', 'hold 710 3 start', 'hold 790 3 a', 'hold 840 3 a',
+  `seed 970 ${(address('diary_record') + 162).toString(16)} u16 1500`];
 function field(actions, dumps) {
   return captureTown(buildRom('dragonkin'), [
     'frames 20000',
-    ...walkToSign(),
+    ...afterRaid,
     ...actions,
     ...dumps.map(name => `dump until+90 wram 0 131072 ${name}`),
-  ], dumps);
+  ], dumps, outdoor);
 }
 
 test('Forest travel counts movement only and leaves the field free of enemy sprites', () => {
@@ -122,27 +127,13 @@ test('Ashen Coast walking starts a coast formation on a coast background', () =>
 test('Hunter Rest stays safe while walking', () => {
   const r = captureTown(buildRom('dragonkin'), [
     'frames 8000',
-    ...walkToSign(),
+    ...afterRaid,
     'put 15 28', 'press 30 down', 'warp 2', 'pause 200',
     'until 7e0042 u8 2',
     'put 20 14',
     ...Array.from({length:16}, (_, i) => `press 16 ${i % 2 ? 'left' : 'right'}`),
     'dump until+500 wram 0 131072 rest.bin',
-  ], ['rest.bin']);
+  ], ['rest.bin'], outdoor);
   assert.equal(value(r['rest.bin'],'map_id'),2);
   assert.equal(value(r['rest.bin'],'battle'),0);
-});
-
-test('A on the Watchtower Warden tile starts that boss fight', () => {
-  const r = field([
-    'put 28 2', 'press 30 up', 'warp 1', 'pause 200',
-    'put 8 6', 'pause 20', 'press 4 a',
-    'until 7e0120 u8 4',
-  ], ['fight.bin']);
-  const fight = r['fight.bin'];
-  assert.equal(value(fight,'map_id'),1);
-  assert.equal(value(fight,'battle'),4);
-  assert.equal(value(fight,'wood_encounter'),63);
-  assert.equal(value(fight,'wood_id'),15);
-  assert.ok(value(fight,'battle_bg') >= 7 && value(fight,'battle_bg') <= 9);
 });

@@ -2,7 +2,6 @@
 ; 2/3 are angle brackets, 4 is a colon. Reserve the final cell of a
 ; continuing page for the down arrow. A second zero ends the conversation.
 .define SCENE_WAKE 1
-.define SCENE_ASK 6
 .define SCENE_CHOOSE 7
 ; Prefix a speech page with this cue for a temporary party speaker.
 ; Resident characters already on the map use plain pages.
@@ -20,6 +19,15 @@
 	jmp SceneOpen
 .endm
 
+.macro StorySpeak
+	lda #0
+	sta.l scene_action
+	rep #$20
+	.accu 16
+	lda #Scene_\1
+	jmp DirectorContinue
+.endm
+
 MorningScene:
 	.accu 8
 	.index 8
@@ -27,7 +35,8 @@ MorningScene:
 	sta.l scene_action
 	rep #$20
 	.accu 16
-	lda #WakeText
+	lda #Scene_WakeText
+	jmp DirectorContinue
 SceneOpen:
 	.accu 16
 	sta text_ptr
@@ -51,6 +60,10 @@ SceneOpen:
 SceneEntrance:
 	sep #$20
 	.accu 8
+	; A reserve speaker can step out, even when absent from active_ids.
+	lda.l JoinBits,x
+	and.l roster_mask
+	beq SceneSpeakerSet
 	txa
 	sta.l scene_actor
 	lda facing
@@ -255,7 +268,7 @@ SceneInput:
 	lda.l scene_action
 	cmp #SCENE_CHOOSE
 	bne SceneCheckMusic
-	jmp SongChoosing
+	jmp DirectorChoosing
 SceneCheckMusic:
 	rep #$20
 	.accu 16
@@ -349,17 +362,6 @@ SceneAccept:
 	sta.l scene_tick
 	bra SceneIdle
 SceneAdvance:
-	rep #$20
-	.accu 16
-	lda text_ptr
-	cmp #KeepersPaid
-	beq SceneMelody
-	cmp #VillagePaid
-	bne SceneOrdinary
-SceneMelody:
-	lda #DawnMusic
-	jmp SceneOpen
-SceneOrdinary:
 	sep #$20
 	.accu 8
 	lda sign_open
@@ -379,10 +381,6 @@ SceneFinish:
 	pla
 	jmp TownServiceAction
 SceneStory:
-	cmp #SCENE_ASK
-	bne SceneJobCheck
-	jmp SongAsk
-SceneJobCheck:
 	cmp #SCENE_JOB
 	bne ScenePayCheck
 	jsr SceneReset
@@ -402,6 +400,7 @@ ScenePayNow:
 	jmp FestivalPay
 SceneClose:
 	jsr SceneReset
+	jsl DirectorUpdate
 SceneIdle:
 	sec
 	rtl
@@ -418,11 +417,6 @@ SceneFaceDone:
 	sta.l scene_actor
 	sta.l menu_tone
 	rts
-
-WakeText:
-	.db "KAEL",4,1,2,"yawn",3,0
-	.db "KAEL",4,1,"Today is the festival!!",0
-	.db "KAEL",4," Guess I better",1,"check out the square...",0,0
 
 ; Classic 4-row blue gradient matching the battle window. Unused border
 ; scanline slots in rows 0 and 3 feed the two 16x16 left-edge sprites.
@@ -564,7 +558,7 @@ JoinAdd:
 	sta.l party_count
 JoinDone:
 	rts
-JoinBits: .db 1,2,4,8
+JoinBits: .db 1,2,4,8,16
 
 ; A recruit enters from beside Kael. OAM slot 1 normally belongs to the
 ; forest enemy. Town can borrow its palette and unused tile pair 78/94.

@@ -18,8 +18,8 @@ FOREST = {
 def festival_walk(with_bram=False):
     layout = json.loads((ROOT / "assets/veyrwood-town.json").read_text())
     town_i = 16
-    lines = ["frames 18000", "pause 620", "hold 510 2 a", "hold 515 2 a",
-             "hold 520 2 a", "put 8 10", "press 35 down", "warp 16", "pause 100"]
+    lines = ["frames 18000", "pause 2020", "hold 1910 2 a", "hold 1915 2 a",
+             "hold 1920 2 a", "put 8 10", "press 35 down", "warp 16", "pause 100"]
 
     def visit_town(name, keys):
         x, y = layout["festival"][name]

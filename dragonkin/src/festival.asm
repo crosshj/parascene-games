@@ -54,30 +54,26 @@ BramTalk:
 	beq BramReturn
 	and #FEST_MENDED
 	bne BramLit
-	Speak BramProgress
+	StorySpeak BramProgress
 BramLit:
 	.accu 8
-	Speak BramThanks
+	StorySpeak BramThanks
 BramAsk:
 	.accu 8
 	lda #SCENE_JOB
 	sta.l scene_action
 	rep #$20
 	.accu 16
-	lda #BramRequest
-	jmp SceneOpen
+	lda #Scene_BramRequest
+	jmp DirectorContinue
 BramReturn:
 	.accu 8
 	lda #SCENE_REWARD
 	sta.l scene_action
 	rep #$20
 	.accu 16
-	lda #BramOffer
-	jmp SceneOpen
-BramRequest: .db "BRAM",4," Find my three",1,"lantern parts? A Yes B No",0,0
-BramOffer: .db "BRAM",4," All three parts!",1,"Hand them over? A Yes B No",0,0
-BramProgress: .db "BRAM",4," Still missing parts.",1,"Check your journal.",0,0
-BramThanks: .db "BRAM",4," The lanterns glow!",1,"Listen to Lio's song.",0,0
+	lda #Scene_BramOffer
+	jmp DirectorContinue
 FestivalCrate:
 	.accu 8
 	lda.l festival_flags
@@ -90,7 +86,9 @@ FestivalCrate:
 	bne FestivalEmpty
 	lda.l festival_flags
 	ora.l FestivalBit,x
-	sta.l festival_flags
+	and #7
+	sta.l campaign_objectives
+	jsr CampaignProject
 	jsr ForestRefresh
 	lda.l festival_flags
 	and #$1f
@@ -165,27 +163,15 @@ FestivalPay:
 	jsr TownLampRefresh
 	lda #HERO_THERON
 	jsr JoinHero
-	Speak LanternReward
+	StorySpeak LanternReward
 FestivalGoldFull:
 	sep #$20
 	.accu 8
 FestivalFull:
-	Speak LanternFull
+	StorySpeak LanternFull
 FestivalAccept:
 	.accu 8
-	lda.l festival_flags
-	ora #FEST_ACCEPTED
-	sta.l festival_flags
-	Speak LanternAccepted
-LanternAccepted: .db "BRAM",4," Wick, glass, frame.",1,"I marked your journal.",0,0
-LanternFull: .db "BRAM",4," Make room for 90G",1,"and two potions first.",0,0
-LanternReward:
-	.db "BRAM",4," Let there be light!",1,"Take 90G and two potions.",0
-TheronEntry:
-	StepOut HERO_THERON
-	.db "THERON",4," Hear that tune?",1,"Let's find Lio together.",0
-	.db "Theron joined the party.",0,0
-
+	StorySpeak LanternAccepted
 FestivalCompose:
 	.accu 8
 	php

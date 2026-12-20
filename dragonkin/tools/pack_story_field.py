@@ -717,7 +717,7 @@ def resolve_walls(grid):
     """Face the wall tile into the room, the way the sample maps do."""
     height = len(grid)
     width = len(grid[0])
-    open_cells = {"F", "C", "M", "H"}
+    open_cells = {"F", "C", "M", "H", "d4"}
 
     def is_open(x, y):
         return 0 <= x < width and 0 <= y < height and grid[y][x] in open_cells
@@ -1337,8 +1337,20 @@ def build_watchtower():
 
     room(22, 28, 3, 12)
     room(10, 22, 5, 10)
-    room(3, 10, 6, 9)
+    # A single arch leads from the Warden into the upper sanctuary.
+    room(3, 7, 5, 11)
+    room(8, 9, 7, 9)
+    room(10, 10, 8, 8)
+    for x in (5, 6, 7, 9, 10):
+        grid[10][x] = "B"
     room(14, 17, 11, 13)
+    # Reserve the approach, walk-in and pedestal footprint before scattering blocks.
+    for y in range(3, 7):
+        for x in range(8, 11):
+            grid[y][x] = "d4"
+    for y in range(11, 14):
+        for x in range(5, 11):
+            grid[y][x] = "d4"
     grid[29][7] = "F"
     grid[29][8] = "F"
     grid[29][9] = "F"
@@ -1346,7 +1358,7 @@ def build_watchtower():
     grid[28][9] = "F"
     put(grid, 4, 26, "M")
     put(grid, 12, 15, "M")
-    put(grid, 9, 4, "M")
+
     return {
         "name": "watchtower",
         "region": "woods",
@@ -1356,7 +1368,6 @@ def build_watchtower():
         "signs": [
             (4, 26, "Lower courtyard|South returns to Veyrwood"),
             (12, 15, "Warden Steps|The post is above"),
-            (9, 4, "Nothing past here|The wall is the end"),
         ],
     }
 
@@ -1863,6 +1874,48 @@ def encode_4bpp(tile):
     return planar
 
 
+def write_tower_objects(out):
+    """Seven 16x16 frames, stored in two 448-byte strips, then OBJ palette 0."""
+    width, _, sheet = pack_sprites.read_png(DUN)
+    armor = [sheet[(288+y)*width+368+x] for y in range(16) for x in range(16)]
+    # Keep the armor silhouette and brighten the steel against the gray floor.
+    shades = sorted({c for c in armor if c[3]}, key=lambda c: sum(c[:3]))
+    steel = [(22,17,28), (42,35,50), (61,55,73), (82,78,95),
+             (119,116,132), (160,161,172), (202,208,207), (246,246,216)]
+    assert len(shades) == len(steel)
+    # The last two cells of the cyan strip are the two star frames.
+    teal = [(0,146,174), (19,198,221), (72,255,255)]
+    palette = [(0,0,0)] + steel + teal + [(139,47,24), (255,111,16),
+                                           (255,209,58), (255,255,236)]
+    helmet = [shades.index(c)+1 if c[3] else 0 for c in armor]
+    images = []
+    for eye in (13, 14):
+        pose = helmet.copy()
+        for x in (5, 6, 9, 10):
+            pose[8*16+x] = eye
+        images.append(pose)
+    pedestal = (
+        "0001111111111000", "0018777777778100", "0176555555556710", "0154444444444510",
+        "0011111111111100", "0001544444451000", "0001533663351000", "0001536556351000",
+        "0001533663351000", "0001533333351000", "0016666666666100", "0154444444444510",
+        "0122222222222210", "1666555555556661", "1444333333334441", "0111111111111110",
+    )
+    images.append([int(c) for row in pedestal for c in row])
+    for left, ramp in ((384, (9,10,11)), (400, (9,10,11)),
+                       (400, (13,14,15)), (384, (12,12,13))):
+        star = [sheet[(144+y)*width+left+x] for y in range(16) for x in range(16)]
+        images.append([ramp[teal.index(c[:3])] if c[3] else 0 for c in star])
+    blob = bytearray()
+    for top in (0, 8):
+        for pixels in images:
+            for left in (0, 8):
+                blob.extend(encode_4bpp([pixels[(top+y)*16+left+x]
+                                        for y in range(8) for x in range(8)]))
+    for color in palette:
+        blob.extend(struct.pack("<H", pack_field_assets.snes_color(color)))
+    (out / "tower-objects.bin").write_bytes(blob)
+
+
 def build_boss_back():
     """One 8x8 sprite. Black disk behind the boss bang, walker palette color 4."""
     rows = (
@@ -2314,6 +2367,8 @@ def bake(out):
                 # 4 bottom, 6 left, 8 right) for 8px-offset buildings. The high
                 # nibble is the battle zone. Ashen Coast still stores ground.
                 flag = 1 if solid else subtile.get((x, y), 0)
+                if item["name"] == "watchtower" and (x, y) == (9, 4):
+                    flag = 1  # sigil pedestal on bare floor
                 collision.append((battle_zone(item["name"], x, y, key, solid) << 4) | flag)
         if len(collision) != width * height:
             raise ValueError(item["name"])
@@ -2344,13 +2399,21 @@ def bake(out):
     # Permute the shared palette and ALL references together, including the
     # Mode 7 snapshot and animated water. Other maps can still use $90-$9f.
     forest_tiles = {word & 1023 for word in struct.unpack("<4096H", map_blobs[0])}
+    tower_tiles = {word & 1023 for word in struct.unpack("<4096H", map_blobs[1])}
     forest_tiles.update(forest_quest["crate"])  # drawn at runtime during the search
     used_colors = {pixel for i in forest_tiles for pixel in chr_tiles[i]}
     used_colors.update(pixel for series in anim_series for tile in series for pixel in tile)
+    # Leave OBJ 0 ($80-$8f) free in the tower and OBJ 1 ($90-$9f) in the forest.
+    # Tower-only terrain colors can occupy the forest sprite slots and vice versa.
+    tower_colors = {pixel for i in tower_tiles for pixel in chr_tiles[i]}
     order = sorted(range(len(palette)), key=lambda i: i != 0 and i not in used_colors)
+    for slot in range(128, 144):
+        if order[slot] in tower_colors:
+            spare = next(i for i in range(1, 128) if order[i] not in tower_colors)
+            order[slot], order[spare] = order[spare], order[slot]
     remap = {old: new for new, old in enumerate(order)}
     if any(remap[i] >= 0x90 for i in used_colors):
-        raise ValueError("Veyrwood needs CGRAM $90-$9f for field party sprites")
+        raise ValueError("Veyrwood and the tower need CGRAM $90-$9f for field party sprites")
     palette = [palette[i] for i in order]
     chr_tiles = [tuple(remap[i] for i in tile) for tile in chr_tiles]
     animation = [bytes(remap[i] for i in series[frame])
@@ -2454,6 +2517,7 @@ def bake(out):
     # OBJ palette 6 is shared by wolf and elder. Palette 7 is the walker.
     (out / "story-actor.pal").write_bytes(peon_pal + actor_pal)
     _write_forest_elder(out)
+    write_tower_objects(out)
     for item, blob, collision, warps in zip(maps, map_blobs, col_blobs, warp_blobs):
         # Zero is reserved for the border. Every field tile must have a
         # distinct byte-sized Mode 7 name, including the zoom-out margin.
@@ -2461,7 +2525,7 @@ def bake(out):
         if item is not town_item and not item.get("veyrwood_atlas"):
             # A misaligned 16x16 sprite can touch nine private Mode 7 cells.
             # Reserve Kael everywhere, plus elder, Lyra and wolf in Veyrwood.
-            actors = 4 if item["name"] == "veyrwood" else 1
+            actors = {"veyrwood": 4, "watchtower": 3}.get(item["name"], 1)
             terrain = len(set(struct.unpack("<4096H", blob)))
             if terrain + actors * 9 > 255:
                 raise ValueError(f"{item['name']} needs {terrain} terrain and "

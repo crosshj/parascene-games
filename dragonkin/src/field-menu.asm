@@ -58,6 +58,10 @@ FieldControls:
 	sep #$30
 	.accu 8
 	.index 8
+	jsl DirectorUpdate
+	bcc FieldNormal
+	rtl
+FieldNormal:
 	lda.l rest_phase
 	beq FieldNotResting
 	jsr RestInput

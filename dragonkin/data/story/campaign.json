@@ -1,0 +1,214 @@
+{
+  "milestones": {
+    "morning": 100,
+    "parts": 300,
+    "lanterns": 400,
+    "verses": 500,
+    "wolfWon": 600,
+    "elder": 650,
+    "lio": 700,
+    "choice": 800,
+    "tower": 900,
+    "summit": 1000,
+    "well": 1100,
+    "bram": 1300,
+    "raid": 1500,
+    "keyComplete": 4800
+  },
+  "routes": [
+    {
+      "from": 0,
+      "to": 1,
+      "requires": "tower",
+      "blocked": "WatchtowerClosed"
+    },
+    {
+      "from": 0,
+      "to": 2,
+      "requires": "raid",
+      "blocked": "BriarwildClosed"
+    },
+    {
+      "from": 0,
+      "to": 4,
+      "requires": "keyComplete",
+      "blocked": "ClosedWellText"
+    },
+    {
+      "from": 4,
+      "to": 5,
+      "requires": "keyComplete",
+      "blocked": "VaultClosed"
+    }
+  ],
+  "bosses": [
+    {
+      "map": 1,
+      "tile": [
+        8,
+        10
+      ],
+      "requires": "tower",
+      "until": "summit",
+      "victory": "summit",
+      "victoryScene": "wardenVictory",
+      "encounter": 63,
+      "approach": {
+        "row": 12,
+        "scene": "wardenApproach"
+      }
+    }
+  ],
+  "skills": {
+    "emberWyrm": "well"
+  },
+  "interactions": [
+    {
+      "map": 1,
+      "tile": [
+        9,
+        4
+      ],
+      "when": "summit",
+      "exact": true,
+      "scene": "sigil"
+    },
+    {
+      "map": 1,
+      "tile": [
+        9,
+        4
+      ],
+      "when": "tower",
+      "exact": true,
+      "scene": "sealed"
+    },
+    {
+      "map": 1,
+      "tile": [
+        9,
+        4
+      ],
+      "when": "well",
+      "scene": "remembered"
+    },
+    {
+      "map": 0,
+      "tile": "FOREST_ELDER",
+      "when": "well",
+      "exact": true,
+      "scene": "message"
+    },
+    {
+      "map": 0,
+      "tile": "FOREST_ELDER",
+      "when": "bram",
+      "scene": "reminder",
+      "exact": true
+    },
+    {
+      "map": 16,
+      "tile": "FESTIVAL_BRAM",
+      "when": "bram",
+      "scene": "engineer",
+      "exact": true
+    },
+    {
+      "map": 0,
+      "tile": "FOREST_WELL",
+      "when": "well",
+      "exact": true,
+      "scene": "message"
+    },
+    {
+      "map": 0,
+      "tile": "FOREST_WELL",
+      "when": "bram",
+      "scene": "reminder",
+      "exact": true
+    }
+  ],
+  "journal": {
+    "summit": [
+      "THE WELL THAT REMEMBERS",
+      "The Warden has fallen.",
+      "Examine the memory sigil",
+      "at the tower summit."
+    ],
+    "well": [
+      "A MOTHER'S LAST PROMISE",
+      "A song answers from the",
+      "south. Return to the old",
+      "well. Speak to the elder."
+    ],
+    "bram": [
+      "THE ROAD TO BRIARWILD",
+      "Go find Bram in Veyrwood.",
+      "Ask him to help open the",
+      "bridge to Briarwild."
+    ]
+  },
+  "journalUntil": {
+    "summit": "well",
+    "well": "bram",
+    "bram": "raid"
+  },
+  "markers": {
+    "summit": [
+      0,
+      28,
+      1
+    ],
+    "well": [
+      0,
+      "FOREST_WELL"
+    ],
+    "bram": [
+      16,
+      "FESTIVAL_BRAM"
+    ]
+  },
+  "markerUntil": {
+    "summit": "well",
+    "well": "bram",
+    "bram": "raid"
+  },
+  "opening": {
+    "morning": [
+      0,
+      0
+    ],
+    "parts": [
+      8,
+      0
+    ],
+    "lanterns": [
+      31,
+      0
+    ],
+    "verses": [
+      31,
+      1
+    ],
+    "wolfWon": [
+      31,
+      65
+    ],
+    "elder": [
+      31,
+      197
+    ],
+    "lio": [
+      31,
+      199
+    ],
+    "choice": [
+      31,
+      207
+    ],
+    "tower": [
+      31,
+      223
+    ]
+  }
+}

@@ -72,16 +72,16 @@ PlateauTalk:
 	sta.l scene_action
 	rep #$20
 	.accu 16
-	lda #PlateauWaitSong
-	jmp SceneOpen
+	lda #Scene_PlateauWaitSong
+	jmp DirectorContinue
 PlateauHelloOpen:
 	.accu 8
 	lda #0
 	sta.l scene_action
 	rep #$20
 	.accu 16
-	lda #PlateauHello
-	jmp SceneOpen
+	lda #Scene_PlateauHello
+	jmp DirectorContinue
 PlateauQuestTalk:
 	.accu 8
 	lda.l song_flags
@@ -91,16 +91,16 @@ PlateauQuestTalk:
 	sta.l scene_action
 	rep #$20
 	.accu 16
-	lda #PlateauWolfTalk
-	jmp SceneOpen
+	lda #Scene_PlateauWolfTalk
+	jmp DirectorContinue
 PlateauWellTalk:
 	.accu 8
 	lda #SCENE_WOLF_TALK
 	sta.l scene_action
 	rep #$20
 	.accu 16
-	lda #PlateauWellText
-	jmp SceneOpen
+	lda #Scene_PlateauWellText
+	jmp DirectorContinue
 PlateauMiss:
 	.accu 8
 	jmp ForestQuestInteract
@@ -119,9 +119,10 @@ PlateauFightDone:
 PlateauTalkDone:
 	.accu 8
 	jsr SceneReset
-	lda.l song_flags
-	ora #WOLF_DONE+VERSE_LYRA
-	sta.l song_flags
+	rep #$20
+	.accu 16
+	lda #MILESTONE_ELDER
+	jsr CampaignAdvance
 	sec
 	rtl
 
@@ -141,8 +142,8 @@ PlateauWolfReturn:
 	sta.l scene_action
 	rep #$20
 	.accu 16
-	lda #PlateauWellText
-	jmp SceneOpen
+	lda #Scene_PlateauWellText
+	jmp DirectorContinue
 PlateauReturnDone:
 	rtl
 
@@ -190,7 +191,10 @@ DrawFieldActors:
 	rep #$10
 	.index 16
 	lda map_id
-	bne FieldActorsDone
+	beq DrawForestActors
+	jsr DrawTowerActors
+	bra FieldActorsDone
+DrawForestActors:
 	FieldActor FOREST_ELDER_X, FOREST_ELDER_Y, FOREST_ELDER_TILE, $3c
 	jsr PlateauLyraHere
 	bcc FieldActorsDone
@@ -212,6 +216,7 @@ UploadPlateauLyra:
 	.index 8
 	lda map_id
 	beq PlateauUploadStart
+	jsr UploadTowerActors
 	plp
 	rtl
 PlateauUploadStart:
@@ -415,14 +420,3 @@ PlateauToastMiss:
 	plp
 	clc
 	rts
-
-PlateauHello: .db "LYRA",4," The north path is",1,"quiet for now.",0,0
-PlateauWaitSong: .db "LYRA",4," Hear Lio in the",1,"square, then come back.",0,0
-PlateauWolfTalk:
-	.db "LYRA",4," Something must've",1,"driven it off the ridge.",0
-	.db "LYRA",4," Help me drive it",1,"back. I'll fight with you.",0
-	.db "Lyra joined the party.",0,0
-PlateauWellText:
-	.db "LYRA",4," My sister sang",1,"that song every winter.",0
-	.db "LYRA",4," I sang her verse",1,"all the way home.",0
-	.db "LYRA",4," The old well knows",1,"the rest. We should go.",0,0

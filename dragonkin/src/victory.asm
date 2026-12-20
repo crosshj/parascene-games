@@ -9,9 +9,7 @@ VictoryStart:
 	lda.l scripted_encounter
 	cmp #ENCOUNTER_PLATEAU_WOLF
 	bne VictoryOtherMap
-	lda.l song_flags
-	ora #WOLF_BEATEN
-	sta.l song_flags
+	jsl CampaignWolfWon
 VictoryOtherMap:
 	lda #0
 	sta.l victory_step

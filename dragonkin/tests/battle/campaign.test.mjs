@@ -1,0 +1,156 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { buildRom, captureRom } from '../fixtures/battle/snes-runner.mjs';
+import { address, seed, text, value } from '../fixtures/battle/game-state.mjs';
+
+const legacy = name => readFileSync(new URL(`../fixtures/campaign-v5/${name}.srm`, import.meta.url));
+const tap = (...times) => times.map(t => `hold ${t} 3 a`);
+const repeat = (start, count, gap) => tap(...Array.from({length: count}, (_, i) => start + gap * i));
+const position = (t, x, y, key, frames = 3) => [
+  ...['player_x', 'player_y'].map((symbol, i) =>
+    `seed ${t} ${(address(symbol) + 1).toString(16)} u16 ${[16*x, 16*y+1][i]}`),
+  `hold ${t} ${frames} ${key}`,
+];
+// Place the cursor at the confirmation prompt. A runs the cartridge's real save routine.
+const save = (t, slot = 0) => [
+  seed(t, 'field_ui', 7), seed(t, 'town_dialog', 34), seed(t, 'ui_row', 0),
+  seed(t, 'diary_action', 0), seed(t, 'diary_slot', slot), ...tap(t),
+];
+function boot(sram, commands, captures) {
+  const names = Object.keys(captures);
+  const result = captureRom(buildRom('dragonkin'), [
+    `frames ${Math.max(...Object.values(captures)) + 30}`,
+    'hold 710 3 start', ...tap(790, 840), ...commands, 'save-sram',
+    ...names.map(name => `dump ${captures[name]} wram 0 131072 ${name}`),
+  ], [...names, 'output.srm'], sram);
+  return {...result, sram: result['output.srm']};
+}
+function campaign(bytes, offset) {
+  return [bytes.readUInt16LE(offset), bytes.readUInt32LE(offset + 2), bytes.readUInt16LE(offset + 6)];
+}
+const progress = state => campaign(state, address('diary_record') - 0x7e0000 + 162);
+const cases = {home: [100,0,0], parts: [300,0,3], wolf: [650,0,0],
+  elder: [700,0,0], keepers: [900,0,0], village: [900,1,0]};
+for (const [i, [name, expected]] of Object.entries(cases).entries()) {
+  test(`v5 ${name} migrates on load and resaves as native v6`, () => {
+    const old = legacy(name);
+    const slot = i % 3;
+    const offset = slot * 2048;
+    const {loaded, sram} = boot(old, save(980, slot), {loaded:960, saved:1100});
+    assert.equal(old.readUInt16LE(2), 5);
+    assert.deepEqual(progress(loaded), expected);
+    assert.equal(sram.readUInt16LE(offset + 2), 6);
+    assert.deepEqual(sram.subarray(offset + 6, offset + 168), old.subarray(6, 168));
+    assert.deepEqual(campaign(sram, offset + 168), expected);
+    if (slot) assert.deepEqual(sram.subarray(0, 2048), old.subarray(0, 2048));
+    const {reloaded} = boot(sram, [], {reloaded:960});
+    assert.deepEqual(progress(reloaded), expected);
+    assert.equal(value(reloaded, 'map_id'), old[160]);
+  });
+}
+
+const tower = position(1200, 28, 2, 'up', 24);
+test('tower, Briarwild and well refuse early entry', () => {
+  const result = boot(legacy('wolf'), [...tower, ...tap(1300),
+    ...position(1400,15,28,'down',28), ...tap(1510),
+    ...position(1600,18,22,'up'), ...tap(1610)],
+  {tower:1280, bridge:1490, well:1670});
+  for (const state of [result.tower, result.bridge, result.well]) {
+    assert.equal(value(state, 'map_id'), 0);
+    assert.equal(value(state, 'sign_open'), 3);
+    assert.deepEqual(progress(state), cases.wolf);
+  }
+});
+
+test('Warden victory, sigil, answering song and mother’s message survive cold boots', () => {
+  const boss = boot(legacy('village'), [
+    ...position(970,15,28,'down',28), ...tower, ...position(1460,6,13,'up',30),
+    // No confirm button until combat. Kael walks from the left to the arch.
+    ...repeat(1735,51,55), ...tap(4825,4875), ...save(4975),
+  ], {approach:1467, aligned:1544, fight:1730, won:4815, summit:5025});
+  assert.equal(value(boss.approach, 'battle'), 0);
+  assert.equal(value(boss.aligned, 'player_x', 3), 8 * 4096);
+  assert.equal(value(boss.aligned, 'player_y', 3), 11 * 4096);
+  assert.equal(value(boss.fight, 'battle'), 4);
+  assert.equal(value(boss.fight, 'wood_encounter'), 63);
+  assert.equal(value(boss.fight, 'wood_id'), 15);
+  assert.ok(value(boss.fight, 'battle_bg') >= 7 && value(boss.fight, 'battle_bg') <= 9);
+  assert.equal(value(boss.fight, 'scripted_fight'), 63);
+  assert.equal(value(boss.won, 'btl_outcome'), 1);
+  assert.equal(value(boss.won, 'sign_open'), 4);
+  assert.deepEqual(progress(boss.summit), [1000,1,0]);
+  const sigil = boot(boss.sram, [
+    // Walk through the cleared arch to the summit, then examine from off center.
+    'hold 970 62 up', ...tap(1040,1130,1180,1230,1430,1480,1530), ...save(1610),
+  ], {before:960, atStar:1095, music:1250, reply:1410, after:1670});
+  assert.equal(value(sigil.atStar,'player_x',3), 9 * 4096);
+  assert.equal(value(sigil.atStar,'player_y',3), 5 * 4096);
+  assert.equal(value(sigil.atStar,'sign_open'), 4);
+  assert.equal(value(sigil.before, 'btl_dragon'), 0);
+  assert.equal(value(sigil.music, 'btl_dragon'), 1);
+  assert.equal(value(sigil.reply, 'scene_actor'), 1);
+  assert.deepEqual(progress(sigil.after), [1100,1,0]);
+  const well = boot(sigil.sram, [
+    ...position(970,8,28,'down',25), ...position(1200,16,21,'right'),
+    ...tap(1210), ...repeat(1330,9,50), ...save(1850),
+  ], {returning:960, message:1400, done:1900});
+  assert.equal(value(well.returning,'btl_dragon'), 1);
+  assert.equal(value(well.message, 'sign_open'), 4);
+  assert.deepEqual(progress(well.done), [1300,1,0]);
+  const end = boot(well.sram, ['hold 1000 3 start', 'hold 1030 3 down',
+    'hold 1060 3 down', 'hold 1090 3 down', ...tap(1120), 'hold 1250 3 b',
+    ...position(1400,15,28,'down',28)], {journal:1200, bridge:1490});
+  assert.match(text(end.journal).join(' '), /Go find Bram/i);
+  assert.equal(value(end.bridge, 'map_id'), 0);
+  assert.equal(value(end.bridge, 'sign_open'), 3);
+  assert.deepEqual(progress(end.bridge), [1300,1,0]);
+
+  // Kael fell in the Warden fight. Restore HP to exercise the learned skill.
+  const skill = boot(well.sram, [seed(965,'btl_hp',40,2), ...position(970,16,17,'up'),
+    ...tap(990,1320,1400,1450), 'hold 1240 3 down', 'hold 1280 3 down',
+    'hold 1360 3 up'], {menu:1380, hit:1500});
+  assert.equal(value(skill.menu,'btl_kinds',1,3), 8);
+  assert.equal(value(skill.hit,'btl_dused'), 1);
+  const damage = value(skill.hit,'btl_dtens') * 10 + value(skill.hit,'btl_dones');
+  assert.equal(damage, 2 * value(skill.hit,'core_attack',2));
+});
+
+const lio = [...position(970,16,13,'up'), ...tap(990,1040,1090)];
+for (const name of ['keepers','village']) {
+  test(`Lio’s ${name} route reproduces the original payout and roster`, () => {
+    const result = boot(legacy('elder'), [...lio,
+      ...(name === 'village' ? ['hold 1160 3 down'] : []),
+      ...tap(1210,1260,1310), ...repeat(1540,8,50), ...save(2010)],
+    {choice:1120, finished:2000, written:2100});
+    assert.deepEqual(progress(result.choice), [800,0,0]);
+    assert.deepEqual(progress(result.finished), cases[name]);
+    // Everything before the location bytes, including bonds and inventory.
+    assert.deepEqual(result.sram.subarray(6,160), legacy(name).subarray(6,160));
+  });
+}
+
+test('declining or overflowing the purse leaves the song choice open', () => {
+  const result = boot(legacy('elder'), [...lio, 'hold 1150 3 b',
+    ...tap(1210,1260,1310), seed(1330,'btl_gold',65535,2), ...tap(1360,1410)],
+  {cancel:1180, full:1380, done:1450});
+  for (const state of [result.cancel,result.full,result.done]) {
+    assert.deepEqual(progress(state), [800,0,0]);
+    assert.equal(value(state,'bonds',1,1), 0);
+  }
+  assert.equal(value(result.full,'sign_open'), 3);
+  assert.equal(value(result.done,'btl_gold',2), 65535);
+  assert.equal(value(result.done,'sign_open'), 0);
+});
+
+test('the raid threshold opens the same Briarwild exit that refused the party', () => {
+  // The raid scene itself is future content. Exercise the boundary directly.
+  const addressHex = (address('diary_record') + 162).toString(16);
+  const r = boot(legacy('wolf'), [
+    `seed 970 ${addressHex} u16 1499`, ...position(990,15,28,'down',25), ...tap(1080),
+    `seed 1150 ${addressHex} u16 1500`, ...position(1170,15,28,'down',25),
+  ], {closed:1060, open:1390});
+  assert.equal(value(r.closed,'map_id'), 0);
+  assert.equal(value(r.closed,'sign_open'), 3);
+  assert.equal(value(r.open,'map_id'), 2);
+});

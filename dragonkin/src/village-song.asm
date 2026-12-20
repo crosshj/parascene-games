@@ -61,13 +61,13 @@ SongMeet:
 	lda.l festival_flags
 	and #FEST_MENDED
 	bne SongAvailable
-	Speak LanternHint
+	StorySpeak LanternHint
 SongAvailable:
 	.accu 8
 	lda.l song_flags
 	and #SONG_KEEPERS+SONG_VILLAGE
 	beq SongIncomplete
-	Speak SongFinished
+	StorySpeak SongFinished
 SongIncomplete:
 	.accu 8
 	cpx #4
@@ -77,19 +77,19 @@ SongVerse:
 	lda.l song_flags
 	and #VERSE_LIO
 	bne SongCollect
-	Speak SongFindLio
+	StorySpeak SongFindLio
 SongCollect:
 	.accu 8
 	cpx #5
 	beq SongElderCheck
-	Speak SongYardHint
+	StorySpeak SongYardHint
 SongElderCheck:
 	.accu 8
 	; Lyra joins before combat. Only the post-victory verse unlocks the elder.
 	lda.l song_flags
 	and #VERSE_LYRA
 	bne SongElder
-	Speak SongYardHint
+	StorySpeak SongYardHint
 SongElder:
 	.accu 8
 	lda.l song_flags
@@ -100,10 +100,10 @@ SongElder:
 	bne ElderRepeat
 	lda #HERO_MIRA
 	jsr JoinHero
-	Speak ElderMeeting
+	StorySpeak ElderMeeting
 ElderRepeat:
 	.accu 8
-	Speak ElderAgain
+	StorySpeak ElderAgain
 SongLio:
 	.accu 8
 	lda.l song_flags
@@ -111,70 +111,13 @@ SongLio:
 	and #$3f
 	cmp #VERSES_ALL
 	bcc LioSearching
-	lda.l song_flags
-	ora #VERSE_RETURN
-	sta.l song_flags
-	lda #SCENE_ASK
-	sta.l scene_action
-	rep #$20
-	.accu 16
-	lda #LioReturn
-	jmp SceneOpen
+	StorySpeak LioReturn
 LioSearching:
 	.accu 8
-	Speak LioSearch
+	StorySpeak LioSearch
 SongBegin:
 	.accu 8
-	lda.l song_flags
-	ora #VERSE_LIO
-	sta.l song_flags
-	Speak LioFirst
-LanternHint: .db "KAEL",4," No lanterns yet.",1,"Bram needs help.",0,0
-SongFinished: .db "KAEL",4," I can still hear",1,"the village singing.",0,0
-SongFindLio: .db "KAEL",4," That's Lio singing",1,"down in the square.",0,0
-SongYardHint: .db "ELDER",4," Find Lyra on the",1,"north plateau first.",0,0
-LioFirst:
-	.db "LIO",4," Gran sang this when",1,"the roads were closed.",0
-	.db "LIO",4," I forgot two verses.",1,"Ask Lyra, then the elder.",0,0
-LioSearch: .db "LIO",4," Did you ask Lyra",1,"and the elder yet?",0,0
-LioReturn:
-	.db "LIO",4," You found both",1,"verses! I remember now.",0
-	.db "LIO",4," Who should we",1,"teach the song to?",0,0
-KeepersChoice: .db 3," The keepers",1,"  The whole village",0,0
-VillageChoice: .db "  The keepers",1,3," The whole village",0,0
-PurseFull: .db "Make room for 90G.",1,"Then talk to Lio again.",0,0
-KeepersLearn:
-	.db "The keepers learn the",1,"song. Lio ties a ribbon",0
-KeepersPaid:
-	.db "around your wrist.",1,"90G and 2 bonds for Lyra.",0,0
-VillageLearns:
-	.db "The whole village sings.",1,"Even the elder laughs.",0
-VillagePaid:
-	.db "90G and 1 bond for each",1,"active party member.",0,0
-DawnMusic:
-	.db "The last notes linger",1,"over the square...",0
-	.db "LIO",4," Did you hear that?",0
-	StepOut HERO_THERON
-	.db "THERON",4," That wasn't us.",0
-	StepOut HERO_LYRA
-	.db "LYRA",4," It came from the",1,"north.",0
-	StepOut HERO_MIRA
-	.db "MIRA",4," The watchtower!",1,"The note named it.",0
-	.db "KAEL",4," Who up there",1,"would know this song?",0
-	StepOut HERO_MIRA
-	.db "MIRA",4," That tower's been",1,"empty for a hundred years.",0
-	StepOut HERO_THERON
-	.db "THERON",4," Well, now I'm",1,"curious.",0
-	.db "KAEL",4," Let's go look.",1,"Northeast of here.",0,0
-ElderMeeting:
-	.db "ELDER",4," Child or stranger,",1,"there is room for you",0
-	.db "ELDER",4," Beside our fire.",1,"That was our promise.",0
-MiraEntry:
-	StepOut HERO_MIRA
-	.db "MIRA",4," This note names",1,"the old watchtower.",0
-	.db "Mira joined the party.",1,"Return to Lio.",0,0
-ElderAgain: .db "ELDER",4," Child or stranger,",1,"there is room for you.",0,0
-
+	StorySpeak LioFirst
 SongJournal:
 	.accu 8
 	.index 8
@@ -220,84 +163,6 @@ SongIdle:
 	sec
 	rtl
 
-SongAsk:
-	lda #SCENE_CHOOSE
-	sta.l scene_action
-	lda #0
-	sta.l ui_row
-	bra SongShowChoice
-SongChoosing:
-	lda edge+1
-	bpl SongMove
-	jmp SceneClose
-SongMove:
-	and #$0c
-	beq SongDecide
-	lda.l ui_row
-	eor #1
-	sta.l ui_row
-SongShowChoice:
-	lda.l ui_row
-	rep #$20
-	.accu 16
-	beq SongFirst
-	lda #VillageChoice
-	jmp SceneOpen
-SongFirst:
-	lda #KeepersChoice
-	jmp SceneOpen
-SongDecide:
-	.accu 8
-	lda edge
-	bpl SongIdle
-	lda.l song_flags
-	and #$3f
-	cmp #VERSES_ALL+VERSE_RETURN
-	beq SongEligible
-	jmp SceneClose
-SongEligible:
-	rep #$20
-	.accu 16
-	lda.l btl_gold
-	clc
-	adc #90
-	bcc SongPay
-	sep #$20
-	.accu 8
-	Speak PurseFull
-SongPay:
-	.accu 16
-	sta.l btl_gold
-	sep #$20
-	.accu 8
-	lda.l ui_row
-	bne SongTeach
-	ldx #HERO_LYRA
-	jsr BondPoint
-	jsr BondPoint
-	lda.l song_flags
-	ora #SONG_KEEPERS
-	sta.l song_flags
-	Speak KeepersLearn
-SongTeach:
-	.accu 8
-	ldx #3
-SongPartyBond:
-	phx
-	lda.l active_ids,x
-	cmp #HERO_COUNT
-	bcs SongSkipEmpty
-	tax
-	jsr BondPoint
-SongSkipEmpty:
-	plx
-	dex
-	bpl SongPartyBond
-	lda.l song_flags
-	ora #SONG_VILLAGE
-	sta.l song_flags
-	Speak VillageLearns
-
 ; Hold the page through the call, a rest, and a softer reply.
 SongListen:
 	.accu 8
@@ -339,6 +204,8 @@ BondMax:
 
 SongCompose:
 	php
+	jsr CampaignJournalCompose
+	bcs SongDismiss
 	lda.l song_flags
 	and #SONG_KEEPERS+SONG_VILLAGE
 	beq SongOldTitle
