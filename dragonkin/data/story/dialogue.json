@@ -153,9 +153,6 @@
   "BramJoined": [
     "Bram joins the reserve."
   ],
-  "BridgeReminder": [
-    "BRAM: Let me grab my|tools and we'll go."
-  ],
   "WardenVictoryText": [
     "The Watchtower Warden|has fallen.",
     "KAEL: The summit is|just above us."
@@ -174,5 +171,93 @@
   ],
   "CounterFull": [
     "KAEL: My bag is full."
+  ],
+  "RidgeClosed": [
+    "@LYRA LYRA: They hold the ridge.|We need all eight pieces."
+  ],
+  "AlarmText": [
+    "@LYRA LYRA: Three fires beyond|the trees. A signal!",
+    "GUARD: Raiders to the|north! Ring the bell!"
+  ],
+  "SquareText": [
+    "VANGUARD: Search beneath|the sanctuary!",
+    "@THERON THERON: Families are under|the lantern arch!",
+    "KAEL: Hold the square!"
+  ],
+  "EvacText": [
+    "@MIRA MIRA: I can take children|and elders via the shrine.",
+    "@LYRA LYRA: I can hold the river|path for the families.",
+    "KAEL: We can only cover|one way out..."
+  ],
+  "MiraOption": [
+    "> Mira: Sanctuary|  Lyra: River path"
+  ],
+  "LyraOption": [
+    "  Mira: Sanctuary|> Lyra: River path"
+  ],
+  "MiraEscape": [
+    "@MIRA MIRA: To the sanctuary!|Hold hands. Stay close."
+  ],
+  "LyraEscape": [
+    "@LYRA LYRA: Run for the river!|I have your backs."
+  ],
+  "BridgeRun": [
+    "@BRAM BRAM: I braced the span!|Get them across, Kael!"
+  ],
+  "CommanderText": [
+    "COMMANDER: Stand aside!|Hand over the villagers.",
+    "KAEL: Bram, get them out.|I will hold the bridge."
+  ],
+  "CrossedText": [
+    "@BRAM BRAM: Last cart is over!",
+    "KAEL: The square...",
+    "@LYRA LYRA: Kael, we have to go."
+  ],
+  "MiraRidge": [
+    "@MIRA MIRA: The little ones led|us out. They knew the way."
+  ],
+  "LyraRidge": [
+    "@LYRA LYRA: Every family on the|river path made it across."
+  ],
+  "RidgeText": [
+    "@LYRA LYRA: The boundary stone.|We made it to Thornpath.",
+    "KAEL: I can still see the|lights from here.",
+    "KAEL: I will remember|every name."
+  ],
+  "Gate_coast": [
+    "The shrine roots still|choke the coast road."
+  ],
+  "Gate_marches": [
+    "Find Vesper before taking|the western road."
+  ],
+  "Gate_sea": [
+    "The winds are against us.|Find the Gale Drake."
+  ],
+  "Gate_courier": [
+    "Pella knows the road west.|Finish the Marches."
+  ],
+  "Gate_ice": [
+    "The ice road is closed.|Find Oren in Elarion."
+  ],
+  "Gate_ilyan": [
+    "Ask the baker about|the stair below."
+  ],
+  "Gate_forge": [
+    "Tavi knows how to open|the Wintermere stair."
+  ],
+  "Gate_oasis": [
+    "The desert road awaits|the Stone Colossus."
+  ],
+  "Gate_bell": [
+    "Visit Glass Oasis first."
+  ],
+  "Gate_sky": [
+    "The sky road awaits the|First Ember Memory Vault."
+  ],
+  "Gate_crucible": [
+    "Ring the silver bell and|speak with Nyx first."
+  ],
+  "ElderReturn": [
+    "ELDER: All those years,|and you kept your word."
   ]
 }

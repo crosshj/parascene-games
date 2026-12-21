@@ -31,8 +31,10 @@ OP_IF_DECISION = 17
 OP_OBJECTIVE = 18
 OP_IF_OBJECTIVE = 19
 OP_WALK_TO = 20
+OP_TRAVEL = 21
+OP_REST = 22
 
-SOUNDS = {'dawn': 'SFX_DAWN', 'answer': 'SFX_ANSWER'}
+SOUNDS = {'strike': 'SFX_STRIKE', 'dawn': 'SFX_DAWN', 'answer': 'SFX_ANSWER'}
 
 
 def label_ok(name):
@@ -126,7 +128,7 @@ def compile_campaign(data):
     if list(opening) != sorted(opening, key=milestones.get):
         raise ValueError('opening must be in milestone order')
     # Assembly scans these tables using byte offsets. Never wrap past a sentinel.
-    for key, stride in dict(opening=4, routes=7, bosses=15, interactions=9,
+    for key, stride in dict(opening=4, routes=11, bosses=15, interactions=9,
                             markers=7, journal=6).items():
         if len(data[key]) * stride >= 256:
             raise ValueError(f'{key} exceeds the 8-bit table index')
@@ -155,6 +157,14 @@ def compile_campaign(data):
             lines.append(f'\t.dw {required}')
             lines.append('\t.db 1')
         lines.append(f'\t.dw {blocked_label}')
+        challenge = route.get('challenge')
+        if challenge:
+            at = milestone(milestones, challenge['when'])
+            if not at or not required or at >= required:
+                raise ValueError(f'challenge must precede route unlock: {route}')
+            lines.append(f"\t.dw {at}, Scene_{challenge['scene']}")
+        else:
+            lines.append('\t.dw 0, 0')
     lines.append('\t.db $ff')
 
     lines.append('CampaignBosses:')
@@ -317,6 +327,13 @@ def compile_scenes(data, dialogue, milestones):
                 label_ok(arg)
                 lines.append(f'\t.db {OP_GOTO}')
                 lines.append(f'\t.dw {target(arg)}')
+            elif op == 'rest' and arg is True:
+                lines.append(f'\t.db {OP_REST}')
+            elif op == 'travel':
+                region, x, y = arg
+                if not all(type(v) is int and 0 <= v < 32 for v in arg) or region > 16:
+                    raise ValueError(f'{name}: invalid outdoor destination {arg}')
+                lines.append(f'\t.db {OP_TRAVEL}, {region}, {x}, {y}')
             elif op == 'walkTo':
                 x, y = tile_xy(arg)
                 lines.append(f'\t.db {OP_WALK_TO}, {x}, {y}')
@@ -336,8 +353,21 @@ def main():
     dialogue = json.loads((story / 'dialogue.json').read_text())
     campaign = json.loads((story / 'campaign.json').read_text())
     scenes = json.loads((story / 'scenes.json').read_text())
+    from pack_regions import expand
+    encounters = json.loads((story.parent / 'battle-formations.json').read_text())['encounters']
+    table = expand(json.loads((story/'regions.json').read_text()), campaign, scenes, dialogue,
+                   [entry['id'] for entry in encounters])
+    import textwrap
+    table += 'VillageSigns:\n'
+    for village in json.loads((story/'villages.json').read_text())['villages']:
+        label = 'VillageSign' + str(village['id'])
+        greeting = "This is " + village['name'] + "."
+        dialogue[label] = ['|'.join(textwrap.wrap(greeting, 26)), 'Work In Progress.|Come back soon.']
+        table += f'\t.dw {label}\n'
     sequences = scenes['sequences']
     for route in campaign['routes']:
+        if 'challenge' in route and route['challenge']['scene'] not in sequences:
+            raise ValueError(f'missing challenge scene for {route}')
         if route.get('requires') and route.get('blocked') not in dialogue:
             raise ValueError(f'missing gate message for {route}')
     for item in campaign['interactions']:
@@ -349,7 +379,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     (out / 'dialogue.inc').write_text(compile_dialogue(dialogue))
     (out / 'campaign.inc').write_text(compile_campaign(campaign))
-    (out / 'scenes.inc').write_text(compile_scenes(scenes, dialogue, campaign['milestones']))
+    (out / 'scenes.inc').write_text(compile_scenes(scenes, dialogue, campaign['milestones']) + table)
 
 
 if __name__ == '__main__':

@@ -217,9 +217,11 @@ add_custom_command(
         "${PACK_DIR}/scenes.inc"
     COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_story.py"
         "${CMAKE_CURRENT_SOURCE_DIR}/data/story" "${PACK_DIR}"
-    DEPENDS tools/pack_story.py
+    DEPENDS tools/pack_story.py tools/pack_regions.py tools/pack_rules.py data/battle-formations.json
         data/story/dialogue.json
         data/story/campaign.json
+        data/story/regions.json
+        data/story/villages.json
         data/story/scenes.json
     VERBATIM)
 
@@ -270,6 +272,7 @@ add_custom_command(
 		"${PACK_DIR}/campaign.inc"
 		"${PACK_DIR}/scenes.inc"
 		"${CMAKE_CURRENT_SOURCE_DIR}/src/campaign.asm"
+        src/regions.asm
 		"${CMAKE_CURRENT_SOURCE_DIR}/src/tower.asm"
 		"${CMAKE_CURRENT_SOURCE_DIR}/src/main.asm"
 		"${CMAKE_CURRENT_SOURCE_DIR}/src/battle.asm"
@@ -322,6 +325,9 @@ add_custom_command(
 		"${PACK_DIR}/story.chr"
 		"${PACK_DIR}/story.pal"
 		"${PACK_DIR}/town.chr"
+		"${PACK_DIR}/town.pix"
+		"${PACK_DIR}/interior.pix"
+		"${PACK_DIR}/town-lit.map"
 		"${PACK_DIR}/town.pal"
 		"${PACK_DIR}/interior.chr"
 		"${PACK_DIR}/interior.pal"
@@ -350,6 +356,9 @@ add_custom_command(
 		"${PACK_DIR}/story.chr"
 		"${PACK_DIR}/story.pal"
 		"${PACK_DIR}/town.chr"
+		"${PACK_DIR}/town.pix"
+		"${PACK_DIR}/interior.pix"
+		"${PACK_DIR}/town-lit.map"
 		"${PACK_DIR}/town.pal"
 		"${PACK_DIR}/interior.chr"
 		"${PACK_DIR}/interior.pal"
@@ -367,6 +376,8 @@ add_custom_command(
 	DEPENDS
 		"${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_story_field.py"
 		"${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_veyrwood_town.py"
+        tools/pack_villages.py
+        data/story/villages.json
 		"${CMAKE_CURRENT_SOURCE_DIR}/assets/veyrwood-town.json"
 		"${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_town_interiors.py"
 		"${CMAKE_CURRENT_SOURCE_DIR}/docs/veyrwood-town-plan.png"

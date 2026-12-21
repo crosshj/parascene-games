@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { buildRom } from '../fixtures/battle/snes-runner.mjs';
 import { captureTown } from '../fixtures/battle/town.mjs';
-import { seed, value } from '../fixtures/battle/game-state.mjs';
+import { address, seed, value } from '../fixtures/battle/game-state.mjs';
 
 const asset = name => readFileSync(new URL('../../build/' + name, import.meta.url));
 
@@ -96,14 +96,17 @@ function checkSnapshot({ sprites, graphics, mode7, state }, expected) {
 
 for (const ridge of [false, true]) {
   test('Mode 7 captures Kael and ' + (ridge ? 'Lyra with the flipped wolf' : 'the elder by the well'), () => {
+    const checkpoint = 'parts';
+    const sram = readFileSync(new URL(`../fixtures/campaign-v5/${checkpoint}.srm`, import.meta.url));
     const r = captureTown(buildRom('dragonkin'), [
-      'frames 1600', 'pause 620', 'put 15 28', 'press 30 down', 'warp 0', 'pause 200',
-      ...(ridge ? [seed(750, 'festival_flags', 16), seed(750, 'song_flags', 1), 'put 14 5']
-                : ['put 16 21']),
-      'pause 900', seed(1500, 'wood_steps', 0), 'hold 1504 8 down',
+      'frames 1600', 'hold 710 3 start', 'hold 790 3 a', 'hold 840 3 a',
+      seed(990, 'festival_flags', ridge ? 16 : 0), seed(990, 'song_flags', ridge ? 1 : 0),
+      ...['player_x','player_y'].map((key,i) =>
+        `seed 1100 ${(address(key)+1).toString(16)} u16 ${16*(ridge ? [14,5] : [16,21])[i]+i}`),
+      seed(1500, 'wood_steps', 0), 'hold 1504 8 down',
       'dump 1503 oam 0 544 sprites', 'dump 1503 vram c000 3072 graphics',
       'dump 1548 vram 0 32768 mode7', 'dump 1548 wram 0 131072 state',
-    ], ['sprites','graphics','mode7','state']);
+    ], ['sprites','graphics','mode7','state'], sram);
     checkSnapshot(r, ridge ? [68, 64] : [66]);
   });
 }

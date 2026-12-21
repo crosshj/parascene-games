@@ -13,6 +13,8 @@
     "well": 1100,
     "bram": 1300,
     "enlisted": 1400,
+    "square": 1420,
+    "bridge": 1450,
     "raid": 1500,
     "keyComplete": 4800
   },
@@ -27,19 +29,95 @@
       "from": 0,
       "to": 2,
       "requires": "raid",
-      "blocked": "BriarwildClosed"
+      "blocked": "BriarwildClosed",
+      "challenge": {
+        "when": "bridge",
+        "scene": "commander"
+      }
     },
     {
       "from": 0,
       "to": 4,
-      "requires": "keyComplete",
+      "requires": "sentinel",
       "blocked": "ClosedWellText"
     },
     {
       "from": 4,
       "to": 5,
-      "requires": "keyComplete",
+      "requires": "memory",
       "blocked": "VaultClosed"
+    },
+    {
+      "from": 2,
+      "to": 0,
+      "requires": "keyComplete",
+      "blocked": "RidgeClosed"
+    },
+    {
+      "from": 2,
+      "to": 3,
+      "requires": "coast",
+      "blocked": "Gate_coast"
+    },
+    {
+      "from": 2,
+      "to": 6,
+      "requires": "marches",
+      "blocked": "Gate_marches"
+    },
+    {
+      "from": 3,
+      "to": 13,
+      "requires": "sea",
+      "blocked": "Gate_sea"
+    },
+    {
+      "from": 6,
+      "to": 7,
+      "requires": "courier",
+      "blocked": "Gate_courier"
+    },
+    {
+      "from": 6,
+      "to": 11,
+      "requires": "ice",
+      "blocked": "Gate_ice"
+    },
+    {
+      "from": 7,
+      "to": 8,
+      "requires": "ilyan",
+      "blocked": "Gate_ilyan"
+    },
+    {
+      "from": 11,
+      "to": 12,
+      "requires": "forge",
+      "blocked": "Gate_forge"
+    },
+    {
+      "from": 7,
+      "to": 9,
+      "requires": "oasis",
+      "blocked": "Gate_oasis"
+    },
+    {
+      "from": 9,
+      "to": 10,
+      "requires": "bell",
+      "blocked": "Gate_bell"
+    },
+    {
+      "from": 7,
+      "to": 14,
+      "requires": "sky",
+      "blocked": "Gate_sky"
+    },
+    {
+      "from": 14,
+      "to": 15,
+      "requires": "crucible",
+      "blocked": "Gate_crucible"
     }
   ],
   "bosses": [
@@ -58,6 +136,26 @@
         "row": 12,
         "scene": "wardenApproach"
       }
+    },
+    {
+      "map": 0,
+      "until": "raid"
+    },
+    {
+      "map": 2,
+      "until": "raid"
+    },
+    {
+      "map": 3,
+      "until": "raid"
+    },
+    {
+      "map": 4,
+      "until": "raid"
+    },
+    {
+      "map": 5,
+      "until": "raid"
     }
   ],
   "skills": {
@@ -118,7 +216,7 @@
       "map": 16,
       "tile": "FESTIVAL_BRAM",
       "when": "enlisted",
-      "scene": "bridgeReminder",
+      "scene": "alarm",
       "exact": true
     },
     {
@@ -134,6 +232,19 @@
       "when": "bram",
       "scene": "reminder",
       "exact": true
+    },
+    {
+      "map": 16,
+      "tile": "FESTIVAL_BRAM",
+      "when": "square",
+      "scene": "evacuate",
+      "exact": true
+    },
+    {
+      "map": 0,
+      "tile": "FOREST_ELDER",
+      "when": "keyComplete",
+      "scene": "elderReturn"
     }
   ],
   "journal": {
@@ -158,14 +269,32 @@
     "enlisted": [
       "THE ROAD TO BRIARWILD",
       "Bram has agreed to help.",
-      "The bridge is still out."
+      "Speak to Bram when ready."
+    ],
+    "square": [
+      "THE NIGHT THE LANTERNS FELL",
+      "Return to Bram. Choose an",
+      "escape for the families."
+    ],
+    "bridge": [
+      "HOLD THE BRIDGE",
+      "Head south to the crossing.",
+      "Protect the villagers."
+    ],
+    "raid": [
+      "BEYOND THE RIDGE",
+      "The survivors have reached",
+      "Thornpath in Briarwild."
     ]
   },
   "journalUntil": {
-    "enlisted": "raid",
+    "enlisted": "square",
     "summit": "well",
     "well": "bram",
-    "bram": "enlisted"
+    "bram": "enlisted",
+    "square": "bridge",
+    "bridge": "raid",
+    "raid": "keyComplete"
   },
   "markers": {
     "summit": [

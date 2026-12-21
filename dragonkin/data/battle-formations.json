@@ -1520,7 +1520,18 @@
           "count": 1
         }
       ]
-    }
+    },
+    {"id": "raid-vanguard", "solo_hp": 108, "layout": "solo-center", "types": [{"enemy": "ashen-vanguard", "count": 1}]},
+    {"id": "raid-commander", "solo_hp": 120, "layout": "solo-giant", "types": [{"enemy": "ashen-commander", "count": 1}]},
+    {"id": "story-hollowroot-guardian", "solo_hp": 130, "layout": "solo-giant", "types": [{"enemy": "hollowroot-guardian", "count": 1}]},
+    {"id": "story-drowned-memory", "solo_hp": 145, "layout": "solo-giant", "types": [{"enemy": "drowned-memory", "count": 1}]},
+    {"id": "story-ashen-tracker", "solo_hp": 150, "layout": "solo-center", "types": [{"enemy": "ashen-tracker", "count": 1}]},
+    {"id": "story-severance-pursuer", "solo_hp": 165, "layout": "solo-center", "types": [{"enemy": "severance-pursuer", "count": 1}]},
+    {"id": "story-astral-tidekeeper", "solo_hp": 180, "layout": "solo-giant", "types": [{"enemy": "astral-tidekeeper", "count": 1}]},
+    {"id": "story-sanctuary-sentinel", "solo_hp": 195, "layout": "solo-giant", "types": [{"enemy": "sanctuary-sentinel", "count": 1}]},
+    {"id": "story-severance-envoy", "solo_hp": 200, "layout": "solo-giant", "types": [{"enemy": "severance-envoy", "count": 1}]},
+    {"id": "story-aethernal-memory-warden", "solo_hp": 225, "layout": "solo-colossus", "types": [{"enemy": "aethernal-memory-warden", "count": 1}]},
+    {"id": "story-rootbound-colossus", "solo_hp": 240, "layout": "solo-titan", "types": [{"enemy": "rootbound-colossus", "count": 1}]}
   ],
   "random_pool": [
     "dew-moth",

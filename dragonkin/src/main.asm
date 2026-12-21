@@ -105,6 +105,12 @@
 .define anim_time $0040
 .define anim_frame $0041
 .define map_id $0042
+.define region_map $7F09C6
+.define region_x $7F09C7
+.define region_y $7F09C8
+.define region_forms $7F09C9
+.define region_scene $7F09CA
+.define region_journal $7F09CC
 .define col_ptr $0044
 .define warp_ptr $0047
 .define cam_max_x $004a
@@ -2054,7 +2060,7 @@ BuildMode7:
 	sep #$20
 	.accu 8
 	stz $4200
-	jsr CaptureField
+	jsl CaptureField
 	.accu 8
 	; Never reveal the new tilemap halfway down a scanline.
 Mode7Ready:
@@ -3651,9 +3657,6 @@ StoryShowMap:
 	rtl
 .endif
 
-.ifdef STORY_ATLAS
-.include "capture.asm"
-.endif
 .include "prompt.inc"
 .include "logo.inc"
 .include "toy.inc"
@@ -3662,6 +3665,11 @@ StoryShowMap:
 
 .bank 1 slot 0
 .org $0000
+.ifdef STORY_ATLAS
+.section "Field capture" superfree
+.include "capture.asm"
+.ends
+.endif
 .section "TitleArt" superfree
 
 .include "title.inc"
@@ -3820,7 +3828,7 @@ BuildQuickFieldOam:
 HideFieldTail:
 	sep #$20
 	.accu 8
-	jsr DrawBossMarks
+	jsl DrawBossMarks
 	rep #$30
 	.accu 16
 	.index 16
@@ -4361,7 +4369,8 @@ FrontOut:
 
 ; White "!" on each boss tile of this map. Font tile 62 is the bang.
 ; A black disk is written after the bang, so the bang stays in front.
-; Lives beside BuildFieldOam so the field OAM builder can jsr here.
+.ends
+.section "Field objective marks" superfree
 ; Drawn only while the field is open, and after the menu sprites, so the
 ; Start menu still covers the mark. Scratch $0082 holds the screen position.
 DrawBossMarks:
@@ -4371,6 +4380,18 @@ DrawBossMarks:
 	.index 8
 	lda.l field_ui
 	bne BossMarksDone
+	lda.l region_map
+	cmp map_id
+	bne BossOnly
+	rep #$10
+	.index 16
+	ldx #0
+	lda.l region_y
+	sta $0084
+	lda.l region_x
+	jsr PlaceObjective
+	.accu 8
+BossOnly:
 	lda map_id
 	cmp #16
 	bcs BossMarksDone
@@ -4398,12 +4419,15 @@ BossMarkNext:
 	bra BossMarkLoop
 BossMarksDone:
 	plp
-	rts
+	rtl
 
 BossMarkPlace:
 	.accu 8
 	.index 16
+	lda.l BossSiteY,x
+	sta $0084
 	lda.l BossSiteX,x
+PlaceObjective:
 	rep #$20
 	.accu 16
 	and #$00ff
@@ -4421,7 +4445,7 @@ BossMarkPlace:
 	bcs BossMarkSkip
 	sep #$20
 	.accu 8
-	lda.l BossSiteY,x
+	lda $0084
 	rep #$20
 	.accu 16
 	and #$00ff
@@ -4582,7 +4606,14 @@ SetStoryToast:
 StoryToastMap:
 	lda map_id
 	cmp #FIRST_TOWN_INTERIOR
+	bcc ShowStoryToast
+	cmp #RUINS_MAP
+	beq ShowStoryToast
+	cmp #FIRST_VILLAGE_MAP
+	bcc NoStoryToast
+	cmp #FIRST_SERVICE_MAP
 	bcs NoStoryToast
+ShowStoryToast:
 	lda #180
 	sta toast_time
 	rtl

@@ -750,6 +750,10 @@ StoryWarpCmp:
 .ends
 
 
+.section "Story sequences" superfree
+.include "scenes.inc"
+.ends
+
 ; All speech pointers are relative to this bank, including shop prompts.
 .section "Story dialogue" superfree
 .include "dialogue.inc"

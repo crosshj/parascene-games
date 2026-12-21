@@ -259,11 +259,6 @@
         "say": "BramJoined"
       }
     ],
-    "bridgeReminder": [
-      {
-        "say": "BridgeReminder"
-      }
-    ],
     "wardenVictory": [
       {
         "milestone": "summit"
@@ -284,6 +279,164 @@
       },
       {
         "battle": 63
+      }
+    ],
+    "alarm": [
+      {
+        "rest": true
+      },
+      {
+        "pauseMusic": true
+      },
+      {
+        "sound": "strike"
+      },
+      {
+        "wait": 24
+      },
+      {
+        "sound": "strike"
+      },
+      {
+        "say": "AlarmText"
+      },
+      {
+        "fadeOut": true
+      },
+      {
+        "card": "Raid"
+      },
+      {
+        "resumeMusic": true
+      },
+      {
+        "say": "SquareText"
+      },
+      {
+        "battle": 75
+      },
+      {
+        "milestone": "square"
+      },
+      {
+        "goto": "evacuate"
+      }
+    ],
+    "evacuate": [
+      {
+        "say": "EvacText"
+      },
+      {
+        "choice": [
+          [
+            "MiraOption",
+            "sanctuary"
+          ],
+          [
+            "LyraOption",
+            "river"
+          ]
+        ]
+      }
+    ],
+    "sanctuary": [
+      {
+        "say": "MiraEscape"
+      },
+      {
+        "goto": "crossing"
+      }
+    ],
+    "river": [
+      {
+        "decision": 1
+      },
+      {
+        "say": "LyraEscape"
+      },
+      {
+        "goto": "crossing"
+      }
+    ],
+    "crossing": [
+      {
+        "milestone": "bridge"
+      },
+      {
+        "travel": [
+          0,
+          15,
+          24
+        ]
+      },
+      {
+        "say": "BridgeRun"
+      }
+    ],
+    "commander": [
+      {
+        "walkTo": [
+          15,
+          26
+        ]
+      },
+      {
+        "rest": true
+      },
+      {
+        "say": "CommanderText"
+      },
+      {
+        "battle": 76
+      },
+      {
+        "milestone": "raid"
+      },
+      {
+        "say": "CrossedText"
+      },
+      {
+        "fadeOut": true
+      },
+      {
+        "card": "Escape"
+      },
+      {
+        "travel": [
+          2,
+          15,
+          3
+        ]
+      },
+      {
+        "ifDecision": [
+          1,
+          "riverRidge"
+        ]
+      },
+      {
+        "say": "MiraRidge"
+      },
+      {
+        "goto": "ridge"
+      }
+    ],
+    "riverRidge": [
+      {
+        "say": "LyraRidge"
+      },
+      {
+        "goto": "ridge"
+      }
+    ],
+    "ridge": [
+      {
+        "say": "RidgeText"
+      }
+    ],
+    "elderReturn": [
+      {
+        "say": "ElderReturn"
       }
     ]
   }

@@ -53,6 +53,10 @@
 	jsr UiNumber
 .endm
 
+DirectorRestParty:
+	jsr CoreRest
+	rtl
+
 ; Carry set consumes this frame's field input.
 FieldControls:
 	sep #$30

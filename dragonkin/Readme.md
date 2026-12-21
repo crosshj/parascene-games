@@ -26,7 +26,15 @@ Talk to Lio in the square. Help Lyra fight the wolf on the north plateau, then s
 
 ### The Old Watchtower
 
-After teaching the song, take the northeast forest path. Approach the armored Warden to start the fight. After victory, walk through the arch to the summit and press **A** near the pulsing teal star. Kael gains Ember Wyrm. Follow the answering song south to the elder at the well. Return to Veyrwood and ask Bram about the bridge to recruit him into the reserve. Briarwild remains closed until the raid.
+After teaching the song, take the northeast forest path. Approach the armored Warden to start the fight. After victory, walk through the arch to the summit and press **A** near the pulsing teal star. Kael gains Ember Wyrm. Follow the answering song south to the elder at the well. Return to Veyrwood and ask Bram about the bridge to recruit him into the reserve.
+
+Save and prepare, then speak to Bram again to start **The Night the Lanterns Fell**. Defeat the Vanguard, choose Mira or Lyra with **Up/Down** and confirm with **A**. If you cancel, talk to Bram to choose again. Walk south across the bridge to face the Commander. Victory takes you to Thornpath in Briarwild. The road back stays closed until you have all eight key pieces.
+
+### From Thornpath to the Silent Kingdom
+
+Follow the **!** south of the Thornpath sign. Stand on the mark or face it and press **A**. Open **Start → Journal** for directions, key pieces, roster size and earned forms. In regional villages the buildings just inside the south gate are the weapon shop, inn, apothecary and armor shop, from left to right.
+
+The first pass covers the eight key pieces, the return to ruined Veyrwood, the vault, Aetherion and the Dominion. The last event is the Celestial Dragon awakening. The opening five heroes remain the playable fighters. Later recruits and forms are recorded for future combat and loadout work.
 
 ### Shops and equipment
 

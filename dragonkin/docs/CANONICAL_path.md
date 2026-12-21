@@ -50,127 +50,134 @@ Update the mark when a story part reaches the game.
 
 ### Back to the village for Bram
 
-14. `[PART]` **Enlist Bram to open the way to Briarwild.** After the well, the party returns to Veyrwood village to ask Bram for help. Bram joins the reserve only after Kael asks him about the bridge. The way to Briarwild has an engineering problem at the bridge, and Bram is the one who can solve it. While the party is in Veyrwood town, before Bram can open the way to Briarwild, the raid happens. The raid and bridge work remain to be implemented.
+14. `[IN]` **Enlist Bram to open the way to Briarwild.** After the well, the party returns to Veyrwood village to ask Bram for help. Bram joins the reserve only after Kael asks him about the bridge. The way to Briarwild has an engineering problem at the bridge, and Bram is the one who can solve it. While the party is in Veyrwood town, before Bram can open the way to Briarwild, the raid happens. Speak to Bram again when ready. He braces the span during the evacuation.
 
 Briarwild and the Ashen Coast are visited after the raid.
 
 ## The Night the Lanterns Fell
 
-15. `[TODO]` **Chapter title.** A black-screen chapter title introduces “The Night the Lanterns Fell”. The raiders are searching for what lies beneath the sanctuary. The raid begins while the party is in Veyrwood town to enlist Bram. Signals appear beyond the tree line.
+15. `[IN]` **Chapter title.** A black-screen chapter title introduces “The Night the Lanterns Fell”. The raiders are searching for what lies beneath the sanctuary. The raid begins while the party is in Veyrwood town to enlist Bram. Signals appear beyond the tree line.
 
-16. `[TODO]` **The square.** An alarm from the northern trail interrupts the festival. The party holds the square against the Ashen Vanguard while families gather under the lantern arch.
+16. `[IN]` **The square.** An alarm from the northern trail interrupts the festival. The party holds the square against the Ashen Vanguard while families gather under the lantern arch.
 
-17. `[TODO]` **The evacuation.** Kael cannot cover both escapes. The player chooses to have Mira guide the children and elders through the sanctuary, or to have Lyra hold the river path so families can leave the square. Both routes save people, and the companion remembers the choice.
+17. `[IN]` **The evacuation.** Kael cannot cover both escapes. The player chooses to have Mira guide the children and elders through the sanctuary, or to have Lyra hold the river path so families can leave the square. Both routes save people, and the companion remembers the choice.
 
-18. `[TODO]` **The bridge.** The Ashen Commander blocks the old bridge. The party holds the crossing long enough for the last villagers to reach the forest road. Winning does not save the village.
+18. `[IN]` **The bridge.** The Ashen Commander blocks the old bridge. The party holds the crossing long enough for the last villagers to reach the forest road. Winning does not save the village.
 
-19. `[TODO]` **Across the ridge.** Lyra finds Kael at the boundary stone. The survivors cross the ridge before dawn. Kael promises to remember every name. The party arrives at Thornpath in the Briarwild. The raid forces the party into Briarwild for refuge. After the escape, the way back to Veyrwood is closed. It opens again when Kael has all the pieces of the key described in his mother’s message.
+19. `[IN]` **Across the ridge.** Lyra finds Kael at the boundary stone. The survivors cross the ridge before dawn. Kael promises to remember every name. The party arrives at Thornpath in the Briarwild. The raid forces the party into Briarwild for refuge. After the escape, the way back to Veyrwood is closed. The gate requires all eight pieces. On return, the village gate leads to the ruins.
 
 ## The Refuge Beyond the Ridge
 
-20. `[TODO]` **Chapter title.** A black-screen chapter title introduces “The Refuge Beyond the Ridge”.
+The current [regional path](../data/story/regions.json) uses one visible objective at a time. Short dialogue scenes and field markers stand in for much of the staging. Steps marked `[PART]` have playable story events with these remaining gaps.
 
-21. `[TODO]` **Rhydan.** At the refuge after the fall of Veyrwood, the party meets Rhydan, a scarred, exiled dragonkin who distrusts the stories told about his people. After a tense exchange about the Vael’Thar, he decides to learn the truth beside Kael and joins the reserve. His campfire scene with Kael, “Two Ways to Carry Ashes,” is about surviving when others could not be saved, so he joins once the survivors have reached the refuge.
+- Later companions join the saved roster. Combat selection and individual field sprites still cover the opening five.
+- New dragon forms unlock in campaign state. Only Ember Wyrm currently has a battle action.
+- Several named landmarks share the same regional field. They still need distinct scenery.
+- The vault presents the three memories during the sigil sequence. The Warden still needs a mid-battle phase change.
 
-22. `[TODO]` **The Names Beyond Ridge.** At Thornpath, an older guard recognizes Kael as his mother’s son and says she prepared this road before anyone knew there would be an evacuation. The party gathers three survivor testimonies: a child’s drawing of the lantern arch, a guard’s account of the river crossing, and a sanctuary keeper’s note. At Hunter’s Rest, the player chooses to tell the survivors that Kael’s mother prepared the refuge, or to let them rebuild first. From the refuge, the party begins the quest across the continent for the pieces of the key described in his mother’s message.
+20. `[IN]` **Chapter title.** A black-screen chapter title introduces “The Refuge Beyond the Ridge”.
 
-23. `[TODO]` **The Forest That Whispers.** Briarwild, after the raid. At the Fallen Shrine, Seris hears three voices trapped in the Briarwild. The party finds their fragments at Briar Hollow, Whispering Stones, and Murmur Glade, then defeats the Hollowroot Guardian beneath the shrine. The voices belong to a family erased from the old records. Seris joins the reserve when she is met. Completing this quest gives Kael the first piece of the key and opens the coast road from the Root-Crowned Gate to the Ashen Coast.
+21. `[PART]` **Rhydan.** At the refuge after the fall of Veyrwood, the party meets Rhydan, a scarred, exiled dragonkin who distrusts the stories told about his people. After a tense exchange about the Vael’Thar, he decides to learn the truth beside Kael and joins the reserve. His campfire scene with Kael, “Two Ways to Carry Ashes,” is about surviving when others could not be saved, so he joins once the survivors have reached the refuge.
+
+22. `[IN]` **The Names Beyond Ridge.** At Thornpath, an older guard recognizes Kael as his mother’s son and says she prepared this road before anyone knew there would be an evacuation. The party gathers three survivor testimonies: a child’s drawing of the lantern arch, a guard’s account of the river crossing, and a sanctuary keeper’s note. At Hunter’s Rest, the player chooses to tell the survivors that Kael’s mother prepared the refuge, or to let them rebuild first. From the refuge, the party begins the quest across the continent for the pieces of the key described in his mother’s message.
+
+23. `[PART]` **The Forest That Whispers.** Briarwild, after the raid. At the Fallen Shrine, Seris hears three voices trapped in the Briarwild. The party finds their fragments at Briar Hollow, Whispering Stones, and Murmur Glade, then defeats the Hollowroot Guardian beneath the shrine. The voices belong to a family erased from the old records. Seris joins the reserve when she is met. Completing this quest gives Kael the first piece of the key and opens the coast road from the Root-Crowned Gate to the Ashen Coast.
 
 ### The Ashen Coast, after the raid
 
-24. `[TODO]` **The Lighthouse That Remembers.** Ashen Coast. The keeper at Saltmarket shows Kael a cracked tideglass lens. The party recovers three lens fragments and defeats the Drowned Memory at the Drowned Shrine. The sea remembers Thal’Veyr, a dragonkin refuge older than the coastal kingdoms. Completing this quest gives Kael the second piece of the key.
+24. `[IN]` **The Lighthouse That Remembers.** Ashen Coast. The keeper at Saltmarket shows Kael a cracked tideglass lens. The party recovers three lens fragments and defeats the Drowned Memory at the Drowned Shrine. The sea remembers Thal’Veyr, a dragonkin refuge older than the coastal kingdoms. Completing this quest gives Kael the second piece of the key.
 
-25. `[TODO]` **Vesper.** Ashen Coast. Vesper studies a weathered sea chart, recognizes Kael’s relic, and offers to guide the party through forbidden coastal routes. Her family was erased after uncovering the Architects’ purpose. She joins the reserve. Completing the Ashen Coast quest opens the first road west from Briarwild, near Hunter’s Rest, to Lantern Settlement in the Hollow Marches. Pearl Jetty on the Ashen Coast is also the departure point for the later sea trip to Thalassar.
+25. `[PART]` **Vesper.** Ashen Coast. Vesper studies a weathered sea chart, recognizes Kael’s relic, and offers to guide the party through forbidden coastal routes. Her family was erased after uncovering the Architects’ purpose. She joins the reserve. Completing the Ashen Coast quest opens the first road west from Briarwild, near Hunter’s Rest, to Lantern Settlement in the Hollow Marches. Pearl Jetty on the Ashen Coast is also the departure point for the later sea trip to Thalassar.
 
 ## The First Road
 
 The first road leads west from Briarwild to Lantern Settlement in the Hollow Marches. From there, the later regions connect along the routes in [aetheryn-fields.md](aetheryn-fields.md). The prototype gives the later regions names and places, and writes no quests for them. The SNES path adapts prototype quests into these regions. Completing a region’s quests opens its route to the next part of this path.
 
-26. `[TODO]` **Chapter 2 - Embers of the Past.** This is the prototype’s title for the chapter that includes the seven-year timeskip. The prototype never starts it.
+26. `[IN]` **Chapter 2 - Embers of the Past.** This is the prototype’s title for the chapter that includes the seven-year timeskip. The prototype never starts it.
 
 ### The Hollow Marches
 
-27. `[TODO]` **The Hollow Marches.** The road from Lantern Settlement runs west through Gravenhold. The City Without Names is a south spur. The Hollow Marches are Forsaken settlements and forgotten battlefields.
+27. `[PART]` **The Hollow Marches.** The road from Lantern Settlement runs west through Gravenhold. The City Without Names is a south spur. The Hollow Marches are Forsaken settlements and forgotten battlefields.
 
-28. `[TODO]` **The Lost Sylvan.** Hollow Marches, adapted from Briarwild. A wounded Sylvan scout at Lantern Settlement asks for moon-moss medicine. The party gathers three bundles of it in the Hollow Marches and returns them to the scout. The scout gives Kael the copper memory-disc, the third piece of the key.
+28. `[IN]` **The Lost Sylvan.** Hollow Marches, adapted from Briarwild. A wounded Sylvan scout at Lantern Settlement asks for moon-moss medicine. The party gathers three bundles of it in the Hollow Marches and returns them to the scout. The scout gives Kael the copper memory-disc, the third piece of the key.
 
-29. `[TODO]` **A Trail of Cinders.** Hollow Marches, adapted from Briarwild. Among the forgotten battlefields, the party confronts an Ashen Tracker carrying a field order with Vaelor’s seal. The raid was deliberate. The order’s second objective, something beneath the sanctuary, is blacked out. The order confirms that Vaelor directed the operation. His next destination remains unknown.
+29. `[IN]` **A Trail of Cinders.** Hollow Marches, adapted from Briarwild. Among the forgotten battlefields, the party confronts an Ashen Tracker carrying a field order with Vaelor’s seal. The raid was deliberate. The order’s second objective, something beneath the sanctuary, is blacked out. The order confirms that Vaelor directed the operation. His next destination remains unknown.
 
-30. `[TODO]` **Pella.** Hollow Marches. Pella, a beast tamer, joins the reserve. Completing the Hollow Marches quests opens the capital road from Gravenhold to Elarion. The field order points toward something beneath the sanctuary, and that return waits until Kael has all the pieces of the key.
+30. `[PART]` **Pella.** Hollow Marches. Pella, a beast tamer, joins the reserve. Completing the Hollow Marches quests opens the capital road from Gravenhold to Elarion. The field order points toward something beneath the sanctuary, and that return waits until Kael has all the pieces of the key.
 
 ### Elarion and the Undercity
 
-31. `[TODO]` **Elarion and the Undercity.** Gravenhold’s west gate leads to the Gilded Market in Elarion, the human capital. A stair in the market leads to the Undercity.
+31. `[PART]` **Elarion and the Undercity.** Gravenhold’s west gate leads to the Gilded Market in Elarion, the human capital. A stair in the market leads to the Undercity.
 
-32. `[TODO]` **The Courier’s Last Mile.** Elarion, adapted from Veyrwood. A courier’s satchel of medicine, meant for the elderly baker, is recovered in Elarion and delivered to the people who need it.
+32. `[IN]` **The Courier’s Last Mile.** Elarion, adapted from Veyrwood. A courier’s satchel of medicine, meant for the elderly baker, is recovered in Elarion and delivered to the people who need it.
 
-33. `[TODO]` **The Witness Who Stayed.** The Undercity, adapted from Briarwild. Ilyan Vey, a dragonkin who deserted the Severance faction, asks the party to find his three records. The party defends him from a Severance Pursuer. Ilyan explains that some Severance members wanted to destroy the Genesis Engine, while others wanted to end the Architects’ control and preserve its memories. Vaelor leads the destruction faction. Ilyan also explains the older split among the dragonkin factions: the Preservationists sought a way to free the world without destroying it, the Severance faction wanted the Genesis Engine destroyed, and the Ascendants wanted dragonkin to control it. The Architects exploited those divisions. The player chooses to share Ilyan’s testimony or keep it protected. Ilyan remains with the survivors and helps them understand the faction conflict without asking them to join it. Completing this quest gives Kael the fourth piece of the key.
+33. `[IN]` **The Witness Who Stayed.** The Undercity, adapted from Briarwild. Ilyan Vey, a dragonkin who deserted the Severance faction, asks the party to find his three records. The party defends him from a Severance Pursuer. Ilyan explains that some Severance members wanted to destroy the Genesis Engine, while others wanted to end the Architects’ control and preserve its memories. Vaelor leads the destruction faction. Ilyan also explains the older split among the dragonkin factions: the Preservationists sought a way to free the world without destroying it, the Severance faction wanted the Genesis Engine destroyed, and the Ascendants wanted dragonkin to control it. The Architects exploited those divisions. The player chooses to share Ilyan’s testimony or keep it protected. Ilyan remains with the survivors and helps them understand the faction conflict without asking them to join it. Completing this quest gives Kael the fourth piece of the key.
 
-34. `[TODO]` **Oren.** Elarion. Oren, a former royal guard whose family legacy was built on a political lie, joins the reserve. Completing the Elarion quests opens the ice road from Gravenhold to Nivareth.
+34. `[PART]` **Oren.** Elarion. Oren, a former royal guard whose family legacy was built on a political lie, joins the reserve. Completing the Elarion quests opens the ice road from Gravenhold to Nivareth.
 
 ### Nivareth
 
-35. `[TODO]` **Nivareth.** The ice road from Gravenhold leads to Frosthold, then Wintermere and the Shattered Glacier. Nivareth is a frozen frontier with ancient observatories.
+35. `[PART]` **Nivareth.** The ice road from Gravenhold leads to Frosthold, then Wintermere and the Shattered Glacier. Nivareth is a frozen frontier with ancient observatories.
 
-36. `[TODO]` **The Hunter’s Mark.** Nivareth, adapted from Veyrwood. A hunter asks for a lost map. The party recovers the map in Nivareth, and its notes reveal a safer route onward.
+36. `[IN]` **The Hunter’s Mark.** Nivareth, adapted from Veyrwood. A hunter asks for a lost map. The party recovers the map in Nivareth, and its notes reveal a safer route onward.
 
-37. `[TODO]` **The Observatory’s Last Lesson.** Nivareth, adapted from the Ashen Coast. At one of Nivareth’s ancient observatories, the party aligns three star-plates and defeats the Astral Tidekeeper. The observatory mapped the sky of a previous world, which the Architects replaced when they began Aetheryn. Completing this quest gives Kael the fifth piece of the key.
+37. `[IN]` **The Observatory’s Last Lesson.** Nivareth, adapted from the Ashen Coast. At one of Nivareth’s ancient observatories, the party aligns three star-plates and defeats the Astral Tidekeeper. The observatory mapped the sky of a previous world, which the Architects replaced when they began Aetheryn. Completing this quest gives Kael the fifth piece of the key.
 
-38. `[TODO]` **Tavi.** Nivareth. Tavi, a martial artist, joins the reserve. Completing the Nivareth quests opens the stair at Wintermere to Khar’Duum.
+38. `[PART]` **Tavi.** Nivareth. Tavi, a martial artist, joins the reserve. Completing the Nivareth quests opens the stair at Wintermere to Khar’Duum.
 
 ### Khar’Duum
 
-39. `[TODO]` **Khar’Duum.** A stair at Wintermere leads to Ironhold in the underground Dwarrow kingdom, then the Grand Foundry and the Crystal Galleries.
+39. `[PART]` **Khar’Duum.** A stair at Wintermere leads to Ironhold in the underground Dwarrow kingdom, then the Grand Foundry and the Crystal Galleries.
 
-40. `[TODO]` **A Better Practice Dummy.** Khar’Duum, adapted from Veyrwood. Bram, a Dwarrow engineer, asks for straight timber and rebuilds a practice dummy at the Grand Foundry. When the dummy is rebuilt, Bram gives Kael the ribbon sealed with the Vael’Thar crest, the sixth piece of the key.
+40. `[IN]` **A Better Practice Dummy.** Khar’Duum, adapted from Veyrwood. Bram, a Dwarrow engineer, asks for straight timber and rebuilds a practice dummy at the Grand Foundry. When the dummy is rebuilt, Bram gives Kael the ribbon sealed with the Vael’Thar crest, the sixth piece of the key.
 
-41. `[TODO]` **Stone Colossus.** Khar’Duum. Stone Colossus becomes available to Kael in the Crystal Galleries. Completing the practice-dummy quest opens the desert road from Elarion to Sahr Vey.
+41. `[PART]` **Stone Colossus.** Khar’Duum. Stone Colossus becomes available to Kael in the Crystal Galleries. Completing the practice-dummy quest opens the desert road from Elarion to Sahr Vey.
 
 ### Sahr Vey and the Buried Empire
 
-42. `[TODO]` **Sahr Vey and the Buried Empire.** The desert road from Elarion leads to the Glass Oasis. A stair there leads to the Buried Empire.
+42. `[PART]` **Sahr Vey and the Buried Empire.** The desert road from Elarion leads to the Glass Oasis. A stair there leads to the Buried Empire.
 
-43. `[TODO]` **Echoes of Yesterday.** The Buried Empire, adapted from Veyrwood. The party finds three ancestral echoes: the Festival Bell, a Child’s Promise, and the First Flame. They reveal that the dragonkin were memory-keepers across more than one world. Completing this quest gives Kael the seventh piece of the key.
+43. `[IN]` **Echoes of Yesterday.** The Buried Empire, adapted from Veyrwood. The party finds three ancestral echoes: the Festival Bell, a Child’s Promise, and the First Flame. They reveal that the dragonkin were memory-keepers across more than one world. Completing this quest gives Kael the seventh piece of the key.
 
-44. `[TODO]` **Gale Drake.** Sahr Vey. Gale Drake becomes available to Kael here. It is not tied to the briarwolf. Completing Echoes of Yesterday opens the sea trip from Pearl Jetty on the Ashen Coast to Thalassar.
+44. `[PART]` **Gale Drake.** Sahr Vey. Gale Drake becomes available to Kael here. It is not tied to the briarwolf. Completing Echoes of Yesterday opens the sea trip from Pearl Jetty on the Ashen Coast to Thalassar.
 
 ### Thalassar
 
-45. `[TODO]` **Thalassar.** The sea trip from Pearl Jetty on the Ashen Coast leads to Pelagion, then Coralspire and the Abyssal Crossing.
+45. `[PART]` **Thalassar.** The sea trip from Pearl Jetty on the Ashen Coast leads to Pelagion, then Coralspire and the Abyssal Crossing.
 
-46. `[TODO]` **The Names Beneath the Stars.** Thalassar, adapted from the Ashen Coast. The party gathers three testimonies: a lullaby, a harbor registry, and a farewell under an unfamiliar moon. The player chooses to read them aloud or leave them with the diver families. The diver families give Kael the fragment of the sanctuary’s blue glass, the eighth piece of the key.
+46. `[IN]` **The Names Beneath the Stars.** Thalassar, adapted from the Ashen Coast. The party gathers three testimonies: a lullaby, a harbor registry, and a farewell under an unfamiliar moon. The player chooses to read them aloud or leave them with the diver families. The diver families give Kael the fragment of the sanctuary’s blue glass, the eighth piece of the key.
 
-47. `[TODO]` **Tide Serpent.** Thalassar. Completing The Names Beneath the Stars makes Tide Serpent available to Kael.
+47. `[PART]` **Tide Serpent.** Thalassar. Completing The Names Beneath the Stars makes Tide Serpent available to Kael.
 
 ### Return to Veyrwood with the pieces of the key
 
 With all eight pieces, the way back to Veyrwood opens. Veyrwood is shown in its aftermath, with ruins, abandoned homes, and surviving landmarks, so the loss caused by the raid is visible on the way back.
 
-48. `[TODO]` **A Mother’s Last Promise is completed.** Kael brings the eight pieces of the key to the old well. Together they open the seam beneath the well, and Kael faces the Sanctuary Sentinel. The Sentinel speaks with the memory of Kael’s mother: “If he comes here, let him choose what he becomes.” It tests whether Kael seeks only vengeance or can protect what remains. On this return visit, Kael receives the rest of his mother’s message. She belonged to the Preservationists, refused to hand the sanctuary to any faction, and did not ask him to avenge her. She asked him to decide what kind of future deserved protecting.
+48. `[IN]` **A Mother’s Last Promise is completed.** Kael brings the eight pieces of the key to the old well. Together they open the seam beneath the well, and Kael faces the Sanctuary Sentinel. The Sentinel speaks with the memory of Kael’s mother: “If he comes here, let him choose what he becomes.” It tests whether Kael seeks only vengeance or can protect what remains. On this return visit, Kael receives the rest of his mother’s message. She belonged to the Preservationists, refused to hand the sanctuary to any faction, and did not ask him to avenge her. She asked him to decide what kind of future deserved protecting.
 
-49. `[TODO]` **The Second Objective.** The old well answers Vaelor’s field order. An inscription beneath the rim reads: “The First Ember Key opens the memory vault, not the Genesis Engine.” The party recovers three records: an Ashen field map, a coded order naming the sanctuary seal as the target, and a note naming the First Ember Key. Beneath the well, the party defeats the Severance Envoy, who wants the key destroyed. The record says the Genesis Engine was built to preserve a memory, not to rule the living. The player chooses whether Kael carries the key or entrusts it to the refuge keepers under Mira’s care.
+49. `[IN]` **The Second Objective.** The old well answers Vaelor’s field order. An inscription beneath the rim reads: “The First Ember Key opens the memory vault, not the Genesis Engine.” The party recovers three records: an Ashen field map, a coded order naming the sanctuary seal as the target, and a note naming the First Ember Key. Beneath the well, the party defeats the Severance Envoy, who wants the key destroyed. The record says the Genesis Engine was built to preserve a memory, not to rule the living. The player chooses whether Kael carries the key or entrusts it to the refuge keepers under Mira’s care.
 
 ### The First Ember Memory Vault
 
-50. `[TODO]` **The First Ember Memory Vault.** The First Ember Key opens the vault beyond the well chamber. The party restores three memory sigils, Memory, Mercy, and Freedom, aligns them in that order, and defeats the Aethernal Memory Warden. At half health, the Aethernal Memory Warden splits into three pictures: a world ending, a child carried to safety, and a sunrise that never happened in Aetheryn. Theron understands that the Engine did not save the old world. It saved the chance that its people could begin again. The final record gives the Engine’s directive: “Remember us, but do not repeat us.” Completing the vault opens the sky route from the Crown District in Elarion to Aetherion.
+50. `[PART]` **The First Ember Memory Vault.** The First Ember Key opens the vault beyond the well chamber. The party restores three memory sigils, Memory, Mercy, and Freedom, aligns them in that order, and defeats the Aethernal Memory Warden. At half health, the Aethernal Memory Warden splits into three pictures: a world ending, a child carried to safety, and a sunrise that never happened in Aetheryn. Theron understands that the Engine did not save the old world. It saved the chance that its people could begin again. The final record gives the Engine’s directive: “Remember us, but do not repeat us.” Completing the vault opens the sky route from the Crown District in Elarion to Aetherion.
 
 ### Aetherion
 
-51. `[TODO]` **Aetherion.** The sky route from the Crown District in Elarion leads to Celestara, the Floating Gardens, and the Starfall Archive.
+51. `[PART]` **Aetherion.** The sky route from the Crown District in Elarion leads to Celestara, the Floating Gardens, and the Starfall Archive.
 
-52. `[TODO]` **The Bell Beneath Roots.** Aetherion, adapted from Briarwild, after The Forest That Whispers. At the Starfall Archive, a hidden gate asks for three silver bell fragments. The party gathers the fragments and defeats the Rootbound Colossus, which guarded a passage and the names of the first memory-keepers. The bell preserves the names of people erased from the record. The victory reveals that the Architects did not create the dragonkin; they feared what the dragonkin remembered. Victory opens the hidden passage.
+52. `[IN]` **The Bell Beneath Roots.** Aetherion, adapted from Briarwild, after The Forest That Whispers. At the Starfall Archive, a hidden gate asks for three silver bell fragments. The party gathers the fragments and defeats the Rootbound Colossus, which guarded a passage and the names of the first memory-keepers. The bell preserves the names of people erased from the record. The victory reveals that the Architects did not create the dragonkin; they feared what the dragonkin remembered. Victory opens the hidden passage.
 
-53. `[TODO]` **Nyx.** Aetherion. Nyx, an Auralith shadow specialist, joins the reserve.
+53. `[PART]` **Nyx.** Aetherion. Nyx, an Auralith shadow specialist, joins the reserve.
 
-54. `[TODO]` **Void Wyrm.** Aetherion. Void Wyrm becomes available to Kael at the Starfall Archive. Completing The Bell Beneath Roots opens the route from the Starfall Archive to the Architect’s Dominion.
+54. `[PART]` **Void Wyrm.** Aetherion. Void Wyrm becomes available to Kael at the Starfall Archive. Completing The Bell Beneath Roots opens the route from the Starfall Archive to the Architect’s Dominion.
 
 ### Architect’s Dominion
 
-55. `[TODO]` **Architect’s Dominion.** The route from the Starfall Archive leads to the Crucible, the Endless Archive, and the Silent Kingdom, the final campaign region.
+55. `[PART]` **Architect’s Dominion.** The route from the Starfall Archive leads to the Crucible, the Endless Archive, and the Silent Kingdom, the final campaign region.
 
-56. `[TODO]` **The Names We Carry.** The Silent Kingdom, adapted from Veyrwood. The party recovers three keepsakes that carry names from Veyrwood. The names are spoken aloud, and the names of Veyrwood’s lost are preserved.
+56. `[IN]` **The Names We Carry.** The Silent Kingdom, adapted from Veyrwood. The party recovers three keepsakes that carry names from Veyrwood. The names are spoken aloud, and the names of Veyrwood’s lost are preserved.
 
-57. `[TODO]` **Celestial Dragon.** Architect’s Dominion. Celestial Dragon, tied to the truth of the Genesis Engine, becomes available to Kael in the final region.
+57. `[PART]` **Celestial Dragon.** Architect’s Dominion. Celestial Dragon, tied to the truth of the Genesis Engine, becomes available to Kael in the final region.
 
 ## Chapter titles
 
@@ -211,11 +218,11 @@ Veyrwood holds the festival, the song, the mother’s message from the elder, an
 ## Dragon forms
 
 - `[IN]` **Ember Wyrm.** The memory sigil at the top of the Old Watchtower unlocks this command. It deals twice Kael’s attack including weapon and Might bonuses, capped at 255.
-- `[TODO]` **Stone Colossus.** Khar’Duum, step 41.
-- `[TODO]` **Gale Drake.** Sahr Vey, step 44.
-- `[TODO]` **Tide Serpent.** Thalassar, step 47.
-- `[TODO]` **Void Wyrm.** Aetherion, step 54.
-- `[TODO]` **Celestial Dragon.** Architect’s Dominion, step 57.
+- `[PART]` **Stone Colossus.** Khar’Duum, step 41.
+- `[PART]` **Gale Drake.** Sahr Vey, step 44.
+- `[PART]` **Tide Serpent.** Thalassar, step 47.
+- `[PART]` **Void Wyrm.** Aetherion, step 54.
+- `[PART]` **Celestial Dragon.** Architect’s Dominion, step 57.
 
 ## Companions and campfire scenes
 

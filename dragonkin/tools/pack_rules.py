@@ -315,6 +315,13 @@ def pack(source, output):
     lines.append('\t.db ' + ', '.join(str(layout_ids[item['layout']]) for item in encounters))
     lines.append('FormationEncounterCount:')
     lines.append('\t.db ' + ', '.join(str(len(item['_members'])) for item in encounters))
+    # A solo story fight may use a different HP budget from a roaming squad.
+    for item in encounters:
+        if 'solo_hp' in item and (len(item['_members']) != 1 or
+                                  type(item['solo_hp']) is not int or not 1 <= item['solo_hp'] <= 255):
+            raise ValueError(f"{item['id']}: solo_hp requires one enemy and 1..255 HP")
+    lines.append('FormationSoloHp:')
+    lines.append('\t.db ' + ', '.join(str(item.get('solo_hp', 0)) for item in encounters))
     lines.append('FormationEncounterMembers:')
     for encounter in encounters:
         values = [species_ids[enemy_id] for enemy_id in encounter['_members']]

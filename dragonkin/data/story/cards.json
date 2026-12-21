@@ -1,6 +1,19 @@
 {
   "defaults": { "width": 28, "spacing": 3, "fade": 0.5, "pause": 0.4 },
   "sequences": {
+    "Refuge": [
+      { "text": "The Refuge Beyond the Ridge", "hold": 3.5 }
+    ],
+    "Embers": [
+      { "heading": "Chapter 2", "text": "Embers of the Past", "hold": 3.5 },
+      { "text": "Seven years later...", "hold": 3 }
+    ],
+    "Raid": [
+      { "text": "The Night the Lanterns Fell", "hold": 3.5 }
+    ],
+    "Escape": [
+      { "text": "Before dawn, the villagers\ncrossed the ridge.\nVeyrwood burned behind them.", "hold": 6 }
+    ],
     "Prologue": [
       { "heading": "Chapter 1", "text": "Before The Ashes", "hold": 3.5 },
       { "text": "Raiders from the north prepare to attack Veyrwood.", "hold": 4.5, "fade": 0.33 },

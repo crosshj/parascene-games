@@ -16,7 +16,7 @@
 .define route_latch $7F09B7
 .define director_choices $7F09B8 ; two (speech, sequence) pairs
 .include "campaign.inc"
-.include "scenes.inc"
+.include "regions.asm"
 
 CampaignNewGame:
 	php
@@ -189,6 +189,7 @@ ProjectFestival:
 	eor #SONG_KEEPERS+SONG_VILLAGE
 	sta.l song_flags
 ProjectDone:
+	jsr RegionProject
 	plp
 	rts
 
@@ -209,6 +210,17 @@ CampaignRouteBlocked:
 	.index 8
 	sta $94
 	ldx #0
+	bra RouteScan
+RouteOpen:
+	lda #0
+	sta.l route_latch
+	clc
+	rts
+RouteNext:
+	txa
+	clc
+	adc #11
+	tax
 RouteScan:
 	lda.l CampaignRoutes,x
 	cmp #$ff
@@ -230,6 +242,21 @@ RouteScan:
 	bcs RouteOpen
 	rep #$20
 	.accu 16
+	; A guarded exit can launch a scene at one exact pre-unlock milestone.
+	lda.l CampaignRoutes+7,x
+	beq RouteRefusal
+	cmp.l campaign_position
+	bne RouteRefusal
+	sep #$20
+	.accu 8
+	jsr RouteBlockedQuiet
+	rep #$20
+	.accu 16
+	lda.l CampaignRoutes+9,x
+	jsl DirectorStart
+	sec
+	rts
+RouteRefusal:
 	lda.l CampaignRoutes+5,x
 	sta $96
 	sep #$20
@@ -252,6 +279,23 @@ RouteBlockedQuiet:
 	beq RouteBackUp
 	cmp #1
 	beq RouteBackDown
+	; Step off a horizontal seam as well as north/south exits.
+	rep #$20
+	.accu 16
+	lda player_x+1
+	ldy facing
+	cpy #2
+	bne RouteRight
+	sec
+	sbc #16
+	bra RouteSetX
+RouteRight:
+	clc
+	adc #16
+RouteSetX:
+	sta player_x+1
+	sep #$20
+	.accu 8
 	sec
 	rts
 RouteBackUp:
@@ -276,21 +320,6 @@ RouteBackDown:
 	.accu 8
 	sec
 	rts
-RouteNext:
-	rep #$20
-	.accu 16
-	txa
-	clc
-	adc #7
-	tax
-	sep #$20
-	.accu 8
-	jmp RouteScan
-RouteOpen:
-	lda #0
-	sta.l route_latch
-	clc
-	rts
 
 CampaignCheckRoute:
 	php
@@ -299,6 +328,22 @@ CampaignCheckRoute:
 	phx
 	sep #$10
 	.index 8
+	; The old gate keeps its location, but the town beyond it has fallen.
+	lda map_id
+	bne CheckRouteTarget
+	lda $62
+	cmp #STORY_OPEN_MAP
+	bne CheckRouteTarget
+	rep #$20
+	.accu 16
+	lda.l campaign_position
+	cmp #MILESTONE_KEYCOMPLETE
+	sep #$20
+	.accu 8
+	bcc CheckRouteTarget
+	lda #RUINS_MAP
+	sta $62
+CheckRouteTarget:
 	lda $62
 	jsr CampaignRouteBlocked
 	rep #$10
@@ -467,6 +512,10 @@ CampaignReturnDone:
 CampaignInteract:
 	.accu 8
 	.index 8
+	jsr RegionInteract
+	bcc CheckOpeningInteraction
+	rtl
+CheckOpeningInteraction:
 	jsr TowerFocus
 	ldx #0
 InteractScan:
@@ -525,7 +574,7 @@ InteractMiss:
 	clc
 	rtl
 
-; 16-bit A is the sequence address in this bank.
+; All scene pointers use the shared sequence bank.
 DirectorStart:
 	.accu 16
 	pha
@@ -541,7 +590,7 @@ DirectorContinue:
 	sta.l director_ptr
 	sep #$20
 	.accu 8
-	lda #:DirectorStart
+	lda #:Scene_WakeText
 	sta.l director_bank
 	lda #1
 	sta.l director_active
@@ -648,7 +697,7 @@ DirectorStep:
 	.index 8
 DirectorNext:
 	jsr DirectorReadByte
-	cmp #21
+	cmp #23
 	bcs DirectorEnd
 	cmp #0
 	bne DirectorDispatch
@@ -666,6 +715,34 @@ DirectorOps:
 	.dw DirectorFadeOut, DirectorFadeIn, DirectorCard, DirectorDecision
 	.dw DirectorGoto, DirectorMove, DirectorCamera, DirectorReward
 	.dw DirectorIfDecision, DirectorObjective, DirectorIfObjective, DirectorWalk
+	.dw DirectorTravel, DirectorRest
+
+DirectorRest:
+	jsl DirectorRestParty
+	jmp DirectorNext
+
+; Transfer control to the map loader without returning input to the player.
+DirectorTravel:
+	jsl FadeToBlack
+	jsr DirectorReadByte
+	sta map_id
+	jsr DirectorCoordinate
+	.accu 16
+	sta land_px
+	sep #$20
+	.accu 8
+	jsr DirectorCoordinate
+	.accu 16
+	inc a
+	sta land_py
+	sep #$20
+	.accu 8
+	stz facing
+	jsl ResetForestTravel
+	lda #WARP_FADE
+	sta warp_effect
+	jsl WarpTransition
+	jmp DirectorNext
 
 DirectorSay:
 	rep #$20
@@ -944,6 +1021,14 @@ RewardNext:
 
 ; Carry set when the campaign journal replaced the song journal.
 CampaignJournalCompose:
+	rep #$30
+	.accu 16
+	.index 16
+	lda.l region_journal
+	beq OpeningJournal
+	jmp RegionJournal
+OpeningJournal:
+	sep #$20
 	sep #$10
 	.accu 8
 	.index 8

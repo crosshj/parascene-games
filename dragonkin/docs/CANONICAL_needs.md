@@ -1,6 +1,6 @@
 # SNES story engine needs
 
-The [campaign engine and scene director](campaign.md) support the [canonical path](CANONICAL_path.md) through the request to find Bram. Next, use the raid and Briarwild to test reusable actors, scene commands and campaign saves.
+The [campaign engine and scene director](campaign.md) support the [canonical path](CANONICAL_path.md) through the Celestial Dragon awakening. The assessment below predates this first pass. Remaining work includes distinct regional staging, selectable reserves beyond Bram, dragon loadouts and the Memory Warden phase change.
 
 ## Assumptions
 

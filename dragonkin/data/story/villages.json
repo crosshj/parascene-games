@@ -1,0 +1,20 @@
+{
+  "buildings": {
+    "weapon shop": [7, 5, 22],
+    "inn": [11, 5, 29],
+    "apothecary": [21, 10, 30],
+    "armor shop": [24, 5, 25]
+  },
+  "doors": {"weapon shop": 8, "inn": 12, "apothecary": 19, "armor shop": 23},
+  "villages": [
+    {"id":46, "name":"Hunters Rest", "entrance":[2,21,14]},
+    {"id":47, "name":"Saltmarket", "entrance":[3,5,8]},
+    {"id":48, "name":"Lantern Settlement", "entrance":[6,16,8]},
+    {"id":49, "name":"Gilded Market", "entrance":[7,18,8]},
+    {"id":50, "name":"Frosthold", "entrance":[11,10,10]},
+    {"id":51, "name":"Ironhold", "entrance":[12,11,8], "addHouse":true},
+    {"id":52, "name":"Glass Oasis", "entrance":[9,18,10]},
+    {"id":53, "name":"Pelagion", "entrance":[13,10,10]},
+    {"id":54, "name":"Celestara", "entrance":[14,10,8]}
+  ]
+}

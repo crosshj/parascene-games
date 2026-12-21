@@ -1,0 +1,1268 @@
+[
+  {
+    "position": 1500,
+    "id": "raid",
+    "title": "BEYOND THE RIDGE",
+    "hint": "Meet the guard just south of the Thornpath sign. Face the ! and press A.",
+    "at": [
+      2,
+      14,
+      5
+    ],
+    "pages": [
+      "GUARD: You have her eyes.",
+      "KAEL: You knew my mother?",
+      "GUARD: She cut this trail.|We thought her mad.",
+      "GUARD: She counted beds|for all of us."
+    ],
+    "card": "Refuge"
+  },
+  {
+    "position": 1510,
+    "id": "exile",
+    "title": "BEYOND THE RIDGE",
+    "hint": "A scarred traveler waits on the south trail.",
+    "at": [
+      2,
+      13,
+      8
+    ],
+    "pages": [
+      "RHYDAN: Vael'Thar. Is that|what they call us here?",
+      "KAEL: They say your people|left us to burn.",
+      "RHYDAN: I carried six of|your people up that hill.",
+      "KAEL: I carried one. I|keep seeing the others.",
+      "RHYDAN: Then we both have|questions. I will walk.",
+      "Rhydan joins the reserve."
+    ],
+    "recruit": "rhydan"
+  },
+  {
+    "position": 1520,
+    "id": "drawing",
+    "title": "THE NAMES BEYOND RIDGE",
+    "hint": "Gather three accounts. A child waits south of the narrow trail.",
+    "at": [
+      2,
+      13,
+      12
+    ],
+    "pages": [
+      "CHILD: I drew the arch. I|ran out of yellow.",
+      "KAEL: Can I keep this?",
+      "CHILD: Put my name on it.|I was there."
+    ]
+  },
+  {
+    "position": 1530,
+    "id": "ford",
+    "title": "THE NAMES BEYOND RIDGE",
+    "hint": "Find the river guard on the road east to Hunters Rest.",
+    "at": [
+      2,
+      18,
+      14
+    ],
+    "pages": [
+      "GUARD: I counted heads at|the ford. Twice.",
+      "GUARD: My son came back|for the last cart."
+    ]
+  },
+  {
+    "position": 1540,
+    "id": "note",
+    "title": "THE NAMES BEYOND RIDGE",
+    "hint": "Read the sanctuary note below Hunters Rest.",
+    "at": [
+      2,
+      21,
+      16
+    ],
+    "pages": [
+      "A list of beds. A note at|the foot.",
+      "Leave the door unbarred.|Someone always comes late.",
+      "KAEL: Her handwriting."
+    ]
+  },
+  {
+    "position": 1550,
+    "id": "refuge",
+    "title": "THE NAMES BEYOND RIDGE",
+    "hint": "Enter Hunters Rest from the south. Speak at the crossroads inside.",
+    "at": [
+      46,
+      15,
+      24
+    ],
+    "pages": [
+      "@MIRA MIRA: They think the road|was a miracle.",
+      "KAEL: Should I tell them|who made it?"
+    ],
+    "choice": [
+      2,
+      [
+        "Tell them now",
+        "KAEL: My mother built our|refuge. Let me show you."
+      ],
+      [
+        "Let them rebuild",
+        "KAEL: First we give them a|roof. Stories can wait."
+      ]
+    ]
+  },
+  {
+    "position": 1600,
+    "id": "shrine",
+    "title": "THE FOREST THAT WHISPERS",
+    "hint": "Leave town. Meet Seris at the Fallen Shrine on the central trail.",
+    "at": [
+      2,
+      12,
+      14
+    ],
+    "pages": [
+      "SERIS: Three voices. The|trees keep repeating them.",
+      "KAEL: What do they want?",
+      "SERIS: Someone to hear the|ends of their sentences.",
+      "Seris joins the reserve."
+    ],
+    "recruit": "seris"
+  },
+  {
+    "position": 1610,
+    "id": "hollow",
+    "title": "THE FOREST THAT WHISPERS",
+    "hint": "Listen at Briar Hollow on the west road.",
+    "at": [
+      2,
+      6,
+      15
+    ],
+    "pages": [
+      "A voice beneath the roots:|My daughter was called..."
+    ]
+  },
+  {
+    "position": 1620,
+    "id": "stones",
+    "title": "THE FOREST THAT WHISPERS",
+    "hint": "Listen to the stones south of the shrine.",
+    "at": [
+      2,
+      12,
+      18
+    ],
+    "pages": [
+      "Two stones knock together.|...Nia. My wife was..."
+    ]
+  },
+  {
+    "position": 1630,
+    "id": "glade",
+    "title": "THE FOREST THAT WHISPERS",
+    "hint": "Listen in Murmur Glade near the southern gate.",
+    "at": [
+      2,
+      16,
+      23
+    ],
+    "pages": [
+      "A girl whispers:|...Leth. My father, Orin."
+    ]
+  },
+  {
+    "position": 1640,
+    "id": "root",
+    "title": "THE FOREST THAT WHISPERS",
+    "hint": "Return to the shrine. Defeat the Hollowroot Guardian.",
+    "at": [
+      2,
+      12,
+      16
+    ],
+    "pages": [
+      "SERIS: The roots have|grown over their names."
+    ],
+    "enemy": "hollowroot-guardian",
+    "after": [
+      "SERIS: A family. Erased|from the records.",
+      "Three names shine on a|splinter of the key.",
+      "Key piece 1 of 8. The|coast road opens."
+    ],
+    "key": 1
+  },
+  {
+    "position": 1800,
+    "id": "coast",
+    "title": "THE LIGHTHOUSE",
+    "hint": "Go south to the Ashen Coast. Enter Saltmarket on the west shore.",
+    "at": [
+      47,
+      15,
+      24
+    ],
+    "pages": [
+      "KEEPER: This lens used to|find ships in a storm.",
+      "KEEPER: Now I see houses|under the waves.",
+      "Find three tideglass|shards on the shore."
+    ]
+  },
+  {
+    "position": 1810,
+    "id": "lensWest",
+    "title": "THE LIGHTHOUSE",
+    "hint": "Search the beach south of Saltmarket.",
+    "at": [
+      3,
+      9,
+      11
+    ],
+    "pages": [
+      "A shard of tideglass. A|window shines inside it."
+    ]
+  },
+  {
+    "position": 1820,
+    "id": "lensEast",
+    "title": "THE LIGHTHOUSE",
+    "hint": "Search the eastern shore.",
+    "at": [
+      3,
+      19,
+      10
+    ],
+    "pages": [
+      "A second shard. A street|descends into the sea."
+    ]
+  },
+  {
+    "position": 1830,
+    "id": "lensJetty",
+    "title": "THE LIGHTHOUSE",
+    "hint": "Search the approach to Pearl Jetty.",
+    "at": [
+      3,
+      15,
+      15
+    ],
+    "pages": [
+      "A perfect fit. A bell|tolls under the surf."
+    ]
+  },
+  {
+    "position": 1840,
+    "id": "drowned",
+    "title": "THE LIGHTHOUSE",
+    "hint": "Carry the lens northwest to the Drowned Shrine.",
+    "at": [
+      3,
+      13,
+      12
+    ],
+    "pages": [
+      "KEEPER: Something is|coming up with the light!"
+    ],
+    "enemy": "drowned-memory",
+    "key": 2,
+    "after": [
+      "The sea gives back a name.|Thal'Veyr.",
+      "A dragonkin refuge older|than any coastal kingdom.",
+      "Key piece 2 of 8 rests in|the lens."
+    ]
+  },
+  {
+    "position": 1850,
+    "id": "chart",
+    "title": "THE LIGHTHOUSE",
+    "hint": "Return to Saltmarket. Show Vesper the relic.",
+    "at": [
+      47,
+      17,
+      24
+    ],
+    "pages": [
+      "VESPER: Your relic matches|this forbidden route.",
+      "VESPER: My family charted|it. Their names vanished.",
+      "VESPER: They found what|the Architects were doing.",
+      "VESPER: I still have their|charts. You have me.",
+      "Vesper joins the reserve.|The west road opens."
+    ],
+    "recruit": "vesper"
+  },
+  {
+    "position": 2100,
+    "id": "marches",
+    "title": "THE LOST SYLVAN",
+    "hint": "Go north to Briarwild, then west. Enter Lantern Settlement in the Marches.",
+    "at": [
+      48,
+      15,
+      24
+    ],
+    "pages": [
+      "SCOUT: Seven years, and|the wound still opens.",
+      "SCOUT: Moon-moss grows on|the old battlefield.",
+      "SCOUT: Three bundles will|last me the winter."
+    ],
+    "card": "Embers"
+  },
+  {
+    "position": 2110,
+    "id": "mossEast",
+    "title": "THE LOST SYLVAN",
+    "hint": "Gather moon-moss on the east road.",
+    "at": [
+      6,
+      23,
+      10
+    ],
+    "pages": [
+      "Moon-moss grows through a|rusted helm."
+    ]
+  },
+  {
+    "position": 2120,
+    "id": "mossNorth",
+    "title": "THE LOST SYLVAN",
+    "hint": "Search the north fork of the Marches.",
+    "at": [
+      6,
+      15,
+      5
+    ],
+    "pages": [
+      "A second bundle clings to|a broken shield."
+    ]
+  },
+  {
+    "position": 2130,
+    "id": "mossWest",
+    "title": "THE LOST SYLVAN",
+    "hint": "Search the road west to Gravenhold.",
+    "at": [
+      6,
+      7,
+      10
+    ],
+    "pages": [
+      "The last bundle covers a|tiny pair of boots."
+    ]
+  },
+  {
+    "position": 2140,
+    "id": "scout",
+    "title": "THE LOST SYLVAN",
+    "hint": "Bring the moss to the scout in Lantern Settlement.",
+    "at": [
+      48,
+      15,
+      24
+    ],
+    "pages": [
+      "SCOUT: A copper disc. It|remembers the dead.",
+      "Key piece 3 of 8."
+    ],
+    "key": 3
+  },
+  {
+    "position": 2150,
+    "id": "tracker",
+    "title": "A TRAIL OF CINDERS",
+    "hint": "Follow the cinders southwest of Lantern Settlement.",
+    "at": [
+      6,
+      10,
+      13
+    ],
+    "pages": [
+      "TRACKER: Give me the disc."
+    ],
+    "enemy": "ashen-tracker",
+    "after": [
+      "A field order. Vaelor's|seal is still intact.",
+      "First objective:|Burn Veyrwood.",
+      "Second: Beneath the|sanctuary... Ink stains.",
+      "KAEL: He chose us. It was|never a border raid."
+    ]
+  },
+  {
+    "position": 2160,
+    "id": "pella",
+    "title": "A TRAIL OF CINDERS",
+    "hint": "Meet the beast tamer near the west gate.",
+    "at": [
+      6,
+      4,
+      10
+    ],
+    "pages": [
+      "PELLA: His horse came back|alone. I know that road.",
+      "Pella joins the reserve.|The capital road opens."
+    ],
+    "recruit": "pella"
+  },
+  {
+    "position": 2400,
+    "id": "courier",
+    "title": "THE COURIER'S LAST MILE",
+    "hint": "Take the west gate into Elarion. Search the east road for a satchel.",
+    "at": [
+      7,
+      23,
+      12
+    ],
+    "pages": [
+      "A satchel of medicine.|For the old baker. Urgent."
+    ]
+  },
+  {
+    "position": 2410,
+    "id": "baker",
+    "title": "THE COURIER'S LAST MILE",
+    "hint": "Find the baker in the Gilded Market, north of the capital road.",
+    "at": [
+      49,
+      15,
+      24
+    ],
+    "pages": [
+      "BAKER: I can knead dough|again tomorrow.",
+      "BAKER: A deserter lives|below the market. Ask him."
+    ]
+  },
+  {
+    "position": 2420,
+    "id": "ilyan",
+    "title": "THE WITNESS WHO STAYED",
+    "hint": "Use the western stair in Elarion. Meet Ilyan in the Undercity.",
+    "at": [
+      8,
+      8,
+      5
+    ],
+    "pages": [
+      "ILYAN: I served Severance.|Now I shelter witnesses.",
+      "ILYAN: Bring me the three|records before they burn."
+    ]
+  },
+  {
+    "position": 2430,
+    "id": "recordWest",
+    "title": "THE WITNESS WHO STAYED",
+    "hint": "Recover the western record.",
+    "at": [
+      8,
+      4,
+      7
+    ],
+    "pages": [
+      "Preservationists: Free the|world. Keep its memories."
+    ]
+  },
+  {
+    "position": 2440,
+    "id": "recordEast",
+    "title": "THE WITNESS WHO STAYED",
+    "hint": "Recover the eastern record.",
+    "at": [
+      8,
+      12,
+      7
+    ],
+    "pages": [
+      "Ascendants: Put dragonkin|in control of the Engine."
+    ]
+  },
+  {
+    "position": 2450,
+    "id": "recordSouth",
+    "title": "THE WITNESS WHO STAYED",
+    "hint": "Recover the southern record.",
+    "at": [
+      8,
+      9,
+      12
+    ],
+    "pages": [
+      "Severance: Destroy the|Genesis Engine."
+    ]
+  },
+  {
+    "position": 2460,
+    "id": "pursuer",
+    "title": "THE WITNESS WHO STAYED",
+    "hint": "Protect Ilyan at the north end of the Undercity.",
+    "at": [
+      8,
+      8,
+      5
+    ],
+    "pages": [
+      "PURSUER: Give us the|witness."
+    ],
+    "enemy": "severance-pursuer",
+    "after": [
+      "ILYAN: Vaelor wants it all|destroyed. Many of us did.",
+      "ILYAN: Others just wanted|the Architects gone.",
+      "ILYAN: They used our split|to keep us at war.",
+      "ILYAN: I stay here. These|people need a witness.",
+      "Key piece 4 of 8."
+    ],
+    "key": 4
+  },
+  {
+    "position": 2470,
+    "id": "witness",
+    "title": "THE WITNESS WHO STAYED",
+    "hint": "Decide what to do with the testimony beside Ilyan.",
+    "at": [
+      8,
+      9,
+      5
+    ],
+    "pages": [
+      "ILYAN: Who should hear my|account?"
+    ],
+    "choice": [
+      3,
+      [
+        "Share the testimony",
+        "KAEL: Everyone. We will|read it in the market."
+      ],
+      [
+        "Protect the witness",
+        "KAEL: We will keep it safe|until you are ready."
+      ]
+    ]
+  },
+  {
+    "position": 2480,
+    "id": "oren",
+    "title": "THE WITNESS WHO STAYED",
+    "hint": "Return to the Gilded Market to meet Oren.",
+    "at": [
+      49,
+      17,
+      24
+    ],
+    "pages": [
+      "OREN: My father wore a|crown guard's medal.",
+      "OREN: They gave it to him|for a lie. I am done.",
+      "Oren joins the reserve.|The ice road opens."
+    ],
+    "recruit": "oren"
+  },
+  {
+    "position": 2800,
+    "id": "ice",
+    "title": "THE HUNTER'S MARK",
+    "hint": "Return east to Gravenhold. Follow the north road to Frosthold in Nivareth.",
+    "at": [
+      50,
+      15,
+      24
+    ],
+    "pages": [
+      "HUNTER: My map blew onto|the glacier. Find it?"
+    ]
+  },
+  {
+    "position": 2810,
+    "id": "map",
+    "title": "THE HUNTER'S MARK",
+    "hint": "Recover the map on the northeast glacier.",
+    "at": [
+      11,
+      22,
+      5
+    ],
+    "pages": [
+      "A hunter marked a safe|path along the ridge.",
+      "Three star-plates point to|the observatory."
+    ]
+  },
+  {
+    "position": 2820,
+    "id": "iceWest",
+    "title": "THE LAST LESSON",
+    "hint": "Turn the western plate.",
+    "at": [
+      11,
+      6,
+      8
+    ],
+    "pages": [
+      "The western plate shows|two moons."
+    ]
+  },
+  {
+    "position": 2830,
+    "id": "iceEast",
+    "title": "THE LAST LESSON",
+    "hint": "Turn the eastern plate.",
+    "at": [
+      11,
+      20,
+      9
+    ],
+    "pages": [
+      "The eastern plate shows a|star where our sun is."
+    ]
+  },
+  {
+    "position": 2840,
+    "id": "iceNorth",
+    "title": "THE LAST LESSON",
+    "hint": "Align the northern plate.",
+    "at": [
+      11,
+      15,
+      4
+    ],
+    "pages": [
+      "The plates lock. A sky we|have never seen."
+    ]
+  },
+  {
+    "position": 2850,
+    "id": "keeper",
+    "title": "THE LAST LESSON",
+    "hint": "Face the Tidekeeper at the northern observatory.",
+    "at": [
+      11,
+      15,
+      2
+    ],
+    "pages": [
+      "KEEPER: Name this sky."
+    ],
+    "enemy": "astral-tidekeeper",
+    "key": 5,
+    "after": [
+      "@THERON THERON: These stars died|before our world began.",
+      "KAEL: The Architects drew|a new sky over the old.",
+      "A star-plate yields key|piece 5 of 8."
+    ]
+  },
+  {
+    "position": 2860,
+    "id": "tavi",
+    "title": "THE LAST LESSON",
+    "hint": "Meet Tavi in Frosthold.",
+    "at": [
+      50,
+      16,
+      24
+    ],
+    "pages": [
+      "TAVI: You found the path.|I can teach you the steps.",
+      "Tavi joins the reserve.|Wintermere stair opens."
+    ],
+    "recruit": "tavi"
+  },
+  {
+    "position": 3200,
+    "id": "forge",
+    "title": "A BETTER PRACTICE DUMMY",
+    "hint": "Descend at Wintermere in central Nivareth. Enter Ironhold, east of the stair.",
+    "at": [
+      51,
+      15,
+      24
+    ],
+    "pages": [
+      "@BRAM BRAM: This dummy leans as|far as it swings.",
+      "@BRAM BRAM: Bring me a straight|beam from the east."
+    ]
+  },
+  {
+    "position": 3210,
+    "id": "beam",
+    "title": "A BETTER PRACTICE DUMMY",
+    "hint": "Find timber in the eastern galleries.",
+    "at": [
+      12,
+      21,
+      8
+    ],
+    "pages": [
+      "One straight timber. Old|ribbon marks the cut."
+    ]
+  },
+  {
+    "position": 3220,
+    "id": "dummy",
+    "title": "A BETTER PRACTICE DUMMY",
+    "hint": "Meet Bram at the Grand Foundry in the center.",
+    "at": [
+      12,
+      15,
+      9
+    ],
+    "pages": [
+      "@BRAM BRAM: There. Try hitting|it now.",
+      "The dummy swings back.|Kael ducks.",
+      "@BRAM BRAM: This ribbon bears|the Vael'Thar crest.",
+      "Key piece 6 of 8."
+    ],
+    "key": 6
+  },
+  {
+    "position": 3230,
+    "id": "stone",
+    "title": "A BETTER PRACTICE DUMMY",
+    "hint": "Follow the east gallery to the stone heart.",
+    "at": [
+      12,
+      26,
+      8
+    ],
+    "pages": [
+      "The mountain takes a|breath beneath your hand.",
+      "Stone Colossus awakened.|The desert road opens."
+    ],
+    "form": "stone"
+  },
+  {
+    "position": 3600,
+    "id": "oasis",
+    "title": "ECHOES OF YESTERDAY",
+    "hint": "Return to Elarion. Go south to Sahr Vey and enter Glass Oasis.",
+    "at": [
+      52,
+      15,
+      24
+    ],
+    "pages": [
+      "KEEPER: Our first city|lies under the sand.",
+      "KEEPER: Listen for three|echoes below the stair."
+    ]
+  },
+  {
+    "position": 3610,
+    "id": "bell",
+    "title": "ECHOES OF YESTERDAY",
+    "hint": "Descend the central stair. Listen west of the entry.",
+    "at": [
+      10,
+      5,
+      6
+    ],
+    "pages": [
+      "The Festival Bell rings.|A world ends mid-note."
+    ]
+  },
+  {
+    "position": 3620,
+    "id": "promise",
+    "title": "ECHOES OF YESTERDAY",
+    "hint": "Listen to the east.",
+    "at": [
+      10,
+      11,
+      8
+    ],
+    "pages": [
+      "A Child's Promise: I will|remember your face."
+    ]
+  },
+  {
+    "position": 3630,
+    "id": "flame",
+    "title": "ECHOES OF YESTERDAY",
+    "hint": "Follow the First Flame to the southern chamber.",
+    "at": [
+      10,
+      9,
+      12
+    ],
+    "pages": [
+      "A dragon carries the flame|from one world to another.",
+      "RHYDAN: We kept their|memories. All of them.",
+      "Key piece 7 of 8."
+    ],
+    "key": 7
+  },
+  {
+    "position": 3640,
+    "id": "gale",
+    "title": "ECHOES OF YESTERDAY",
+    "hint": "Leave the ruins. Touch the southern winds in Sahr Vey.",
+    "at": [
+      9,
+      15,
+      15
+    ],
+    "pages": [
+      "Gale Drake awakens in the|shifting sand.",
+      "Vesper can sail from Pearl|Jetty to Thalassar."
+    ],
+    "form": "gale"
+  },
+  {
+    "position": 4100,
+    "id": "sea",
+    "title": "NAMES BENEATH THE STARS",
+    "hint": "Sail south from Pearl Jetty on the Ashen Coast. Enter Pelagion.",
+    "at": [
+      53,
+      15,
+      24
+    ],
+    "pages": [
+      "DIVER: Three voices came|up with the glass.",
+      "DIVER: Will you hear them?"
+    ]
+  },
+  {
+    "position": 4110,
+    "id": "lullaby",
+    "title": "NAMES BENEATH THE STARS",
+    "hint": "Listen west of Pelagion.",
+    "at": [
+      13,
+      8,
+      9
+    ],
+    "pages": [
+      "A lullaby. Someone sings|the names of the tides."
+    ]
+  },
+  {
+    "position": 4120,
+    "id": "registry",
+    "title": "NAMES BENEATH THE STARS",
+    "hint": "Read the harbor roll in eastern Coralspire.",
+    "at": [
+      13,
+      21,
+      9
+    ],
+    "pages": [
+      "Harbor registry:|Seven boats. Six returned."
+    ]
+  },
+  {
+    "position": 4130,
+    "id": "farewell",
+    "title": "NAMES BENEATH THE STARS",
+    "hint": "Hear the farewell by the Abyssal Crossing.",
+    "at": [
+      13,
+      15,
+      16
+    ],
+    "pages": [
+      "Under an unfamiliar moon:|Leave a light for me."
+    ]
+  },
+  {
+    "position": 4140,
+    "id": "divers",
+    "title": "NAMES BENEATH THE STARS",
+    "hint": "Return to the families in Pelagion.",
+    "at": [
+      53,
+      16,
+      24
+    ],
+    "pages": [
+      "DIVER: What do we do with|their words?"
+    ],
+    "choice": [
+      4,
+      [
+        "Read the names aloud",
+        "KAEL: Gather everyone at|the harbor."
+      ],
+      [
+        "Leave them with family",
+        "KAEL: These words belong|to your families."
+      ]
+    ]
+  },
+  {
+    "position": 4150,
+    "id": "blueGlass",
+    "title": "NAMES BENEATH THE STARS",
+    "hint": "Accept the blue glass beside the divers.",
+    "at": [
+      53,
+      15,
+      24
+    ],
+    "pages": [
+      "DIVER: Take this home. It|came from your sanctuary.",
+      "Key piece 8 of 8.|Tide Serpent awakens.",
+      "The ridge road to Veyrwood|is open."
+    ],
+    "key": 8,
+    "form": "tide"
+  },
+  {
+    "position": 4800,
+    "id": "keyComplete",
+    "title": "A MOTHER'S LAST PROMISE",
+    "hint": "Sail north. Go through Briarwild to Veyrwood. Enter the ruined village. Find the old square.",
+    "at": [
+      91,
+      15,
+      15
+    ],
+    "pages": [
+      "KAEL: The bell tower is|gone.",
+      "@LYRA LYRA: We stood right here.|Under the lanterns.",
+      "KAEL: I remember.",
+      "@LYRA LYRA: The well is still|here. East of the gate."
+    ]
+  },
+  {
+    "position": 4805,
+    "id": "rim",
+    "title": "A MOTHER'S LAST PROMISE",
+    "hint": "Leave the village. Bring the key east to the old well.",
+    "at": [
+      0,
+      18,
+      21
+    ],
+    "pages": [
+      "KAEL: The stone is warm.",
+      "Eight pieces fit the rim.|A stair opens below."
+    ]
+  },
+  {
+    "position": 4810,
+    "id": "sentinel",
+    "title": "A MOTHER'S LAST PROMISE",
+    "hint": "Examine the well again. Meet the Sentinel below.",
+    "at": [
+      4,
+      8,
+      6
+    ],
+    "pages": [
+      "SENTINEL: If he comes|here, let him choose.",
+      "KAEL: Mother?"
+    ],
+    "enemy": "sanctuary-sentinel",
+    "after": [
+      "MOTHER: I stood with the|Preservationists.",
+      "MOTHER: I would not give|any faction this place.",
+      "MOTHER: Do not avenge me.",
+      "MOTHER: Decide what future|deserves protecting."
+    ]
+  },
+  {
+    "position": 4820,
+    "id": "fieldMap",
+    "title": "THE SECOND OBJECTIVE",
+    "hint": "Find the Ashen field map west of the well stair.",
+    "at": [
+      4,
+      4,
+      8
+    ],
+    "pages": [
+      "An Ashen map. Every road|ends at the well."
+    ]
+  },
+  {
+    "position": 4830,
+    "id": "seal",
+    "title": "THE SECOND OBJECTIVE",
+    "hint": "Decode the order in the east alcove.",
+    "at": [
+      4,
+      12,
+      8
+    ],
+    "pages": [
+      "Second objective:|Break the sanctuary seal."
+    ]
+  },
+  {
+    "position": 4840,
+    "id": "keyNote",
+    "title": "THE SECOND OBJECTIVE",
+    "hint": "Read the record south of the seal.",
+    "at": [
+      4,
+      8,
+      10
+    ],
+    "pages": [
+      "The First Ember Key opens|the memory vault.",
+      "It cannot open the Genesis|Engine."
+    ]
+  },
+  {
+    "position": 4850,
+    "id": "envoy",
+    "title": "THE SECOND OBJECTIVE",
+    "hint": "Defend the key at the southern stair.",
+    "at": [
+      4,
+      8,
+      11
+    ],
+    "pages": [
+      "ENVOY: Destroy it. End the|cycle."
+    ],
+    "enemy": "severance-envoy",
+    "after": [
+      "The Engine was built to|preserve a memory.",
+      "It was never meant to rule|the living."
+    ]
+  },
+  {
+    "position": 4860,
+    "id": "custody",
+    "title": "THE SECOND OBJECTIVE",
+    "hint": "Decide who will carry the key.",
+    "at": [
+      4,
+      10,
+      11
+    ],
+    "pages": [
+      "@MIRA MIRA: I can hold the key|for the refuge."
+    ],
+    "choice": [
+      5,
+      [
+        "Carry it myself",
+        "KAEL: I will carry it."
+      ],
+      [
+        "Trust the keepers",
+        "KAEL: Mira, keep it safe|for everyone."
+      ]
+    ]
+  },
+  {
+    "position": 5000,
+    "id": "memory",
+    "title": "FIRST EMBER MEMORY VAULT",
+    "hint": "Descend south. Restore Memory in the north hall.",
+    "at": [
+      5,
+      8,
+      6
+    ],
+    "pages": [
+      "Memory. A world ending."
+    ]
+  },
+  {
+    "position": 5010,
+    "id": "mercy",
+    "title": "FIRST EMBER MEMORY VAULT",
+    "hint": "Restore Mercy in the west hall.",
+    "at": [
+      5,
+      5,
+      11
+    ],
+    "pages": [
+      "Mercy. A child carried to|safety."
+    ]
+  },
+  {
+    "position": 5020,
+    "id": "freedom",
+    "title": "FIRST EMBER MEMORY VAULT",
+    "hint": "Restore Freedom in the east hall.",
+    "at": [
+      5,
+      12,
+      14
+    ],
+    "pages": [
+      "Freedom. A sunrise that|never came."
+    ]
+  },
+  {
+    "position": 5030,
+    "id": "warden",
+    "title": "FIRST EMBER MEMORY VAULT",
+    "hint": "Face the Warden south of the three sigils.",
+    "at": [
+      5,
+      8,
+      18
+    ],
+    "pages": [
+      "WARDEN: What did we save?"
+    ],
+    "enemy": "aethernal-memory-warden",
+    "after": [
+      "@THERON THERON: A chance to start|again.",
+      "Remember us, but do not|repeat us.",
+      "The sky road in Elarion|opens."
+    ]
+  },
+  {
+    "position": 5200,
+    "id": "sky",
+    "title": "THE BELL BENEATH ROOTS",
+    "hint": "Return to Elarion. Take the north sky road to Aetherion. Enter Celestara.",
+    "at": [
+      54,
+      15,
+      24
+    ],
+    "pages": [
+      "NYX: The Archive gate has|no lock. It has a bell.",
+      "NYX: Find three silver|shards in the gardens."
+    ]
+  },
+  {
+    "position": 5210,
+    "id": "silverWest",
+    "title": "THE BELL BENEATH ROOTS",
+    "hint": "Find silver west of the garden road.",
+    "at": [
+      14,
+      6,
+      10
+    ],
+    "pages": [
+      "A silver shard hums a low|note."
+    ]
+  },
+  {
+    "position": 5220,
+    "id": "silverEast",
+    "title": "THE BELL BENEATH ROOTS",
+    "hint": "Find silver in the eastern gardens.",
+    "at": [
+      14,
+      23,
+      9
+    ],
+    "pages": [
+      "A second note. The roots|stir."
+    ]
+  },
+  {
+    "position": 5230,
+    "id": "silverNorth",
+    "title": "THE BELL BENEATH ROOTS",
+    "hint": "Find silver north of the gardens.",
+    "at": [
+      14,
+      15,
+      5
+    ],
+    "pages": [
+      "The last shard sings a|name."
+    ]
+  },
+  {
+    "position": 5240,
+    "id": "colossus",
+    "title": "THE BELL BENEATH ROOTS",
+    "hint": "Ring the bell at Starfall Archive.",
+    "at": [
+      14,
+      15,
+      3
+    ],
+    "pages": [
+      "The roots rise to guard|the first names."
+    ],
+    "enemy": "rootbound-colossus",
+    "after": [
+      "The bell speaks the names|of the memory-keepers.",
+      "NYX: The Architects never|made the dragonkin.",
+      "NYX: They feared what you|remembered."
+    ]
+  },
+  {
+    "position": 5250,
+    "id": "nyx",
+    "title": "THE BELL BENEATH ROOTS",
+    "hint": "Speak to Nyx at the hidden passage.",
+    "at": [
+      14,
+      15,
+      2
+    ],
+    "pages": [
+      "NYX: Let me carry some of|those names.",
+      "Nyx joins the reserve.|Void Wyrm awakens.",
+      "The way to the Dominion|opens."
+    ],
+    "recruit": "nyx",
+    "form": "void"
+  },
+  {
+    "position": 5500,
+    "id": "crucible",
+    "title": "THE NAMES WE CARRY",
+    "hint": "Walk north to the Dominion. Search the Crucible.",
+    "at": [
+      15,
+      12,
+      18
+    ],
+    "pages": [
+      "A brass lantern hook. The|smith stamped it twice.",
+      "KAEL: For the smith who|taught me to mend it."
+    ]
+  },
+  {
+    "position": 5510,
+    "id": "archive",
+    "title": "THE NAMES WE CARRY",
+    "hint": "Search the Endless Archive to the west.",
+    "at": [
+      15,
+      7,
+      12
+    ],
+    "pages": [
+      "A scrap of music. Lio's|name in a child's hand.",
+      "@LYRA LYRA: Lio. I know the|tune."
+    ]
+  },
+  {
+    "position": 5520,
+    "id": "kingdom",
+    "title": "THE NAMES WE CARRY",
+    "hint": "Find the final keepsake in the Silent Kingdom.",
+    "at": [
+      15,
+      17,
+      7
+    ],
+    "pages": [
+      "A roll of names from the|lantern arch.",
+      "KAEL: I promised I would|remember every one.",
+      "Together they read until|the hall goes quiet."
+    ]
+  },
+  {
+    "position": 5530,
+    "id": "celestial",
+    "title": "THE NAMES WE CARRY",
+    "hint": "Take the names to the northern seal.",
+    "at": [
+      15,
+      12,
+      3
+    ],
+    "pages": [
+      "KAEL: Memory is a promise|to the living.",
+      "Names shine like stars.|Celestial Dragon awakens."
+    ],
+    "form": "celestial"
+  },
+  {
+    "position": 5600,
+    "id": "namesKept",
+    "title": "THE NAMES WE CARRY",
+    "hint": "The names of Veyrwood are safe. The Celestial Dragon has awakened."
+  }
+]

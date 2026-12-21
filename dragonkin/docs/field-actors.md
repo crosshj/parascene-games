@@ -83,3 +83,16 @@ adding residents, update the worst-case count in `pack_story_field.py`.
 The runtime skips a whole actor if a snapshot runs out of tile names.
 The field actor tests compare the visible sprites' 4bpp pixels against
 the actual Mode 7 VRAM for both the plateau and the well.
+
+### Town battles
+
+All field battles use `CaptureField`. The map’s `StoryGfx` entry selects its
+capture source. Shared terrain retains the water animation path. Town
+exteriors and rooms use packed pixels derived from their own 8bpp tiles.
+Veyrwood also selects a lit copy of the tilemap after the lantern handoff.
+
+A town capture keeps a two-tile margin around the 33×29 visible cells.
+The packer checks each 37×33 window for at most 246 distinct tiles,
+reserving nine for Kael. Adjust that reservation if a town gains resident
+OBJ actors. Run the Veyrwood swirl test in `tests/battle/campaign.test.mjs`
+to compare captured pixels against the town graphics.

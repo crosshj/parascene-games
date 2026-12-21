@@ -59,7 +59,7 @@ def export_maps(out, maps, blobs, story_chars, palettes, index_word):
     library={obj["id"]:obj for obj in object_library()}
     for i,item in enumerate(maps):
         name=item["name"]
-        if name in ("veyrwood-town","veyrwood-farm"): continue
+        if item.get("village") or item.get("shared_room") or name in ("veyrwood-town","veyrwood-farm"): continue
         interior=bool(item.get("veyrwood_atlas"))
         key="interiors" if interior else item["region"]
         sheet="Story "+key

@@ -159,7 +159,6 @@ test('declining or overflowing the purse leaves the song choice open', () => {
 });
 
 test('the raid threshold opens the same Briarwild exit that refused the party', () => {
-  // The raid scene itself is future content. Exercise the boundary directly.
   const addressHex = (address('diary_record') + 162).toString(16);
   const r = boot(legacy('wolf'), [
     `seed 970 ${addressHex} u16 1499`, ...position(990,15,28,'down',25), ...tap(1080),
@@ -168,4 +167,106 @@ test('the raid threshold opens the same Briarwild exit that refused the party', 
   assert.equal(value(r.closed,'map_id'), 0);
   assert.equal(value(r.closed,'sign_open'), 3);
   assert.equal(value(r.open,'map_id'), 2);
+});
+
+// A real save facing Bram after the bridge request. Fight with ordinary
+// attacks, then save on the near bank before the Commander intercepts us.
+for (const river of [false, true]) {
+  test(`raid via ${river ? 'the river' : 'the sanctuary'} reaches Thornpath and seals the return`, () => {
+    const enlisted = readFileSync(new URL('../fixtures/campaign-v6/enlisted.srm', import.meta.url));
+    const flags = river ? 3 : 1;
+    const square = boot(enlisted, [
+      ...tap(980,1070,1140), ...repeat(1550,44,55), ...tap(4110,4190),
+      ...(river ? ['hold 4310 3 down'] : []), ...tap(4380,4460,4630), ...save(4740),
+    ], {start:960, vanguard:1930, choice:4230, bridge:4690, saved:4800});
+    assert.deepEqual(progress(square.start), [1400,1,0]);
+    assert.equal(value(square.vanguard,'scripted_fight'), 75);
+    assert.deepEqual(progress(square.choice), [1420,1,0]);
+    assert.deepEqual(progress(square.bridge), [1450,flags,0]);
+    assert.equal(value(square.bridge,'map_id'), 0);
+    const crossing = boot(square.sram, [
+      'hold 980 90 down', ...tap(1120,1190), ...repeat(1400,43,60),
+      ...tap(4100,4250,4400,4550,4700,4800,4900,5450,5550,5650,5750), ...save(5910),
+    ], {loaded:960, commander:1450, memory:5390, ridge:5880, saved:6000});
+    assert.deepEqual(progress(crossing.loaded), [1450,flags,0]);
+    assert.equal(value(crossing.commander,'scripted_fight'), 76);
+    assert.equal(value(crossing.memory,'scene_actor'), river ? 1 : 3);
+    assert.deepEqual(progress(crossing.ridge), [1500,flags,0]);
+    assert.equal(value(crossing.ridge,'map_id'), 2);
+    assert.equal(value(crossing.ridge,'sign_open'), 0);
+    const back = boot(crossing.sram, ['hold 980 70 up'], {blocked:1060});
+    assert.deepEqual(progress(back.blocked), [1500,flags,0]);
+    assert.equal(value(back.blocked,'map_id'), 2);
+    assert.equal(value(back.blocked,'sign_open'), 3);
+  });
+}
+
+const thornpath = () => readFileSync(new URL('../fixtures/campaign-v6/thornpath.srm', import.meta.url));
+
+test('Thornpath journal opens and the west and coast roads refuse early travel', () => {
+  const r = boot(thornpath(), ['hold 1000 3 start', 'hold 1030 3 down', 'hold 1060 3 down',
+    'hold 1090 3 down', ...tap(1120), 'hold 1250 3 b',
+    ...position(1400,2,15,'left',24), ...tap(1510),
+    ...position(1630,15,28,'down',24)],
+  {journal:1200, west:1480, coast:1710});
+  assert.match(text(r.journal).join(' '), /Thornpath/i);
+  for (const state of [r.west,r.coast]) {
+    assert.equal(value(state,'map_id'), 2);
+    assert.equal(value(state,'sign_open'), 3);
+    assert.deepEqual(progress(state), [1500,3,0]);
+  }
+});
+
+test('Hunters Rest inn keeps its own exit after a cold boot', () => {
+  const enter = boot(thornpath(), [
+    ...position(970,21,15,'up',24), ...position(1160,12,24,'up',20),
+    ...position(1340,8,7,'up'), ...tap(1350), 'hold 1430 3 b', ...save(1520)],
+  {village:1120, inn:1400, saved:1600});
+  assert.equal(value(enter.village,'map_id'), 46);
+  assert.equal(value(enter.inn,'map_id'), 56);
+  assert.equal(value(enter.inn,'sign_open'), 3);
+  const leave = boot(enter.sram, [
+    ...position(970,8,10,'down',24), ...position(1170,15,28,'down',25)],
+  {loaded:960, village:1140, outside:1330});
+  assert.equal(value(leave.loaded,'map_id'), 56);
+  assert.equal(value(leave.village,'map_id'), 46);
+  assert.equal(value(leave.outside,'map_id'), 2);
+});
+
+test('Veyrwood swirl uses town pixels, including lit lanterns, with room for the walker', () => {
+  const enlisted = readFileSync(new URL('../fixtures/campaign-v6/enlisted.srm', import.meta.url));
+  const {swirl} = boot(enlisted, tap(980,1070,1140,1550,1605,1660), {swirl:1700});
+  assert.equal(value(swirl,'battle'), 2);
+  assert.ok(value(swirl,'cap_n',2) < 255);
+  const map = readFileSync(new URL('../../build/town-lit.map', import.meta.url));
+  const chr = readFileSync(new URL('../../build/town.chr', import.meta.url));
+  // Compare the snapshot's chunky pixels to the field's planar graphics.
+  // Check a roof, a lit lamp and the inn on opposite nametable screens.
+  for (const [x,y] of [[16,10],[24,22],[38,22],[39,23],[33,9]]) {
+    const word = (y>>5)*2048 + (x>>5)*1024 + (y%32)*32 + x%32;
+    const source = map.readUInt16LE(word*2)*64;
+    const col = x - (value(swirl,'shown_x',2)>>3) + 10;
+    const row = y - (value(swirl,'shown_y',2)>>3) + 10;
+    const tile = swirl[0x2400 + row*53 + col];
+    assert.ok(tile > 0);
+    for (let i=0; i<64; i++) {
+      let expected = 0;
+      for (let p=0; p<8; p++) {
+        const bits = chr[source + (p>>1)*16 + (i>>3)*2 + (p&1)];
+        expected |= ((bits >> (7-i%8)) & 1) << p;
+      }
+      assert.equal(swirl[0x3001 + tile*128 + 2*i], expected, `tile ${x},${y} pixel ${i}`);
+    }
+  }
+});
+
+test('both sides of the village sign open the two pages without advancing the story', () => {
+  const r = boot(thornpath(), [...position(970,21,15,'up',24),
+    ...position(1160,15,24,'up',18), ...tap(1210,1280,1350),
+    ...position(1400,16,24,'up',18), ...tap(1450,1520,1590)],
+  {left:1240,notice:1310,right:1480,repeat:1550,closed:1630});
+  for (const state of [r.left, r.right]) assert.equal(value(state,'sign_open'),4);
+  for (const state of [r.notice, r.repeat]) assert.equal(value(state,'sign_open'),3);
+  assert.equal(value(r.closed,'sign_open'),0);
+  assert.deepEqual(progress(r.closed),[1500,3,0]);
 });

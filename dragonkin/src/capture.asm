@@ -10,6 +10,8 @@
 ; stay character 0, which is grass, so the margin has to treat those cells as
 ; empty instead of copying them.
 
+; Direct-page scratch is released before CaptureFieldActors uses it.
+.define cap_atlas $90
 .define CAP_MARGIN 10
 .define CAP_COLS 53
 .define CAP_ROWS 49
@@ -44,6 +46,31 @@ CaptureField:
 	.accu 8
 	lda.l StoryHeads+14,x
 	sta cap_map+2
+	; StoryHeads has 32 bytes/map, StoryGfx has 16. A zero atlas bank
+	; selects the original terrain renderer, including animated water.
+	rep #$20
+	.accu 16
+	txa
+	lsr a
+	tax
+	lda.l StoryGfx+10,x
+	sta cap_atlas
+	sep #$20
+	.accu 8
+	lda.l StoryGfx+12,x
+	sta cap_atlas+2
+	lda.l StoryGfx+15,x
+	beq CapMapReady
+	lda.l festival_flags
+	and #FEST_MENDED
+	beq CapMapReady
+	lda.l StoryGfx+15,x
+	sta cap_map+2
+	rep #$20
+	.accu 16
+	lda.l StoryGfx+13,x
+	sta cap_map
+CapMapReady:
 	rep #$30
 	.accu 16
 	.index 16
@@ -82,6 +109,22 @@ CapCol:
 	rep #$30
 	.accu 16
 	.index 16
+	; Towns have more unique characters than a Mode 7 screen holds.
+	; Keep the same projection, but only two extra tiles around the
+	; 33x29 visible area. The packer checks every such window.
+	lda cap_atlas
+	beq CapBounds
+	lda cap_row
+	cmp #8
+	bcc CapOutside
+	cmp #41
+	bcs CapOutside
+	lda cap_col
+	cmp #8
+	bcc CapOutside
+	cmp #45
+	bcs CapOutside
+CapBounds:
 	; Unwrapped coordinates past the packed map are grass character 0.
 	lda map_h
 	asl a
@@ -356,7 +399,7 @@ CapSend:
 	sta $211e
 	; OBJ is disabled for the zoom. Battle setup clears OAM in forced blank.
 	plp
-	rts
+	rtl
 
 ; 16-bit A is the Mode 7 index. X is the field character. DB is $7E.
 CopyTile:
@@ -381,6 +424,31 @@ CopyTile:
 	asl a
 	asl a
 	asl a
+	; Packed LoROM addresses are nonzero. Preserve A as the tile offset.
+	ldx cap_atlas
+	beq CopyTerrain
+	tyx
+	tay
+	lda #64
+	sta cap_dest
+CopyAtlasByte:
+	sep #$20
+	.accu 8
+	lda [cap_atlas],y
+	rep #$20
+	.accu 16
+	and #$ff
+	xba
+	sta $3000.w,x
+	inx
+	inx
+	iny
+	dec cap_dest
+	bne CopyAtlasByte
+	plp
+	rts
+CopyTerrain:
+	.accu 16
 	cmp #STORY_ANIM_OFFSET
 	bcc CopyStatic
 	; Tiles past the river block are ordinary field art. The well, the

@@ -143,6 +143,12 @@ WoodInitHpNext:
 	inx
 	cpx #BATTLE_MAX_ENEMIES
 	bcc WoodInitHpLoop
+	lda.l wood_encounter
+	tax
+	lda.l FormationSoloHp,x
+	beq WoodDefaultHp
+	sta.l wood_hp
+WoodDefaultHp:
 	lda #0
 	bra WoodChoose
 

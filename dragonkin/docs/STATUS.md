@@ -14,6 +14,10 @@ Updated December 20, 2026. See the [roadmap](_ROADMAP.md) for the larger plan an
 
 **The Old Watchtower** opens after either song choice. The Warden guards the sigil that awakens Ember Wyrm. The answering song leads back to the elder and the request to find Bram.
 
+**The Night the Lanterns Fell** plays from Bram through the escape to Thornpath. Two solo fights frame the evacuation choice. Mira or Lyra recalls it at the ridge. Dialogue, companion animations and cards carry the raid. Collecting all eight pieces opens the ridge. The village gate then leads to a separate ruined map.
+
+**The regional path** runs from Thornpath through the Celestial Dragon awakening in the Silent Kingdom. Nine settlements use Veyrwood’s walls, a short main street and four services. Use the [journal and field markers](campaign.md) to follow the route. The maps, quest staging and encounter balance are a first pass.
+
 ## Party and saves
 
 * **Story-driven party progression** follows [CANONICAL_path.md](CANONICAL_path.md): Kael starts solo (`party_count = 1`). Theron joins on lantern turn-in, Lyra joins on the north plateau before the wolf fight, and Mira joins after the elder's verse at the well (each sliding in beside Kael as he turns to face them). Bram joins the reserve after the bridge request. Battle ATB, targeting, victory XP, field menus, gear, and saves all handle 1–4 active heroes.
@@ -27,8 +31,8 @@ Updated December 20, 2026. See the [roadmap](_ROADMAP.md) for the larger plan an
 ## Next session
 
 1. The [controller-only walkthrough](captures.md#walk-both-festival-quests-from-a-new-game) covers both quests from home through the village ending. Check pacing, audio, navigation and diary persistence by hand on a second emulator or hardware.
-2. Balance shop prices against the opening quests. Continue from Bram joining the reserve into the raid.
-3. Before recruiting a sixth hero, expand the single reserve record and add reserve selection. Add their art, gear permissions, speed and skills. Keep stable IDs and migrate v4 saves. Check linker space before adding code to banks 0 and 1. Bank 26 holds formation and town logic.
+2. Balance shop prices against the opening quests. Playtest the regional route for walking distance, encounter pacing and dialogue.
+3. Expand the single combat reserve record and add selection for the seven later recruits saved in the roster mask. Add their art, gear permissions, speed and skills. Keep stable IDs and migrate v4 saves. Check linker space before adding code to banks 0 and 1. Bank 26 holds formation and town logic.
 4. Battle backgrounds to revisit:
    - Tower yard: keep the ruins. Redo the fighting-floor texture. Add sky detail such as clouds.
    - Tower archive: redo the fighting-floor texture.

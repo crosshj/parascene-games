@@ -1,0 +1,79 @@
+"""Expand the linear part of the canonical path into normal director scripts."""
+import textwrap
+from pack_rules import ROSTER
+
+FORMS = ['ember', 'stone', 'gale', 'tide', 'void', 'celestial']
+
+
+def expand(steps, campaign, scenes, dialogue, encounters):
+    milestones = campaign['milestones']
+    scripts = scenes['sequences']
+    rows = ['RegionalSteps:']
+    journals = []
+    roster, forms, keys = 0, 1, 0
+    if steps[0]['id'] != 'raid' or steps[-1].get('at'):
+        raise ValueError('start at raid and finish with a journal-only endpoint')
+    for i, step in enumerate(steps):
+        name, pos = step['id'], step['position']
+        if i and pos <= steps[i-1]['position']:
+            raise ValueError(f'{name}: positions must increase')
+        if milestones.setdefault(name, pos) != pos:
+            raise ValueError(f'{name}: conflicting milestone')
+        label = 'Road_' + name
+        if label in scripts:
+            raise ValueError(f'duplicate scene {label}')
+        title = step['title']
+        lines = textwrap.wrap(step['hint'], 26, break_long_words=False)
+        if len(title) > 26 or len(lines) > 5 or any(len(s) > 26 for s in lines):
+            raise ValueError(f'{name}: oversized journal')
+        journals.append(f'{label}_journal:')
+        totals = f"Roster  {5 + bin(roster).count('1')}/12   Forms  {bin(forms).count('1')}/6"
+        for line in [title, *lines, f'Key pieces  {keys}/8', totals]:
+            if '"' in line or not line.isascii():
+                raise ValueError(f'{name}: invalid journal text')
+            journals.append(f'\t.db "{line}",0')
+        journals.append('\t.db 0')
+        target = step.get('at')
+        scene = 'Scene_' + label if target else '0'
+        region, x, y = target or [255, 0, 0]
+        rows += [f'\t.dw {pos}, {scene}, {label}_journal-RegionalSteps, {roster}',
+                 f'\t.db {region}, {x}, {y}, {forms}']
+        if not target:
+            continue
+        if 'recruit' in step:
+            roster |= 1 << ROSTER.index(step['recruit'])
+        if 'form' in step:
+            forms |= 1 << FORMS.index(step['form'])
+        if 'key' in step:
+            keys += 1
+            if keys != step['key']:
+                raise ValueError(f'{name}: key pieces out of order')
+        advance = {'milestone': steps[i+1]['id']}
+        commands = scripts[label] = []
+        if 'card' in step:
+            commands.extend([{'fadeOut': True}, {'card': step['card']}])
+        if 'pages' in step:
+            dialogue[label] = step['pages']
+            commands.append({'say': label})
+        if 'enemy' in step:
+            commands.extend([{'rest': True}, {'battle': encounters.index('story-'+step['enemy'])}])
+        if 'after' in step:
+            dialogue[label+'_after'] = step['after']
+            commands.append({'say': label+'_after'})
+        if 'choice' in step:
+            if 'enemy' in step:
+                raise ValueError('Put cancelable choices after the victory milestone')
+            bit, first, second = step['choice']
+            options = []
+            for j, (prompt, answer) in enumerate((first, second)):
+                dest = label + '_option' + str(j)
+                dialogue[dest] = [('> ' if not j else '  ')+first[0]+'|'+('> ' if j else '  ')+second[0]]
+                dialogue[dest+'_reply'] = [answer]
+                scripts[dest] = ([{'decision': bit}] if j else []) + [{'say': dest+'_reply'}, advance]
+                options.append([dest, dest])
+            commands.append({'choice': options})
+        else:
+            commands.append(advance)
+    if keys != 8:
+        raise ValueError('expected eight key pieces')
+    return '\n'.join(rows + ['\t.dw $ffff'] + journals) + '\n'
