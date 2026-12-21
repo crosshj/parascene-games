@@ -355,7 +355,12 @@ def main():
     scenes = json.loads((story / 'scenes.json').read_text())
     from pack_regions import expand
     encounters = json.loads((story.parent / 'battle-formations.json').read_text())['encounters']
-    table = expand(json.loads((story/'regions.json').read_text()), campaign, scenes, dialogue,
+    from pack_field_subjects import compile_subjects
+    steps = json.loads((story/'regions.json').read_text())
+    subjects, art = compile_subjects(steps, story.parents[1]/'assets/field-subjects',
+                                     (out/'story-actor.pal').read_bytes()[:32])
+    (out/'field-subjects.inc').write_text(art)
+    table = expand(steps, campaign, scenes, dialogue, subjects,
                    [entry['id'] for entry in encounters])
     import textwrap
     table += 'VillageSigns:\n'

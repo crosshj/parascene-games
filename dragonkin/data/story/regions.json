@@ -3,7 +3,7 @@
     "position": 1500,
     "id": "raid",
     "title": "BEYOND THE RIDGE",
-    "hint": "Meet the guard just south of the Thornpath sign. Face the ! and press A.",
+    "hint": "Meet the guard just south of the Thornpath sign. Face him and press A.",
     "at": [
       2,
       14,
@@ -15,7 +15,8 @@
       "GUARD: She cut this trail.|We thought her mad.",
       "GUARD: She counted beds|for all of us."
     ],
-    "card": "Refuge"
+    "card": "Refuge",
+    "actor": "thornpath-guard"
   },
   {
     "position": 1510,
@@ -35,7 +36,8 @@
       "RHYDAN: Then we both have|questions. I will walk.",
       "Rhydan joins the reserve."
     ],
-    "recruit": "rhydan"
+    "recruit": "rhydan",
+    "actor": "rhydan"
   },
   {
     "position": 1520,
@@ -51,7 +53,8 @@
       "CHILD: I drew the arch. I|ran out of yellow.",
       "KAEL: Can I keep this?",
       "CHILD: Put my name on it.|I was there."
-    ]
+    ],
+    "actor": "refugee-child"
   },
   {
     "position": 1530,
@@ -66,7 +69,8 @@
     "pages": [
       "GUARD: I counted heads at|the ford. Twice.",
       "GUARD: My son came back|for the last cart."
-    ]
+    ],
+    "actor": "ford-guard"
   },
   {
     "position": 1540,
@@ -82,7 +86,8 @@
       "A list of beds. A note at|the foot.",
       "Leave the door unbarred.|Someone always comes late.",
       "KAEL: Her handwriting."
-    ]
+    ],
+    "object": "sanctuary-note"
   },
   {
     "position": 1550,
@@ -108,7 +113,8 @@
         "Let them rebuild",
         "KAEL: First we give them a|roof. Stories can wait."
       ]
-    ]
+    ],
+    "actor": "hunters-rest-refugee"
   },
   {
     "position": 1600,
@@ -126,7 +132,8 @@
       "SERIS: Someone to hear the|ends of their sentences.",
       "Seris joins the reserve."
     ],
-    "recruit": "seris"
+    "recruit": "seris",
+    "actor": "seris"
   },
   {
     "position": 1610,
@@ -140,7 +147,8 @@
     ],
     "pages": [
       "A voice beneath the roots:|My daughter was called..."
-    ]
+    ],
+    "object": "briar-hollow-roots"
   },
   {
     "position": 1620,
@@ -154,7 +162,8 @@
     ],
     "pages": [
       "Two stones knock together.|...Nia. My wife was..."
-    ]
+    ],
+    "object": "whispering-stones"
   },
   {
     "position": 1630,
@@ -168,7 +177,8 @@
     ],
     "pages": [
       "A girl whispers:|...Leth. My father, Orin."
-    ]
+    ],
+    "object": "murmur-glade-echo"
   },
   {
     "position": 1640,
@@ -189,7 +199,8 @@
       "Three names shine on a|splinter of the key.",
       "Key piece 1 of 8. The|coast road opens."
     ],
-    "key": 1
+    "key": 1,
+    "actor": "hollowroot-guardian"
   },
   {
     "position": 1800,
@@ -205,7 +216,8 @@
       "KEEPER: This lens used to|find ships in a storm.",
       "KEEPER: Now I see houses|under the waves.",
       "Find three tideglass|shards on the shore."
-    ]
+    ],
+    "actor": "saltmarket-keeper"
   },
   {
     "position": 1810,
@@ -219,7 +231,8 @@
     ],
     "pages": [
       "A shard of tideglass. A|window shines inside it."
-    ]
+    ],
+    "object": "west-tideglass"
   },
   {
     "position": 1820,
@@ -233,7 +246,8 @@
     ],
     "pages": [
       "A second shard. A street|descends into the sea."
-    ]
+    ],
+    "object": "east-tideglass"
   },
   {
     "position": 1830,
@@ -247,7 +261,8 @@
     ],
     "pages": [
       "A perfect fit. A bell|tolls under the surf."
-    ]
+    ],
+    "object": "jetty-lens"
   },
   {
     "position": 1840,
@@ -268,7 +283,8 @@
       "The sea gives back a name.|Thal'Veyr.",
       "A dragonkin refuge older|than any coastal kingdom.",
       "Key piece 2 of 8 rests in|the lens."
-    ]
+    ],
+    "actor": "drowned-memory"
   },
   {
     "position": 1850,
@@ -287,7 +303,8 @@
       "VESPER: I still have their|charts. You have me.",
       "Vesper joins the reserve.|The west road opens."
     ],
-    "recruit": "vesper"
+    "recruit": "vesper",
+    "actor": "vesper"
   },
   {
     "position": 2100,
@@ -304,7 +321,8 @@
       "SCOUT: Moon-moss grows on|the old battlefield.",
       "SCOUT: Three bundles will|last me the winter."
     ],
-    "card": "Embers"
+    "card": "Embers",
+    "actor": "lantern-scout"
   },
   {
     "position": 2110,
@@ -318,7 +336,8 @@
     ],
     "pages": [
       "Moon-moss grows through a|rusted helm."
-    ]
+    ],
+    "object": "helmet-moss"
   },
   {
     "position": 2120,
@@ -332,7 +351,8 @@
     ],
     "pages": [
       "A second bundle clings to|a broken shield."
-    ]
+    ],
+    "object": "shield-moss"
   },
   {
     "position": 2130,
@@ -346,7 +366,8 @@
     ],
     "pages": [
       "The last bundle covers a|tiny pair of boots."
-    ]
+    ],
+    "object": "boots-moss"
   },
   {
     "position": 2140,
@@ -362,7 +383,8 @@
       "SCOUT: A copper disc. It|remembers the dead.",
       "Key piece 3 of 8."
     ],
-    "key": 3
+    "key": 3,
+    "actor": "lantern-scout"
   },
   {
     "position": 2150,
@@ -383,7 +405,8 @@
       "First objective:|Burn Veyrwood.",
       "Second: Beneath the|sanctuary... Ink stains.",
       "KAEL: He chose us. It was|never a border raid."
-    ]
+    ],
+    "actor": "ashen-tracker"
   },
   {
     "position": 2160,
@@ -399,7 +422,8 @@
       "PELLA: His horse came back|alone. I know that road.",
       "Pella joins the reserve.|The capital road opens."
     ],
-    "recruit": "pella"
+    "recruit": "pella",
+    "actor": "pella"
   },
   {
     "position": 2400,
@@ -413,7 +437,8 @@
     ],
     "pages": [
       "A satchel of medicine.|For the old baker. Urgent."
-    ]
+    ],
+    "object": "medicine-satchel"
   },
   {
     "position": 2410,
@@ -428,7 +453,8 @@
     "pages": [
       "BAKER: I can knead dough|again tomorrow.",
       "BAKER: A deserter lives|below the market. Ask him."
-    ]
+    ],
+    "actor": "market-baker"
   },
   {
     "position": 2420,
@@ -443,7 +469,8 @@
     "pages": [
       "ILYAN: I served Severance.|Now I shelter witnesses.",
       "ILYAN: Bring me the three|records before they burn."
-    ]
+    ],
+    "actor": "ilyan"
   },
   {
     "position": 2430,
@@ -457,7 +484,8 @@
     ],
     "pages": [
       "Preservationists: Free the|world. Keep its memories."
-    ]
+    ],
+    "object": "preservationist-record"
   },
   {
     "position": 2440,
@@ -471,7 +499,8 @@
     ],
     "pages": [
       "Ascendants: Put dragonkin|in control of the Engine."
-    ]
+    ],
+    "object": "ascendant-record"
   },
   {
     "position": 2450,
@@ -485,7 +514,8 @@
     ],
     "pages": [
       "Severance: Destroy the|Genesis Engine."
-    ]
+    ],
+    "object": "severance-record"
   },
   {
     "position": 2460,
@@ -508,7 +538,8 @@
       "ILYAN: I stay here. These|people need a witness.",
       "Key piece 4 of 8."
     ],
-    "key": 4
+    "key": 4,
+    "actor": "severance-pursuer"
   },
   {
     "position": 2470,
@@ -533,7 +564,8 @@
         "Protect the witness",
         "KAEL: We will keep it safe|until you are ready."
       ]
-    ]
+    ],
+    "actor": "ilyan"
   },
   {
     "position": 2480,
@@ -550,7 +582,8 @@
       "OREN: They gave it to him|for a lie. I am done.",
       "Oren joins the reserve.|The ice road opens."
     ],
-    "recruit": "oren"
+    "recruit": "oren",
+    "actor": "oren"
   },
   {
     "position": 2800,
@@ -564,7 +597,8 @@
     ],
     "pages": [
       "HUNTER: My map blew onto|the glacier. Find it?"
-    ]
+    ],
+    "actor": "glacier-hunter"
   },
   {
     "position": 2810,
@@ -579,7 +613,8 @@
     "pages": [
       "A hunter marked a safe|path along the ridge.",
       "Three star-plates point to|the observatory."
-    ]
+    ],
+    "object": "hunter-map"
   },
   {
     "position": 2820,
@@ -593,7 +628,8 @@
     ],
     "pages": [
       "The western plate shows|two moons."
-    ]
+    ],
+    "object": "moon-plate"
   },
   {
     "position": 2830,
@@ -607,7 +643,8 @@
     ],
     "pages": [
       "The eastern plate shows a|star where our sun is."
-    ]
+    ],
+    "object": "star-plate"
   },
   {
     "position": 2840,
@@ -621,7 +658,8 @@
     ],
     "pages": [
       "The plates lock. A sky we|have never seen."
-    ]
+    ],
+    "object": "sky-plate"
   },
   {
     "position": 2850,
@@ -642,7 +680,8 @@
       "@THERON THERON: These stars died|before our world began.",
       "KAEL: The Architects drew|a new sky over the old.",
       "A star-plate yields key|piece 5 of 8."
-    ]
+    ],
+    "actor": "astral-tidekeeper"
   },
   {
     "position": 2860,
@@ -658,7 +697,8 @@
       "TAVI: You found the path.|I can teach you the steps.",
       "Tavi joins the reserve.|Wintermere stair opens."
     ],
-    "recruit": "tavi"
+    "recruit": "tavi",
+    "actor": "tavi"
   },
   {
     "position": 3200,
@@ -673,7 +713,8 @@
     "pages": [
       "@BRAM BRAM: This dummy leans as|far as it swings.",
       "@BRAM BRAM: Bring me a straight|beam from the east."
-    ]
+    ],
+    "object": "leaning-dummy"
   },
   {
     "position": 3210,
@@ -687,7 +728,8 @@
     ],
     "pages": [
       "One straight timber. Old|ribbon marks the cut."
-    ]
+    ],
+    "object": "foundry-timber"
   },
   {
     "position": 3220,
@@ -705,7 +747,8 @@
       "@BRAM BRAM: This ribbon bears|the Vael'Thar crest.",
       "Key piece 6 of 8."
     ],
-    "key": 6
+    "key": 6,
+    "object": "repaired-dummy"
   },
   {
     "position": 3230,
@@ -721,7 +764,8 @@
       "The mountain takes a|breath beneath your hand.",
       "Stone Colossus awakened.|The desert road opens."
     ],
-    "form": "stone"
+    "form": "stone",
+    "object": "stone-heart"
   },
   {
     "position": 3600,
@@ -736,7 +780,8 @@
     "pages": [
       "KEEPER: Our first city|lies under the sand.",
       "KEEPER: Listen for three|echoes below the stair."
-    ]
+    ],
+    "actor": "oasis-keeper"
   },
   {
     "position": 3610,
@@ -750,7 +795,8 @@
     ],
     "pages": [
       "The Festival Bell rings.|A world ends mid-note."
-    ]
+    ],
+    "object": "festival-bell"
   },
   {
     "position": 3620,
@@ -764,7 +810,8 @@
     ],
     "pages": [
       "A Child's Promise: I will|remember your face."
-    ]
+    ],
+    "object": "child-promise"
   },
   {
     "position": 3630,
@@ -781,7 +828,8 @@
       "RHYDAN: We kept their|memories. All of them.",
       "Key piece 7 of 8."
     ],
-    "key": 7
+    "key": 7,
+    "object": "first-flame"
   },
   {
     "position": 3640,
@@ -797,7 +845,8 @@
       "Gale Drake awakens in the|shifting sand.",
       "Vesper can sail from Pearl|Jetty to Thalassar."
     ],
-    "form": "gale"
+    "form": "gale",
+    "object": "gale-winds"
   },
   {
     "position": 4100,
@@ -812,7 +861,8 @@
     "pages": [
       "DIVER: Three voices came|up with the glass.",
       "DIVER: Will you hear them?"
-    ]
+    ],
+    "actor": "pelagion-diver"
   },
   {
     "position": 4110,
@@ -826,7 +876,8 @@
     ],
     "pages": [
       "A lullaby. Someone sings|the names of the tides."
-    ]
+    ],
+    "object": "lullaby"
   },
   {
     "position": 4120,
@@ -840,7 +891,8 @@
     ],
     "pages": [
       "Harbor registry:|Seven boats. Six returned."
-    ]
+    ],
+    "object": "harbor-registry"
   },
   {
     "position": 4130,
@@ -854,7 +906,8 @@
     ],
     "pages": [
       "Under an unfamiliar moon:|Leave a light for me."
-    ]
+    ],
+    "object": "farewell"
   },
   {
     "position": 4140,
@@ -879,7 +932,8 @@
         "Leave them with family",
         "KAEL: These words belong|to your families."
       ]
-    ]
+    ],
+    "actor": "pelagion-diver"
   },
   {
     "position": 4150,
@@ -897,7 +951,8 @@
       "The ridge road to Veyrwood|is open."
     ],
     "key": 8,
-    "form": "tide"
+    "form": "tide",
+    "object": "blue-glass"
   },
   {
     "position": 4800,
@@ -914,7 +969,8 @@
       "@LYRA LYRA: We stood right here.|Under the lanterns.",
       "KAEL: I remember.",
       "@LYRA LYRA: The well is still|here. East of the gate."
-    ]
+    ],
+    "object": "ruined-square"
   },
   {
     "position": 4805,
@@ -929,7 +985,8 @@
     "pages": [
       "KAEL: The stone is warm.",
       "Eight pieces fit the rim.|A stair opens below."
-    ]
+    ],
+    "terrain": "old-well"
   },
   {
     "position": 4810,
@@ -951,7 +1008,8 @@
       "MOTHER: I would not give|any faction this place.",
       "MOTHER: Do not avenge me.",
       "MOTHER: Decide what future|deserves protecting."
-    ]
+    ],
+    "actor": "sanctuary-sentinel"
   },
   {
     "position": 4820,
@@ -965,7 +1023,8 @@
     ],
     "pages": [
       "An Ashen map. Every road|ends at the well."
-    ]
+    ],
+    "object": "ashen-map"
   },
   {
     "position": 4830,
@@ -979,7 +1038,8 @@
     ],
     "pages": [
       "Second objective:|Break the sanctuary seal."
-    ]
+    ],
+    "object": "sanctuary-order"
   },
   {
     "position": 4840,
@@ -994,7 +1054,8 @@
     "pages": [
       "The First Ember Key opens|the memory vault.",
       "It cannot open the Genesis|Engine."
-    ]
+    ],
+    "object": "ember-key-record"
   },
   {
     "position": 4850,
@@ -1013,7 +1074,8 @@
     "after": [
       "The Engine was built to|preserve a memory.",
       "It was never meant to rule|the living."
-    ]
+    ],
+    "actor": "severance-envoy"
   },
   {
     "position": 4860,
@@ -1038,7 +1100,8 @@
         "Trust the keepers",
         "KAEL: Mira, keep it safe|for everyone."
       ]
-    ]
+    ],
+    "object": "first-ember-key"
   },
   {
     "position": 5000,
@@ -1052,7 +1115,8 @@
     ],
     "pages": [
       "Memory. A world ending."
-    ]
+    ],
+    "object": "memory-sigil"
   },
   {
     "position": 5010,
@@ -1066,7 +1130,8 @@
     ],
     "pages": [
       "Mercy. A child carried to|safety."
-    ]
+    ],
+    "object": "mercy-sigil"
   },
   {
     "position": 5020,
@@ -1080,7 +1145,8 @@
     ],
     "pages": [
       "Freedom. A sunrise that|never came."
-    ]
+    ],
+    "object": "freedom-sigil"
   },
   {
     "position": 5030,
@@ -1100,7 +1166,8 @@
       "@THERON THERON: A chance to start|again.",
       "Remember us, but do not|repeat us.",
       "The sky road in Elarion|opens."
-    ]
+    ],
+    "actor": "memory-warden"
   },
   {
     "position": 5200,
@@ -1115,7 +1182,8 @@
     "pages": [
       "NYX: The Archive gate has|no lock. It has a bell.",
       "NYX: Find three silver|shards in the gardens."
-    ]
+    ],
+    "actor": "nyx"
   },
   {
     "position": 5210,
@@ -1129,7 +1197,8 @@
     ],
     "pages": [
       "A silver shard hums a low|note."
-    ]
+    ],
+    "object": "west-silver"
   },
   {
     "position": 5220,
@@ -1143,7 +1212,8 @@
     ],
     "pages": [
       "A second note. The roots|stir."
-    ]
+    ],
+    "object": "east-silver"
   },
   {
     "position": 5230,
@@ -1157,7 +1227,8 @@
     ],
     "pages": [
       "The last shard sings a|name."
-    ]
+    ],
+    "object": "north-silver"
   },
   {
     "position": 5240,
@@ -1177,7 +1248,8 @@
       "The bell speaks the names|of the memory-keepers.",
       "NYX: The Architects never|made the dragonkin.",
       "NYX: They feared what you|remembered."
-    ]
+    ],
+    "object": "archive-bell"
   },
   {
     "position": 5250,
@@ -1195,7 +1267,8 @@
       "The way to the Dominion|opens."
     ],
     "recruit": "nyx",
-    "form": "void"
+    "form": "void",
+    "actor": "nyx"
   },
   {
     "position": 5500,
@@ -1210,7 +1283,8 @@
     "pages": [
       "A brass lantern hook. The|smith stamped it twice.",
       "KAEL: For the smith who|taught me to mend it."
-    ]
+    ],
+    "object": "lantern-hook"
   },
   {
     "position": 5510,
@@ -1225,7 +1299,8 @@
     "pages": [
       "A scrap of music. Lio's|name in a child's hand.",
       "@LYRA LYRA: Lio. I know the|tune."
-    ]
+    ],
+    "object": "lio-music"
   },
   {
     "position": 5520,
@@ -1241,7 +1316,8 @@
       "A roll of names from the|lantern arch.",
       "KAEL: I promised I would|remember every one.",
       "Together they read until|the hall goes quiet."
-    ]
+    ],
+    "object": "lantern-roll"
   },
   {
     "position": 5530,
@@ -1257,7 +1333,8 @@
       "KAEL: Memory is a promise|to the living.",
       "Names shine like stars.|Celestial Dragon awakens."
     ],
-    "form": "celestial"
+    "form": "celestial",
+    "object": "celestial-seal"
   },
   {
     "position": 5600,

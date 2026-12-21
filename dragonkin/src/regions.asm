@@ -1,12 +1,13 @@
 ; Active regional objective. Rebuilt on milestone changes and diary loads.
 ; RegionalSteps: position, scene, journal offset, recruited mask (words),
-; then map, x, y and earned forms (bytes). No new save fields.
+; then map, x, y, forms, sprite pointer (word), solidity. No new save fields.
 RegionProject:
 	rep #$30
 	.accu 16
 	.index 16
 	lda #0
 	sta.l region_scene
+	sta.l subject_chr
 	sta.l region_journal
 	ldx #0
 RegionFind:
@@ -18,7 +19,7 @@ RegionFind:
 	bcs RegionNone
 	txa
 	clc
-	adc #12
+	adc #15
 	tax
 	bra RegionFind
 RegionNone:
@@ -42,26 +43,34 @@ RegionMatch:
 	sta.l region_map
 	lda.l RegionalSteps+10,x
 	sta.l region_y
+	lda.l RegionalSteps+12,x
+	sta.l subject_chr
+	sep #$20
+	.accu 8
+	lda.l RegionalSteps+14,x
+	sta.l subject_solid
+	lda #0
+	sta.l subject_blocking
 	rts
 
-; A when facing the mark or standing on its cell. Do not steal other A presses.
+; A when facing the subject or standing on its cell. Do not steal other A presses.
 RegionInteract:
 	.accu 8
 	.index 8
 	lda map_id
 	cmp #FIRST_VILLAGE_MAP
-	bcc CheckRegionMark
+	bcc CheckRegionSubject
 	cmp #FIRST_SERVICE_MAP
-	bcs CheckRegionMark
+	bcs CheckRegionSubject
 	lda tile_y
 	cmp #22
-	bne CheckRegionMark
+	bne CheckRegionSubject
 	; The sign straddles columns 15 and 16.
 	lda tile_x
 	sec
 	sbc #15
 	cmp #2
-	bcs CheckRegionMark
+	bcs CheckRegionSubject
 	lda #0
 	sta.l scene_action
 	lda map_id
@@ -75,7 +84,7 @@ RegionInteract:
 	jsl SceneOpen
 	sec
 	rts
-CheckRegionMark:
+CheckRegionSubject:
 	.accu 8
 	lda.l region_map
 	cmp map_id

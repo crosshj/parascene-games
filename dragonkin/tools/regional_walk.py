@@ -49,6 +49,21 @@ def legs(start, end):
     raise ValueError((start,end))
 
 
+def check_subject(step, field):
+    assert list(field[0x109c6:0x109c9]) == step['at'], step
+    sprite, solid, loaded = struct.unpack_from('<HBH', field, 0x109ce)
+    if 'terrain' in step:
+        assert sprite == 0, step
+        return
+    assert sprite and loaded == sprite, step
+    assert solid == int('actor' in step), step
+    first, end = field[0x161:0x163]
+    assert end == first + 1, step
+    offset = 0x10c00 + first*4
+    assert field[offset+2:offset+4] == bytes([66, 0x3c]), step
+    assert field[0x10e00 + first//4] & (2 << (2*(first%4))), step
+
+
 def play(sram, first, stop):
     dest = OUT / str(STEPS[first]['position'])
     dest.mkdir(parents=True,exist_ok=True)
@@ -72,6 +87,8 @@ def play(sram, first, stop):
         current = region
         put(now,x,y+1,'up')
         now += 10
+        script.append(f"shot {now-1} {step['id']}-field.png")
+        script.append(f"dump {now-1} wram 0 131072 {step['id']}-field.bin")
         tap(now)
         now += {'Refuge':410,'Embers':670}.get(step.get('card'),0)
         script.append(f"shot {now+40} {step['id']}.png")
@@ -106,6 +123,7 @@ def play(sram, first, stop):
             forms |= 1 << FORMS.index(previous['form'])
     for i in range(first,stop):
         step = STEPS[i]
+        check_subject(step, (dest/(step['id']+'-field.bin')).read_bytes())
         state = (dest/(step['id']+'.bin')).read_bytes()
         pos = struct.unpack_from('<H',state,0x109a2)[0]
         if 'choice' in step:

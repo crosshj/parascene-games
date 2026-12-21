@@ -105,9 +105,16 @@
 .define anim_time $0040
 .define anim_frame $0041
 .define map_id $0042
+.define subject_chr $7F09CE ; word, zero for terrain
+.define subject_solid $7F09D0
+.define subject_loaded $7F09D1 ; word
+.define subject_blocking $7F09D3
 .define region_map $7F09C6
 .define region_x $7F09C7
 .define region_y $7F09C8
+.define subject_map region_map
+.define subject_x region_x
+.define subject_y region_y
 .define region_forms $7F09C9
 .define region_scene $7F09CA
 .define region_journal $7F09CC
@@ -271,7 +278,8 @@
 .define CONFIRM $8090
 .define LOROM
 .define TAD_DEFAULT_AUDIO_MODE 1
-.define TAD_DEFAULT_TRANSFER_PER_FRAME 800
+; Leave time for field and Mode 7 work before the next NMI.
+.define TAD_DEFAULT_TRANSFER_PER_FRAME 640
 .define tcc__r0 $f0
 
 .include "songid.inc"
@@ -2135,7 +2143,9 @@ BattleBgForest:
 	rts
 
 ; Ashen Coast picks shore, woods, or jetty from the ground. Other encounter
-; maps pick from the painted zone in the high nibble. Town maps stay forest.
+; maps pick from the painted zone in the high nibble. Outdoor towns share the town square.
+.define BATTLE_PIC_MARKET 25
+.define BATTLE_PIC_TOWN 41
 BattlePicFromMap:
 	.accu 8
 	php
@@ -2163,7 +2173,7 @@ BattlePicCoastJetty:
 	bra BattlePicDone
 BattlePicNotCoast:
 	cmp #16
-	bcs BattlePicKeep
+	bcs BattlePicSettlement
 	lda battle_bg
 	and #3
 	sta battle_bg
@@ -2176,30 +2186,24 @@ BattlePicNotCoast:
 	lda.l BattlePicByMap,x
 	sta battle_bg
 	bra BattlePicDone
-BattlePicKeep:
+BattlePicSettlement:
+	cmp #16
+	beq BattlePicTown
+	cmp #RUINS_MAP
+	beq BattlePicTown
+	cmp #FIRST_VILLAGE_MAP
+	bcc BattlePicInterior
+	cmp #FIRST_SERVICE_MAP
+	bcs BattlePicInterior
+BattlePicTown:
+	lda #BATTLE_PIC_TOWN
+	sta battle_bg
+	bra BattlePicDone
+BattlePicInterior:
 	stz battle_bg
 BattlePicDone:
 	plp
 	rts
-
-; map_id 0-15, four zones each. Coast is unused here.
-BattlePicByMap:
-	.db 0, 0, 0, 0
-	.db 7, 8, 9, 9
-	.db 4, 5, 6, 6
-	.db 2, 1, 3, 3
-	.db 10, 11, 11, 11
-	.db 12, 13, 14, 14
-	.db 15, 16, 17, 17
-	.db 24, 25, 25, 25
-	.db 26, 26, 26, 26
-	.db 18, 20, 19, 19
-	.db 27, 28, 28, 28
-	.db 23, 22, 21, 21
-	.db 29, 30, 31, 31
-	.db 32, 33, 34, 34
-	.db 37, 36, 35, 35
-	.db 40, 39, 38, 38
 
 ; Battle VRAM, in words:
 ; $0000-$501F  the picture, 8bpp. Tile 0 is empty. Tiles 1-640 are the scene.
@@ -3666,6 +3670,28 @@ StoryShowMap:
 .bank 1 slot 0
 .org $0000
 .ifdef STORY_ATLAS
+.section "Battle picture zones" superfree
+; map_id 0-15, four zones each. Coast is unused here.
+BattlePicByMap:
+	.db 0, 0, 0, 0
+	.db 7, 8, 9, 9
+	.db 4, 5, 6, 6
+	.db 2, 1, 3, 3
+	.db 10, 11, 11, 11
+	.db 12, 13, 14, 14
+	.db 15, 16, 17, 17
+	.db 24, BATTLE_PIC_MARKET, BATTLE_PIC_MARKET, BATTLE_PIC_MARKET
+	.db 26, 26, 26, 26
+	.db 18, 20, 19, 19
+	.db 27, 28, 28, 28
+	.db 23, 22, 21, 21
+	.db 29, 30, 31, 31
+	.db 32, 33, 34, 34
+	.db 37, 36, 35, 35
+	.db 40, 39, 38, 38
+
+.ends
+
 .section "Field capture" superfree
 .include "capture.asm"
 .ends
@@ -3924,6 +3950,7 @@ FlushStoryVBlank:
 FlushStoryPal:
 	jsr MenuColors
 FlushStoryChr:
+	jsl FlushFieldSubject
 	jsl FlushTowerFrame
 	lda sign_open
 	cmp #SPEECH_OPEN
@@ -4380,18 +4407,6 @@ DrawBossMarks:
 	.index 8
 	lda.l field_ui
 	bne BossMarksDone
-	lda.l region_map
-	cmp map_id
-	bne BossOnly
-	rep #$10
-	.index 16
-	ldx #0
-	lda.l region_y
-	sta $0084
-	lda.l region_x
-	jsr PlaceObjective
-	.accu 8
-BossOnly:
 	lda map_id
 	cmp #16
 	bcs BossMarksDone
@@ -4427,7 +4442,6 @@ BossMarkPlace:
 	lda.l BossSiteY,x
 	sta $0084
 	lda.l BossSiteX,x
-PlaceObjective:
 	rep #$20
 	.accu 16
 	and #$00ff

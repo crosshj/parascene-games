@@ -5,7 +5,7 @@ from pack_rules import ROSTER
 FORMS = ['ember', 'stone', 'gale', 'tide', 'void', 'celestial']
 
 
-def expand(steps, campaign, scenes, dialogue, encounters):
+def expand(steps, campaign, scenes, dialogue, subjects, encounters):
     milestones = campaign['milestones']
     scripts = scenes['sequences']
     rows = ['RegionalSteps:']
@@ -36,8 +36,11 @@ def expand(steps, campaign, scenes, dialogue, encounters):
         target = step.get('at')
         scene = 'Scene_' + label if target else '0'
         region, x, y = target or [255, 0, 0]
+        sprite, solid = subjects.get(name, (0, 0))
+        if sprite and region in (0, 1):
+            raise ValueError(f'{name}: forest and tower own the subject slot')
         rows += [f'\t.dw {pos}, {scene}, {label}_journal-RegionalSteps, {roster}',
-                 f'\t.db {region}, {x}, {y}, {forms}']
+                 f'\t.db {region}, {x}, {y}, {forms}', f'\t.dw {sprite}', f'\t.db {solid}']
         if not target:
             continue
         if 'recruit' in step:

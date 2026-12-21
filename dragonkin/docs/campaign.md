@@ -43,16 +43,17 @@ Edit [campaign.json](../data/story/campaign.json), [scenes.json](../data/story/s
 
 ## Regional story and villages
 
-[regions.json](../data/story/regions.json) lists objectives in play order. Each permanent `position` names the objective currently available. Its `at` value is [map, tile X, tile Y]. The same row drives the on-map mark, A interaction, journal title and directions. A row with no target ends the route. Preserve existing positions when inserting new events.
+[regions.json](../data/story/regions.json) lists objectives in play order. Each permanent `position` names the objective currently available. Its `at` value is [map, tile X, tile Y]. The same row drives the visible actor or object, A interaction, journal title and directions. A row with no target ends the route. Preserve existing positions when inserting new events.
 
+- Give each location exactly one `actor`, `object` or `terrain`. For example, `"actor": "rhydan"` puts [Rhydan](../assets/field-subjects/rhydan.png) at the active cell. See [field actors](field-actors.md) for authoring and the [art checklist](field-art-backlog.md) for temporary copies.
 - Use `pages` for dialogue and `card` for a named title. An `enemy` selects a solo story encounter by name. The director restores the active party before the fight and runs `after` on victory.
-- A `choice` holds a bit index and two prompt/reply pairs. Canceling leaves the mark available. Put choices on a separate step after combat.
+- A `choice` holds a bit index and two prompt/reply pairs. Canceling keeps the current interaction available. Put choices on a separate step after combat.
 - Completing a row advances to the next position. The packer derives key count, recruited hero bits and unlocked forms from completed rows. The journal displays totals. New members have no combat records yet.
 - Declare travel requirements in [campaign.json](../data/story/campaign.json). Use the first position **after** the required event. At 4800 the ridge opens and the old village gate redirects to map 91. Visiting the square and examining the well unlock the chamber.
 
 [villages.json](../data/story/villages.json) defines the regional entrance and optional door positions for each village. Source coordinates refer to the upper left of a three-tile-wide facade in Veyrwood. The third value selects the shared counter interior. Door values are X positions on row 23. The walls, 32×30 footprint and south gate stay fixed. Exterior IDs are 46–54. The four service rooms per village have stable IDs 55–90 with independent returns. Never renumber saved maps.
 
-After building the ROM, run `python3 tools/regional_walk.py` from dragonkin. It starts from a real post-raid diary, places Kael near objectives and exits, uses controller inputs for transitions and fights, and saves and reloads between batches. It checks progress, decisions, recruits and forms. Captures and intermediate diaries land in `build/regional-walk/`. Pass a checkpoint SRAM path to resume.
+After building the ROM, run `python3 tools/regional_walk.py` from dragonkin. It starts from a real post-raid diary, places Kael near objectives and exits, uses controller inputs for transitions and fights, and saves and reloads between batches. It checks progress, decisions, recruits, forms and the visible subject before each interaction. Captures and intermediate diaries land in `build/regional-walk/`. Pass a checkpoint SRAM path to resume.
 
 ## Diary v6
 

@@ -614,6 +614,8 @@ StoryColRight:
 	and #$08
 	bne StoryColHit
 StoryColOpen:
+	jsr SubjectSolid
+	bcs StoryColHit
 	jsr PlateauSolid
 	bcs StoryColHit
 	jsr ForestQuestSolid
@@ -736,6 +738,7 @@ StoryWarpCmp:
 	rtl
 
 .include "field-actors.asm"
+.include "field-subject.asm"
 .include "capture-actors.asm"
 .include "plateau-wolf.asm"
 .include "scenes.asm"
@@ -749,6 +752,11 @@ StoryWarpCmp:
 .include "campaign.asm"
 .ends
 
+
+.section "Field subject art" superfree
+FieldSubjectArt:
+.include "field-subjects.inc"
+.ends
 
 .section "Story sequences" superfree
 .include "scenes.inc"

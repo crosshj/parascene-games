@@ -192,6 +192,8 @@ DrawFieldActors:
 	.index 16
 	lda map_id
 	beq DrawForestActors
+	jsr DrawSubject
+	lda map_id
 	jsr DrawTowerActors
 	bra FieldActorsDone
 DrawForestActors:
@@ -280,6 +282,10 @@ PlateauUploadStart:
 ; Forced blank. Reuse the wolf blink frame only in the field.
 UploadForestElder:
 	php
+	rep #$20
+	.accu 16
+	lda #0
+	sta.l subject_loaded
 	sep #$30
 	.accu 8
 	.index 8

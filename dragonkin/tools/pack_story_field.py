@@ -1887,17 +1887,18 @@ def capture_pixels(planar):
 
 
 def check_capture_budget(item, tilemap):
-    """Allow a misaligned walker nine private tiles and reserve zero for black."""
+    """Reserve nine private tiles per actor and zero for black."""
+    limit = 237 if item.get("village") or item["name"] == "veyrwood-ruins" else 246
     words = struct.unpack("<4096H", tilemap)
-    if len(set(words)) <= 246:
+    if len(set(words)) <= limit:
         return
     w, h = len(item["grid"][0])*2, len(item["grid"])*2
     # All camera origins, including sub-tile scrolling and a two-tile apron.
     rows = [[words[snes_word_index(x, y)] for x in range(w)] for y in range(h)]
     for y in range(max(1, h-32)):
         for x in range(max(1, w-36)):
-            if len({v for row in rows[y:y+33] for v in row[x:x+37]}) > 246:
-                raise ValueError(f"{item['name']}: Mode 7 capture exceeds 246 tiles near {(x,y)}")
+            if len({v for row in rows[y:y+33] for v in row[x:x+37]}) > limit:
+                raise ValueError(f"{item['name']}: Mode 7 capture exceeds {limit} tiles near {(x,y)}")
 
 
 def write_tower_objects(out):
@@ -2562,8 +2563,8 @@ def bake(out):
             check_capture_budget(item, blob)
         else:
             # A misaligned 16x16 sprite can touch nine private Mode 7 cells.
-            # Reserve Kael everywhere, plus elder, Lyra and wolf in Veyrwood.
-            actors = {"veyrwood": 4, "watchtower": 3}.get(item["name"], 1)
+            # Reserve Kael and the active subject, or the map-specific residents.
+            actors = {"veyrwood": 4, "watchtower": 3}.get(item["name"], 2)
             terrain = len(set(struct.unpack("<4096H", blob)))
             if terrain + actors * 9 > 255:
                 raise ValueError(f"{item['name']} needs {terrain} terrain and "

@@ -210,14 +210,17 @@ add_custom_command(OUTPUT "${CARDS_INC}"
     DEPENDS tools/pack_cards.py data/story/cards.json
     VERBATIM)
 
+file(GLOB FIELD_SUBJECTS CONFIGURE_DEPENDS assets/field-subjects/*.png)
 add_custom_command(
     OUTPUT
+        "${PACK_DIR}/field-subjects.inc"
         "${PACK_DIR}/dialogue.inc"
         "${PACK_DIR}/campaign.inc"
         "${PACK_DIR}/scenes.inc"
     COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_story.py"
         "${CMAKE_CURRENT_SOURCE_DIR}/data/story" "${PACK_DIR}"
-    DEPENDS tools/pack_story.py tools/pack_regions.py tools/pack_rules.py data/battle-formations.json
+    DEPENDS ${FIELD_SUBJECTS} "${PACK_DIR}/story-actor.pal" tools/pack_field_subjects.py
+        tools/pack_story.py tools/pack_regions.py tools/pack_rules.py data/battle-formations.json
         data/story/dialogue.json
         data/story/campaign.json
         data/story/regions.json
@@ -272,7 +275,7 @@ add_custom_command(
 		"${PACK_DIR}/campaign.inc"
 		"${PACK_DIR}/scenes.inc"
 		"${CMAKE_CURRENT_SOURCE_DIR}/src/campaign.asm"
-        src/regions.asm
+        src/regions.asm src/field-subject.asm "${PACK_DIR}/field-subjects.inc"
 		"${CMAKE_CURRENT_SOURCE_DIR}/src/tower.asm"
 		"${CMAKE_CURRENT_SOURCE_DIR}/src/main.asm"
 		"${CMAKE_CURRENT_SOURCE_DIR}/src/battle.asm"
@@ -477,6 +480,7 @@ add_custom_command(
 		"${CMAKE_CURRENT_SOURCE_DIR}/screens/battle/dominion-crucible.png"
 		"${CMAKE_CURRENT_SOURCE_DIR}/screens/battle/dominion-archive.png"
 		"${CMAKE_CURRENT_SOURCE_DIR}/screens/battle/dominion-silent.png"
+		"${CMAKE_CURRENT_SOURCE_DIR}/screens/battle/town-square.png"
 	VERBATIM
 )
 add_custom_target(dragonkin ALL DEPENDS "${ROM}")

@@ -235,7 +235,8 @@ test('Hunters Rest inn keeps its own exit after a cold boot', () => {
 
 test('Veyrwood swirl uses town pixels, including lit lanterns, with room for the walker', () => {
   const enlisted = readFileSync(new URL('../fixtures/campaign-v6/enlisted.srm', import.meta.url));
-  const {swirl} = boot(enlisted, tap(980,1070,1140,1550,1605,1660), {swirl:1700});
+  const {swirl, fight} = boot(enlisted, tap(980,1070,1140,1550,1605,1660), {swirl:1700, fight:1900});
+  assert.equal(value(fight,'battle_bg'), 41, 'raid uses the independent town square');
   assert.equal(value(swirl,'battle'), 2);
   assert.ok(value(swirl,'cap_n',2) < 255);
   const map = readFileSync(new URL('../../build/town-lit.map', import.meta.url));
@@ -269,4 +270,42 @@ test('both sides of the village sign open the two pages without advancing the st
   for (const state of [r.notice, r.repeat]) assert.equal(value(state,'sign_open'),3);
   assert.equal(value(r.closed,'sign_open'),0);
   assert.deepEqual(progress(r.closed),[1500,3,0]);
+});
+
+test('Thornpath guard blocks walking, then yields his cell and OBJ slot to Rhydan', () => {
+  const result = captureRom(buildRom('dragonkin'), [
+    'frames 1900', 'hold 710 3 start', ...tap(790,840),
+    ...position(970,14,6,'up',32), ...tap(1020,1495,1560,1625,1690),
+    ...position(1760,14,6,'up',32),
+    'dump 1010 wram 0 131072 blocked', 'dump 1800 wram 0 131072 open',
+    'dump 1010 vram c840 576 guard', 'dump 1800 vram c840 576 rhydan',
+  ], ['blocked','open','guard','rhydan'], thornpath());
+  assert.equal(progress(result.blocked)[0], 1500);
+  assert.equal(progress(result.open)[0], 1510);
+  assert.ok((value(result.blocked, 'player_y', 3) >> 8) + 11 >= 6*16);
+  assert.ok((value(result.open, 'player_y', 3) >> 8) + 11 < 6*16);
+  for (const state of [result.blocked, result.open]) {
+    assert.equal(value(state, 'subject_solid'), 1);
+    assert.equal(value(state, 'subject_loaded', 2), value(state, 'subject_chr', 2));
+    const slot = value(state, 'overlay_end');
+    assert.equal(value(state, 'resident_end'), slot + 1);
+    assert.equal(value(state, 'field_oam', 1, slot*4 + 2), 66);
+  }
+  for (const start of [0,512]) {
+    assert.notDeepEqual(result.guard.subarray(start,start+64), result.rhydan.subarray(start,start+64));
+  }
+});
+
+test('A resident appearing on Kael lets him leave and blocks reentry', () => {
+  const r = boot(thornpath(), [
+    ...position(970,14,6,'up'), ...tap(980,1455,1520,1585),
+    // Stand on the next resident's cell before the last page closes.
+    ...position(1630,13,8,'up',1),
+    ...tap(1650), 'hold 1720 18 down', 'hold 1760 35 up',
+  ], {spawn:1700, clear:1750, return:1810});
+  assert.equal(progress(r.spawn)[0], 1510);
+  assert.equal(value(r.spawn,'subject_blocking'),0);
+  assert.equal(value(r.clear,'subject_blocking'),1);
+  assert.equal(value(r.return,'subject_blocking'),1);
+  assert.ok((value(r.return,'player_y',3) >> 8) + 11 >= 9*16);
 });

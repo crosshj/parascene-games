@@ -65,6 +65,7 @@ PICTURES = (
     ("dominion-crucible.png", "DominionCrucible", 103),
     ("dominion-archive.png", "DominionArchive", 105),
     ("dominion-silent.png", "DominionSilent", 107),
+    ("town-square.png", "TownSquare", 110),
 )
 
 

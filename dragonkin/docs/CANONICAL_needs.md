@@ -2,6 +2,8 @@
 
 The [campaign engine and scene director](campaign.md) support the [canonical path](CANONICAL_path.md) through the Celestial Dragon awakening. The assessment below predates this first pass. Remaining work includes distinct regional staging, selectable reserves beyond Bram, dragon loadouts and the Memory Warden phase change.
 
+The regional path uses [named field sprites](field-actors.md). Track replacements in the [art checklist](field-art-backlog.md).
+
 ## Assumptions
 
 - **Story progress.** Most branches rejoin. Diary v6 stores a 16-bit position, 32 decision bits and 16 reusable objective bits. Derive mandatory rewards, key pieces and puzzle stages from progress. Track independent objectives separately if they can span milestones.
