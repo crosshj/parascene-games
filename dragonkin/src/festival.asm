@@ -237,7 +237,6 @@ FestivalGoBack: .db "RETURN TO BRAM AT BOARD", 0
 FestivalReady: .db "BRAM: ALL THREE PARTS!", 0
 FestivalGive: .db "A GIVE PARTS   B WAIT", 0
 FestivalThanks: .db "BRAM: THE LANTERNS GLOW!", 0
-FestivalReserve: .db "BRAM JOINS THE RESERVE", 0
 FestivalLio: .db "FIND LIO IN THE SQUARE", 0
 FestivalReward: .db "GOT 90G AND 2 POTIONS", 0
 FestivalCapacity: .db "MAKE ROOM FOR 90G AND 2P", 0

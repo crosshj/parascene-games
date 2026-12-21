@@ -28,14 +28,6 @@ CampaignParty:
 	lda #(1 << HERO_KAEL)+(1 << HERO_LYRA)+(1 << HERO_THERON)+(1 << HERO_MIRA)
 	sta.l roster_mask
 	jsr ReserveInit
-	lda.l festival_flags
-	and #FEST_MENDED
-	beq CampaignDone
-LegacyBram:
-	lda.l roster_mask
-	ora #(1 << HERO_BRAM)
-	sta.l roster_mask
-CampaignDone:
 	rts
 OpeningParty: .db HERO_KAEL, HERO_LYRA, HERO_THERON, HERO_MIRA
 

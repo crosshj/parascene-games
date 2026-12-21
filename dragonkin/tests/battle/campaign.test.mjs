@@ -106,6 +106,21 @@ test('Warden victory, sigil, answering song and mother’s message survive cold 
   assert.equal(value(end.bridge, 'sign_open'), 3);
   assert.deepEqual(progress(end.bridge), [1300,1,0]);
 
+  const bram = boot(well.sram, [
+    ...position(970,7,16,'up',30), ...position(1210,13,11,'up'),
+    ...tap(1220,1300,1380,1460), ...save(1550),
+  ], {before:1215, asked:1260, joined:1510, saved:1600});
+  assert.equal(value(bram.before,'map_id'), 16);
+  assert.equal(value(bram.asked,'roster_mask'), 15);
+  assert.deepEqual(progress(bram.joined), [1400,1,0]);
+  const reload = boot(bram.sram, [...tap(980,1060)], {loaded:960, repeat:1120});
+  for (const state of [bram.joined, reload.loaded, reload.repeat]) {
+    assert.deepEqual(progress(state), [1400,1,0]);
+    assert.equal(value(state,'roster_mask'), 31);
+    assert.equal(value(state,'reserve_id'), 4);
+    assert.equal(value(state,'party_count'), 4);
+  }
+
   // Kael fell in the Warden fight. Restore HP to exercise the learned skill.
   const skill = boot(well.sram, [seed(965,'btl_hp',40,2), ...position(970,16,17,'up'),
     ...tap(990,1320,1400,1450), 'hold 1240 3 down', 'hold 1280 3 down',

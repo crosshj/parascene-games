@@ -251,6 +251,17 @@
     "engineer": [
       {
         "say": "EngineerText"
+      },
+      {
+        "milestone": "enlisted"
+      },
+      {
+        "say": "BramJoined"
+      }
+    ],
+    "bridgeReminder": [
+      {
+        "say": "BridgeReminder"
       }
     ],
     "wardenVictory": [

@@ -26,7 +26,7 @@ Talk to Lio in the square. Help Lyra fight the wolf on the north plateau, then s
 
 ### The Old Watchtower
 
-After teaching the song, take the northeast forest path. Approach the armored Warden to start the fight. After victory, walk through the arch to the summit and press **A** near the pulsing teal star. Kael gains Ember Wyrm. Follow the answering song south to the elder at the well. The current story ends with a request to find Bram in Veyrwood. Briarwild remains closed until the raid.
+After teaching the song, take the northeast forest path. Approach the armored Warden to start the fight. After victory, walk through the arch to the summit and press **A** near the pulsing teal star. Kael gains Ember Wyrm. Follow the answering song south to the elder at the well. Return to Veyrwood and ask Bram about the bridge to recruit him into the reserve. Briarwild remains closed until the raid.
 
 ### Shops and equipment
 

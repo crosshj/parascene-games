@@ -24,7 +24,7 @@ Update the mark when a story part reaches the game.
 
 3. `[IN]` **A Festival Mended.** Bram asks Kael to find the three lantern parts in the forest outside town: the wick in Lantern Grove, the glass at the east lookout, and the frame on the south trail. Kael searches alone.
 
-4. `[IN]` **The lanterns are lit.** Kael returns the parts to Bram. The lanterns are lit, and Theron joins: “Hear that tune? Let's find Lio together.” Bram joins the reserve.
+4. `[IN]` **The lanterns are lit.** Kael returns the parts to Bram. The lanterns are lit, and Theron joins: “Hear that tune? Let's find Lio together.”
 
 5. `[IN]` **The Song Before Dawn.** Lio sings in the square and has forgotten two verses. He sends Kael to ask Lyra, then the elder.
 
@@ -50,7 +50,7 @@ Update the mark when a story part reaches the game.
 
 ### Back to the village for Bram
 
-14. `[PART]` **Enlist Bram to open the way to Briarwild.** After the well, the party returns to Veyrwood village to ask Bram for help. Bram is an engineer. The way to Briarwild has an engineering problem at the bridge, and Bram is the one who can solve it. While the party is in Veyrwood town, before Bram can open the way to Briarwild, the raid happens. The journal currently directs the party to Bram. The raid and bridge work remain to be implemented.
+14. `[PART]` **Enlist Bram to open the way to Briarwild.** After the well, the party returns to Veyrwood village to ask Bram for help. Bram joins the reserve only after Kael asks him about the bridge. The way to Briarwild has an engineering problem at the bridge, and Bram is the one who can solve it. While the party is in Veyrwood town, before Bram can open the way to Briarwild, the raid happens. The raid and bridge work remain to be implemented.
 
 Briarwild and the Ashen Coast are visited after the raid.
 
@@ -223,7 +223,7 @@ The active party begins with Kael and grows to Kael, Theron, Lyra, and Mira. Oth
 
 | Companion | Where they join |
 | --- | --- |
-| Bram | Veyrwood, with the lanterns, step 4 |
+| Bram | Veyrwood, after the bridge request, step 14 |
 | Seris | Briarwild, Fallen Shrine, after the raid, step 23 |
 | Vesper | Ashen Coast, after the raid, step 25 |
 | Rhydan | Briarwild refuge, after the fall of Veyrwood, step 21 |

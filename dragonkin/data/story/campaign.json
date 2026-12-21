@@ -12,6 +12,7 @@
     "summit": 1000,
     "well": 1100,
     "bram": 1300,
+    "enlisted": 1400,
     "raid": 1500,
     "keyComplete": 4800
   },
@@ -114,6 +115,13 @@
       "exact": true
     },
     {
+      "map": 16,
+      "tile": "FESTIVAL_BRAM",
+      "when": "enlisted",
+      "scene": "bridgeReminder",
+      "exact": true
+    },
+    {
       "map": 0,
       "tile": "FOREST_WELL",
       "when": "well",
@@ -146,12 +154,18 @@
       "Go find Bram in Veyrwood.",
       "Ask him to help open the",
       "bridge to Briarwild."
+    ],
+    "enlisted": [
+      "THE ROAD TO BRIARWILD",
+      "Bram has agreed to help.",
+      "The bridge is still out."
     ]
   },
   "journalUntil": {
+    "enlisted": "raid",
     "summit": "well",
     "well": "bram",
-    "bram": "raid"
+    "bram": "enlisted"
   },
   "markers": {
     "summit": [
@@ -171,7 +185,7 @@
   "markerUntil": {
     "summit": "well",
     "well": "bram",
-    "bram": "raid"
+    "bram": "enlisted"
   },
   "opening": {
     "morning": [

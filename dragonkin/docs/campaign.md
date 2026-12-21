@@ -38,7 +38,7 @@ The 170-byte payload appends eight little-endian bytes to the old 162. The CRC c
 
 | Payload offset | Meaning |
 | --- | --- |
-| 162 | 16-bit position. The current endpoint is 1300, find Bram. |
+| 162 | 16-bit position. The current endpoint is 1400, Bram enlisted. |
 | 164 | 32 decision bits. Bit 0 means village. After teaching, zero means keepers. |
 | 168 | 16 local objective bits. During parts, bits 0–2 mean wick, glass and frame. |
 

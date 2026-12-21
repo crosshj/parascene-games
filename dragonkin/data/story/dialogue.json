@@ -147,8 +147,14 @@
     "The passage beneath|the well stays shut."
   ],
   "EngineerText": [
-    "BRAM: The bridge to|Briarwild? I can look",
-    "BRAM: at that problem.|Give me a moment."
+    "KAEL: Bram, can you fix|the Briarwild bridge?",
+    "BRAM: I built it. I'll|get my tools."
+  ],
+  "BramJoined": [
+    "Bram joins the reserve."
+  ],
+  "BridgeReminder": [
+    "BRAM: Let me grab my|tools and we'll go."
   ],
   "WardenVictoryText": [
     "The Watchtower Warden|has fallen.",

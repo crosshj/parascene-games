@@ -150,6 +150,18 @@ ProjectScan:
 	inx
 	bra ProjectScan
 ProjectFound:
+	; ReserveInit already owns Bram's stats. Never reset his formation on load.
+	cmp #MILESTONE_ENLISTED
+	bcc ProjectDragon
+	sep #$20
+	.accu 8
+	lda.l roster_mask
+	ora #(1 << HERO_BRAM)
+	sta.l roster_mask
+	rep #$20
+	.accu 16
+	lda.l campaign_position
+ProjectDragon:
 	cmp #EMBER_WYRM_THRESHOLD
 	sep #$20
 	.accu 8

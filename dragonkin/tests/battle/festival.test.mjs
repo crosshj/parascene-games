@@ -189,7 +189,7 @@ for (const progress of [9, 63]) {
       const { migrated } = run(['hold 790 3 a', 'hold 840 3 a'], { migrated: 970 }, old);
       assert.equal(value(migrated, 'gear_stock', 1, 14), version >= 4 ? 7 : 0);
       assert.equal(flags(migrated), progress);
-      const expectedMask = version === 1 ? (progress === 63 ? 31 : 15) : (progress === 63 ? 31 : 1);
+      const expectedMask = version === 1 ? 15 : (progress === 63 ? 31 : 1);
       assert.equal(value(migrated, 'roster_mask', 2), expectedMask);
       assert.equal(value(migrated, 'song_flags'), 0);
       assert.equal(value(migrated, 'bonds', 1, 11), 0);
