@@ -43,7 +43,7 @@ For each actor or object, put a 16×16 transparent PNG with that name in [assets
    A, X, Y and scratch $82–$8A. The caller selects visibility and facing.
 5. Open speech with `SceneOpen`. A resident stays in its world slot.
    Reserve `SceneEntrance` for someone actually walking into the scene.
-6. Capture the new scene with the heaviest nearby overlay and markers. Check
+6. Capture the new scene with the heaviest nearby overlay. Check
    both dialogue positions, camera edges, victory, returning and reloading.
    Run `node --test tests/battle/field-actors.test.mjs` from dragonkin.
 
@@ -56,11 +56,11 @@ the existing OBJ font. The battle display reloads its own graphics.
 | Field OBJ names | Owner |
 | --- | --- |
 | 0–31 | Walker |
-| 32–63 | Region lettering and marker glyphs |
+| 32–63 | Region lettering |
 | 64, 66, 68 plus their three companion tiles each | Wolf, elder, Lyra on map 0. Tower art on map 1. Active subject at 66 elsewhere |
 | 70–77 and 86–93 | Paired speech borders and left corners |
 | 78–79 and 94–95 | Scripted guest |
-| 96 onward | Digits, window art, text, dissolve frames and marker backdrop |
+| 96 onward | Digits, window art, text and dissolve frames |
 
 The forest reserves CGRAM $90–$9F for party sprites. The packer permutes
 shared indices and colors together, including animation and Mode 7 pixels.
@@ -72,7 +72,7 @@ to windows, 6 to the wolf and elder (colors 1–9 and 10–15), and 7 to Kael.
 OAM slots 0 and 1 hold the walker and guest. Speech consumes 94 more,
 leaving 32. A 28×4 sign leaves 14. Pairing the repeated border cells
 saves 28 slots. Transparent halves face away from the text rows.
-`ClaimFieldOam` rejects excess actors and markers are admitted in pairs.
+`ClaimFieldOam` rejects excess actors.
 This prevents memory corruption but a crowded scanline can still drop
 sprites. Check 32 sprites and 34 tile columns per line in the emulator.
 The scanline test covers its captured scenes only.
@@ -91,9 +91,9 @@ conversation. Older saves with VERSE_LYRA already set skip the plateau.
 ## Mode 7 encounters
 
 The field builder records the half-open resident range from `overlay_end` to
-`resident_end` before adding boss markers. `CaptureFieldActors` draws that
-range back to front, then slot 0 (Kael). Keep dialogue, guest entrances,
-toasts and markers outside the resident range.
+`resident_end`. `CaptureFieldActors` draws that
+range back to front, then slot 0 (Kael). Keep dialogue, guest entrances and
+toasts outside the resident range.
 
 The capture reads live OBJ tiles 0–95 into $7E:B000–BBFF in VBlank. Keep
 all four pieces of each field actor inside that range. The compositor

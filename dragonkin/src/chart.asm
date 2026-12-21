@@ -1,5 +1,6 @@
 ; 32 x 28 parchment tiles. Blue diamond = party, pulsing gold = search area.
-.section "Veyrwood atlas" superfree
+.include "atlas.inc"
+.section "Field atlas" superfree
 .accu 8
 .index 8
 ChartOpen:
@@ -7,6 +8,11 @@ ChartOpen:
 	sta.l chart_tick
 	lda map_id
 	beq ChartWoods
+	cmp #STORY_OPEN_MAP
+	beq ChartHome
+	lda #2
+	bra ChartSet
+ChartHome:
 	lda #0
 	bra ChartSet
 ChartWoods:
@@ -22,9 +28,25 @@ ChartInput:
 	lda edge+1
 	and #3
 	beq ChartIdle
+	; Pages 0 and 1 retain the painted Veyrwood charts.
+	lda map_id
+	beq ChartVeyrwood
+	cmp #STORY_OPEN_MAP
+	beq ChartVeyrwood
 	lda.l chart_page
 	eor #1
 	bra ChartSet
+ChartVeyrwood:
+	lda edge+1
+	and #2
+	asl a
+	clc
+	adc.l chart_page
+	tax
+	lda.l ChartNext,x
+	bra ChartSet
+ChartNext:
+	.db 1,3,0,0, 3,0,0,1
 ChartIdle:
 	rtl
 ChartClose:
@@ -78,6 +100,12 @@ ChartDisplay:
 	stz $2116
 	stz $2117
 	lda.l chart_page
+	cmp #2
+	bcc ChartPainted
+	jsr AtlasLoad
+	bra ChartGraphicsDone
+ChartPainted:
+	cmp #0
 	bne ChartForest
 	ChartDma VillageChr,28672
 	bra ChartTiles
@@ -94,6 +122,11 @@ ChartTile:
 	inc a
 	cmp #896
 	bne ChartTile
+	sep #$20
+	.accu 8
+ChartGraphicsDone:
+	rep #$20
+	.accu 16
 	lda #$6000
 	sta $2116
 	sep #$20
@@ -106,6 +139,12 @@ ChartTile:
 	sta $4301
 	stz $2121
 	lda.l chart_page
+	cmp #2
+	bcc ChartPaintedPal
+	ChartDma AtlasPal,32
+	bra ChartPins
+ChartPaintedPal:
+	cmp #0
 	bne ChartForestPal
 	ChartDma VillagePal,32
 	bra ChartPins
@@ -128,9 +167,27 @@ ChartColors:
 	sta $2104
 	stz $2102
 	stz $2103
+	lda.l chart_page
+	cmp #2
+	bcc ChartOriginal
+	jsr AtlasPins
+	bra ChartPinsDone
+ChartOriginal:
 	jsr ChartLocate
 	jsr ChartGoals
 	jsl CampaignChartMarkers
+	lda.l region_map
+	cmp #$ff
+	beq ChartPinsDone
+	lda.l chart_page
+	beq ChartVillageRoute
+	lda #0
+	bra ChartRoute
+ChartVillageRoute:
+	lda #STORY_OPEN_MAP
+ChartRoute:
+	jsr AtlasGoal
+ChartPinsDone:
 	stz $2102
 	stz $2103
 	stz $2100
@@ -139,6 +196,188 @@ ChartColors:
 	cli
 	jsl FadeFromBlack
 	rtl
+
+; Index a 16-byte header by map ID. A8 on entry, X16 on return.
+AtlasIndex:
+	rep #$30
+	.accu 16
+	.index 16
+	and #$ff
+	asl a
+	asl a
+	asl a
+	asl a
+	tax
+	sep #$20
+	.accu 8
+	rts
+
+; Tilemap then deduplicated Mode 1 graphics, contiguous within a bank.
+AtlasLoad:
+	.accu 8
+	.index 8
+	lda.l chart_page
+	cmp #3
+	lda map_id
+	bcc AtlasLocal
+	lda #0
+AtlasLocal:
+	jsr AtlasIndex
+	.index 16
+	lda.l AtlasRecords+6,x
+	sta $4304
+	rep #$20
+	.accu 16
+	lda.l AtlasRecords,x
+	sta $4302
+	lda #$4000
+	sta $2116
+	lda #1792
+	sta $4305
+	sep #$20
+	.accu 8
+	lda #1
+	sta $420b
+	rep #$20
+	.accu 16
+	stz $2116
+	lda.l AtlasRecords+2,x
+	sta $4305
+	sep #$30
+	.accu 8
+	.index 8
+	lda #1
+	sta $420b
+	rts
+
+AtlasPins:
+	lda.l chart_page
+	cmp #3
+	beq AtlasWorld
+	lda map_id
+	jsr AtlasIndex
+	.index 16
+	rep #$20
+	.accu 16
+	lda player_x+1
+	clc
+	adc #FEET_X+(FEET_W-1)/2
+	lsr a
+	lsr a
+	lsr a
+	lsr a
+	sta $94
+	lda player_y+1
+	clc
+	adc #FEET_Y+2
+	lsr a
+	lsr a
+	lsr a
+	lsr a
+	sep #$20
+	.accu 8
+	sta $95
+	jsr AtlasProject
+	.index 8
+	jsr AtlasParty
+	lda map_id
+	jmp AtlasGoal
+
+AtlasWorld:
+	lda map_id
+	jsr AtlasNode
+	jsr AtlasParty
+	lda.l region_map
+	cmp #$ff
+	beq AtlasNoGoal
+	jsr AtlasNode
+	jmp AtlasRing
+AtlasNode:
+	jsr AtlasIndex
+	.index 16
+	lda.l AtlasRecords+7,x
+	sta $2104
+	lda.l AtlasRecords+8,x
+	sta $2104
+	sep #$10
+	.index 8
+	rts
+AtlasParty:
+	lda #2
+	bra AtlasSymbol
+AtlasRing:
+	lda #0
+AtlasSymbol:
+	sta $2104
+	lda #$30
+	sta $2104
+AtlasNoGoal:
+	rts
+
+; A is the chart's map, which can differ from the current map in Veyrwood.
+AtlasGoal:
+	.accu 8
+	.index 8
+	sta $92
+	jsr AtlasIndex
+	.index 16
+	lda.l region_map
+	cmp #$ff
+	beq AtlasNoRoute
+	cmp $92
+	beq AtlasSameMap
+	rep #$20
+	.accu 16
+	and #$ff
+	asl a
+	clc
+	adc.l AtlasRecords+4,x
+	phx
+	tax
+	lda.l AtlasExits,x
+	plx
+	cmp #$ffff
+	beq AtlasNoRoute
+	bra AtlasDestination
+AtlasSameMap:
+	rep #$20
+	.accu 16
+	lda.l region_x
+AtlasDestination:
+	sta $94
+	sep #$20
+	.accu 8
+	jsr AtlasProject
+	.index 8
+	jmp AtlasRing
+AtlasNoRoute:
+	sep #$30
+	.accu 8
+	.index 8
+	rts
+
+; Six pixels per column, five per row. Header origins include the OBJ pivot.
+AtlasProject:
+	.accu 8
+	.index 16
+	lda $94
+	asl a
+	sta $96
+	asl a
+	clc
+	adc $96
+	adc.l AtlasRecords+9,x
+	sta $2104
+	lda $95
+	asl a
+	asl a
+	clc
+	adc $95
+	adc.l AtlasRecords+10,x
+	sta $2104
+	sep #$10
+	.index 8
+	rts
 
 PinColors: .dw $1422,$7100,$7fff
 ; Project tile centers at (35+6x,39+5y), subtract the seven-pixel OBJ pivot.

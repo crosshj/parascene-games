@@ -93,6 +93,11 @@ WoodInitEncounter:
 	sep #$20
 	.accu 8
 WoodInitIdLoop:
+	lda.l FormationEncounterHp,x
+	phx
+	tyx
+	sta.l wood_hp,x
+	plx
 	lda.l FormationEncounterMembers,x
 	phx
 	tyx
@@ -130,25 +135,6 @@ WoodInitPosLoop:
 	bcc WoodInitPosLoop
 	sep #$10
 	.index 8
-	ldx #0
-WoodInitHpLoop:
-	lda.l wood_id,x
-	beq WoodInitHpNext
-	phx
-	tax
-	lda.l WoodHp,x
-	plx
-	sta.l wood_hp,x
-WoodInitHpNext:
-	inx
-	cpx #BATTLE_MAX_ENEMIES
-	bcc WoodInitHpLoop
-	lda.l wood_encounter
-	tax
-	lda.l FormationSoloHp,x
-	beq WoodDefaultHp
-	sta.l wood_hp
-WoodDefaultHp:
 	lda #0
 	bra WoodChoose
 

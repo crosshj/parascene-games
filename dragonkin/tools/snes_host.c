@@ -14,7 +14,7 @@
 #define MAX_ACTIONS 8192
 #define MAX_SHOTS 32
 #define MAX_WATCH 32
-#define MAX_DUMPS 16
+#define MAX_DUMPS 32
 #define MAX_LOGS 64
 #define MAX_EXPECT 32
 #define MAX_SAMPLES 96

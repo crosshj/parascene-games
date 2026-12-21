@@ -10,6 +10,11 @@
 .define director_active $7F09B0
 .define director_ptr $7F09B1
 .define director_bank $7F09B3
+.define stage_kind $7F09D4
+.define stage_x $7F09D5
+.define stage_y $7F09D7
+.define stage_lift $7F09D9
+.define stage_face $7F09DA
 .define director_wait $7F09B4
 .define director_timer $7F09B5
 .define director_battle $7F09B6
@@ -358,34 +363,7 @@ CampaignCheckRouteYes:
 	sec
 	rtl
 
-; X is the boss-site index. Carry set when that boss may be fought or marked.
-CampaignBossAllowed:
-	.accu 8
-	.index 8
-	lda.l BossSiteMap,x
-	sta $94
-	lda.l BossSiteX,x
-	sta $95
-	lda.l BossSiteY,x
-	sta $98
-	ldx #0
-BossRuleScan:
-	lda.l CampaignBosses,x
-	cmp #$ff
-	beq BossRuleAllow
-	cmp $94
-	bne BossRuleNext
-	lda.l CampaignBosses+3,x
-	beq BossRuleCheck
-	lda.l CampaignBosses+1,x
-	cmp $95
-	bne BossRuleNext
-	lda.l CampaignBosses+2,x
-	cmp $98
-	bne BossRuleNext
-	lda.l CampaignBosses+3,x
-	cmp #2
-	beq BossRuleDeny
+; X is the campaign boss rule offset for an approach trigger.
 BossRuleCheck:
 	lda.l CampaignBosses+6,x
 	beq BossRuleUntil
@@ -414,36 +392,6 @@ BossRuleAllow:
 BossRuleDeny:
 	clc
 	rts
-BossRuleNext:
-	rep #$20
-	.accu 16
-	txa
-	clc
-	adc #15
-	tax
-	sep #$20
-	.accu 8
-	bra BossRuleScan
-
-CampaignBossGate:
-	php
-	rep #$10
-	.index 16
-	phx
-	sep #$10
-	.index 8
-	jsr CampaignBossAllowed
-	rep #$10
-	.index 16
-	plx
-	bcs CampaignBossGateYes
-	plp
-	clc
-	rtl
-CampaignBossGateYes:
-	plp
-	sec
-	rtl
 
 ; Called while returning from battle, before the scripted encounter is cleared.
 CampaignBattleReturn:
@@ -623,9 +571,16 @@ DirectorUpdateActive:
 	beq DirectorWaitSpeech
 	cmp #2
 	beq DirectorWaitTimer
+	cmp #4
+	beq DirectorStaging
 	cmp #3
 	bne DirectorReady
 	jmp DirectorWalkTick
+DirectorStaging:
+	jsl StageTick
+	bcs DirectorTimerDone
+	sec
+	rtl
 DirectorReady:
 	jsr DirectorStep
 	sec
@@ -697,7 +652,7 @@ DirectorStep:
 	.index 8
 DirectorNext:
 	jsr DirectorReadByte
-	cmp #23
+	cmp #24
 	bcs DirectorEnd
 	cmp #0
 	bne DirectorDispatch
@@ -715,7 +670,18 @@ DirectorOps:
 	.dw DirectorFadeOut, DirectorFadeIn, DirectorCard, DirectorDecision
 	.dw DirectorGoto, DirectorMove, DirectorCamera, DirectorReward
 	.dw DirectorIfDecision, DirectorObjective, DirectorIfObjective, DirectorWalk
-	.dw DirectorTravel, DirectorRest
+	.dw DirectorTravel, DirectorRest, DirectorStage
+
+DirectorStage:
+	jsr DirectorReadByte
+	pha
+	jsr SubjectHere
+	pla
+	bcs DirectorStageHere
+	jmp DirectorNext
+DirectorStageHere:
+	jsl StageBegin
+	rts
 
 DirectorRest:
 	jsl DirectorRestParty

@@ -41,6 +41,26 @@ def _overlaps(a, b):
     return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
 
 
+def formation_hp(encounter, enemies):
+    """Keep the authored total HP when a story fight includes a retinue."""
+    base = [enemies[name]['hp'] for name in encounter['_members']]
+    if 'hp_budget' not in encounter:
+        return base
+    budget = encounter['hp_budget']
+    if type(budget) is not int or not len(base) <= budget <= sum(base):
+        raise ValueError(f"{encounter['id']}: invalid formation HP budget")
+    # Allocate one per member, then distribute the rest by largest remainder.
+    total = sum(base) - len(base)
+    if not total:
+        return base
+    weights = [(hp-1)*(budget-len(base)) for hp in base]
+    result = [1 + weight//total for weight in weights]
+    order = sorted(range(len(base)), key=lambda i: weights[i] % total, reverse=True)
+    for i in order[:budget-sum(result)]:
+        result[i] += 1
+    return result
+
+
 def validate_formations(document, enemies, wild):
     """Validate enemy-agnostic size-class layouts and match encounter members."""
     if not isinstance(document, dict):
@@ -155,6 +175,7 @@ def validate_formations(document, enemies, wild):
                     raise ValueError(f'{encounter_id}: layout {layout_id} overlaps enemy canvases')
             rectangles.append(rect)
         encounter['_members'] = assigned
+        encounter['_hp'] = formation_hp(encounter, enemies)
     return layouts, encounters, species_ids, document
 
 
@@ -315,13 +336,10 @@ def pack(source, output):
     lines.append('\t.db ' + ', '.join(str(layout_ids[item['layout']]) for item in encounters))
     lines.append('FormationEncounterCount:')
     lines.append('\t.db ' + ', '.join(str(len(item['_members'])) for item in encounters))
-    # A solo story fight may use a different HP budget from a roaming squad.
+    lines.append('FormationEncounterHp:')
     for item in encounters:
-        if 'solo_hp' in item and (len(item['_members']) != 1 or
-                                  type(item['solo_hp']) is not int or not 1 <= item['solo_hp'] <= 255):
-            raise ValueError(f"{item['id']}: solo_hp requires one enemy and 1..255 HP")
-    lines.append('FormationSoloHp:')
-    lines.append('\t.db ' + ', '.join(str(item.get('solo_hp', 0)) for item in encounters))
+        values = item['_hp'] + [0] * (8 - len(item['_hp']))
+        lines.append('\t.db ' + ', '.join(map(str, values)) + f' ; {item["id"]}')
     lines.append('FormationEncounterMembers:')
     for encounter in encounters:
         values = [species_ids[enemy_id] for enemy_id in encounter['_members']]
@@ -367,33 +385,8 @@ def pack(source, output):
     lines.append('\t.db ' + ', '.join(map(str, pool_offsets)))
     lines.append('FormationRandomPool:')
     lines.append('\t.db ' + ', '.join(map(str, random_pool)))
-    sites = formation_doc.get('boss_sites', [])
-    if not isinstance(sites, list) or len(sites) > 32:
-        raise ValueError('battle-formations: boss_sites must be a list of at most 32 fights')
-    site_maps, site_xs, site_ys, site_enc = [], [], [], []
-    for site in sites:
-        if not isinstance(site, dict):
-            raise ValueError('battle-formations: boss site must be an object')
-        encounter = site.get('encounter')
-        if encounter not in index_by_id:
-            raise ValueError(f'battle-formations: unknown boss encounter {encounter}')
-        for key, bucket, limit in (('map', site_maps, 15), ('x', site_xs, 63), ('y', site_ys, 63)):
-            value = site.get(key)
-            if type(value) is not int or not 0 <= value <= limit:
-                raise ValueError(f'battle-formations: invalid boss site {key}')
-            bucket.append(value)
-        site_enc.append(index_by_id[encounter])
-    lines.append(f'.define BOSS_SITE_COUNT {len(sites)}')
-    lines.append('BossSiteCount:')
-    lines.append(f'\t.db {len(sites)}')
-    lines.append('BossSiteMap:')
-    lines.append('\t.db ' + (', '.join(map(str, site_maps)) if site_maps else '0'))
-    lines.append('BossSiteX:')
-    lines.append('\t.db ' + (', '.join(map(str, site_xs)) if site_xs else '0'))
-    lines.append('BossSiteY:')
-    lines.append('\t.db ' + (', '.join(map(str, site_ys)) if site_ys else '0'))
-    lines.append('BossSiteEncounter:')
-    lines.append('\t.db ' + (', '.join(map(str, site_enc)) if site_enc else '0'))
+    if formation_doc.get('boss_sites'):
+        raise ValueError('boss_sites is obsolete. Define an encounter in the story instead.')
     wolf_encounters = [index for index, item in enumerate(encounters) if item['id'] == 'briarwolf']
     if len(wolf_encounters) != 1:
         raise ValueError('battle-formations: missing briarwolf encounter')

@@ -57,6 +57,19 @@ EmitFieldActor:
 	sec
 	sbc camera_x
 	sta $0086
+	lda $0083
+	and #$00ff
+	asl a
+	asl a
+	asl a
+	asl a
+	sec
+	sbc camera_y
+	sta $0088
+EmitProjectedActor:
+	.accu 16
+	.index 16
+	lda $0086
 	; Keep a 16x16 sprite while any of it is still on screen.
 	; Negative coordinates are on the left or top edge, so test those
 	; before treating a wrapped unsigned value as past the far edge.
@@ -68,19 +81,7 @@ EmitFieldActor:
 	cmp #256
 	bcs EmitFieldActorSkip
 EmitFieldActorXOn:
-	sep #$20
-	.accu 8
-	lda $0083
-	rep #$20
-	.accu 16
-	and #$00ff
-	asl a
-	asl a
-	asl a
-	asl a
-	sec
-	sbc camera_y
-	sta $0088
+	lda $0088
 	clc
 	adc #15
 	bmi EmitFieldActorSkip

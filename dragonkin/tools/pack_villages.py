@@ -1,5 +1,6 @@
 """Regional settlements reuse Veyrwood's exterior atlas and service rooms."""
 import json
+import struct
 from pathlib import Path
 from pack_veyrwood_town import _snes_word
 from pack_town_interiors import ENTER_NORTH, EXIT_SOUTH
@@ -37,6 +38,10 @@ def exterior(town, doors, buildings):
                 if not 1 <= x <= 30 or grid[20+dy][x] != 'G':
                     raise ValueError(f'overlapping village building: {role}')
                 copy(x, 20+dy, sx+dx, sy+dy, True)
+        if role == 'inn':
+            for n in range(4):
+                word = _snes_word(door*2 + n%2, 42 + n//2)
+                struct.pack_into('<H', tiles, 2*word, town['inn_sign'] + n)
     # A 16px sign straddles the middle of the 32px road. Both halves
     # can be read from the crossroads, directly below it.
     sx, sy = town['services']['job-board']

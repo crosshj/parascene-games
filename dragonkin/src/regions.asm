@@ -141,7 +141,7 @@ RegionJournal:
 	.accu 8
 	ldx #4*32+4
 	jsr RegionLine
-	ldx #8*32+4
+	ldx #6*32+4
 RegionBody:
 	phx
 	jsr RegionLine

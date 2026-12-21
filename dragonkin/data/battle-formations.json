@@ -1337,6 +1337,7 @@
     },
     {
       "id": "hollowroot-guardian",
+      "hp_budget": 130,
       "layout": "guardian-swarm",
       "types": [
         {
@@ -1351,6 +1352,7 @@
     },
     {
       "id": "rootbound-colossus",
+      "hp_budget": 240,
       "layout": "giant-mixed",
       "types": [
         {
@@ -1369,6 +1371,7 @@
     },
     {
       "id": "drowned-memory",
+      "hp_budget": 145,
       "layout": "guardian-mixed",
       "types": [
         {
@@ -1387,6 +1390,7 @@
     },
     {
       "id": "astral-tidekeeper",
+      "hp_budget": 180,
       "layout": "guardian-swarm",
       "types": [
         {
@@ -1401,6 +1405,7 @@
     },
     {
       "id": "sanctuary-sentinel",
+      "hp_budget": 195,
       "layout": "guardian-mixed",
       "types": [
         {
@@ -1419,6 +1424,7 @@
     },
     {
       "id": "ashen-vanguard",
+      "hp_budget": 108,
       "layout": "captain-squad",
       "types": [
         {
@@ -1437,6 +1443,7 @@
     },
     {
       "id": "ashen-commander",
+      "hp_budget": 120,
       "layout": "captain-squad",
       "types": [
         {
@@ -1455,6 +1462,7 @@
     },
     {
       "id": "ashen-tracker",
+      "hp_budget": 150,
       "layout": "captain-squad",
       "types": [
         {
@@ -1473,6 +1481,7 @@
     },
     {
       "id": "severance-envoy",
+      "hp_budget": 200,
       "layout": "captain-squad",
       "types": [
         {
@@ -1491,6 +1500,7 @@
     },
     {
       "id": "aethernal-memory-warden",
+      "hp_budget": 225,
       "layout": "giant-swarm",
       "types": [
         {
@@ -1505,6 +1515,7 @@
     },
     {
       "id": "severance-pursuer",
+      "hp_budget": 165,
       "layout": "captain-squad",
       "types": [
         {
@@ -1520,18 +1531,7 @@
           "count": 1
         }
       ]
-    },
-    {"id": "raid-vanguard", "solo_hp": 108, "layout": "solo-center", "types": [{"enemy": "ashen-vanguard", "count": 1}]},
-    {"id": "raid-commander", "solo_hp": 120, "layout": "solo-giant", "types": [{"enemy": "ashen-commander", "count": 1}]},
-    {"id": "story-hollowroot-guardian", "solo_hp": 130, "layout": "solo-giant", "types": [{"enemy": "hollowroot-guardian", "count": 1}]},
-    {"id": "story-drowned-memory", "solo_hp": 145, "layout": "solo-giant", "types": [{"enemy": "drowned-memory", "count": 1}]},
-    {"id": "story-ashen-tracker", "solo_hp": 150, "layout": "solo-center", "types": [{"enemy": "ashen-tracker", "count": 1}]},
-    {"id": "story-severance-pursuer", "solo_hp": 165, "layout": "solo-center", "types": [{"enemy": "severance-pursuer", "count": 1}]},
-    {"id": "story-astral-tidekeeper", "solo_hp": 180, "layout": "solo-giant", "types": [{"enemy": "astral-tidekeeper", "count": 1}]},
-    {"id": "story-sanctuary-sentinel", "solo_hp": 195, "layout": "solo-giant", "types": [{"enemy": "sanctuary-sentinel", "count": 1}]},
-    {"id": "story-severance-envoy", "solo_hp": 200, "layout": "solo-giant", "types": [{"enemy": "severance-envoy", "count": 1}]},
-    {"id": "story-aethernal-memory-warden", "solo_hp": 225, "layout": "solo-colossus", "types": [{"enemy": "aethernal-memory-warden", "count": 1}]},
-    {"id": "story-rootbound-colossus", "solo_hp": 240, "layout": "solo-titan", "types": [{"enemy": "rootbound-colossus", "count": 1}]}
+    }
   ],
   "random_pool": [
     "dew-moth",
@@ -1687,79 +1687,5 @@
       "adept-and-spark",
       "ashen-levy-pair"
     ]
-  ],
-  "boss_sites": [
-    {
-      "map": 0,
-      "x": 16,
-      "y": 16,
-      "encounter": "ashen-vanguard"
-    },
-    {
-      "map": 0,
-      "x": 18,
-      "y": 18,
-      "encounter": "ashen-commander"
-    },
-    {
-      "map": 1,
-      "x": 8,
-      "y": 10,
-      "encounter": "watchtower-warden"
-    },
-    {
-      "map": 2,
-      "x": 12,
-      "y": 16,
-      "encounter": "hollowroot-guardian"
-    },
-    {
-      "map": 2,
-      "x": 15,
-      "y": 24,
-      "encounter": "rootbound-colossus"
-    },
-    {
-      "map": 2,
-      "x": 19,
-      "y": 6,
-      "encounter": "ashen-tracker"
-    },
-    {
-      "map": 2,
-      "x": 6,
-      "y": 14,
-      "encounter": "severance-pursuer"
-    },
-    {
-      "map": 3,
-      "x": 13,
-      "y": 12,
-      "encounter": "drowned-memory"
-    },
-    {
-      "map": 3,
-      "x": 18,
-      "y": 11,
-      "encounter": "astral-tidekeeper"
-    },
-    {
-      "map": 4,
-      "x": 8,
-      "y": 10,
-      "encounter": "sanctuary-sentinel"
-    },
-    {
-      "map": 4,
-      "x": 8,
-      "y": 6,
-      "encounter": "severance-envoy"
-    },
-    {
-      "map": 5,
-      "x": 8,
-      "y": 18,
-      "encounter": "aethernal-memory-warden"
-    }
   ]
 }

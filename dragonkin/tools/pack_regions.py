@@ -5,7 +5,20 @@ from pack_rules import ROSTER
 FORMS = ['ember', 'stone', 'gale', 'tide', 'void', 'celestial']
 
 
-def expand(steps, campaign, scenes, dialogue, subjects, encounters):
+def staging(step):
+    """Return director beats before speech, before combat and before advance."""
+    default = 'meet' if 'actor' in step else 'inspect'
+    style = step.get('stage', default if 'terrain' not in step else 'none')
+    if style == 'none':
+        return [], [], []
+    if style not in ('meet', 'inspect') or 'terrain' in step:
+        raise ValueError(f"{step['id']}: invalid field staging {style}")
+    challenge = 'enemy' in step and 'actor' in step
+    return ([{'stage': style}], [{'stage': 'challenge'}] if challenge else [],
+            [{'stage': 'join'}] if 'recruit' in step else [])
+
+
+def expand(steps, campaign, scenes, dialogue, subjects, charts):
     milestones = campaign['milestones']
     scripts = scenes['sequences']
     rows = ['RegionalSteps:']
@@ -28,7 +41,15 @@ def expand(steps, campaign, scenes, dialogue, subjects, encounters):
             raise ValueError(f'{name}: oversized journal')
         journals.append(f'{label}_journal:')
         totals = f"Roster  {5 + bin(roster).count('1')}/12   Forms  {bin(forms).count('1')}/6"
-        for line in [title, *lines, f'Key pieces  {keys}/8', totals]:
+        location = ' '
+        if step.get('at'):
+            chart = charts[step['at'][0]]
+            location = 'Area  ' + chart['title']
+            if chart['name'] == 'veyrwood-ruins':
+                location = 'Area  VEYRWOOD RUINS'
+            if len(location) > 26:
+                raise ValueError(f'{name}: oversized journal location')
+        for line in [title, location, *lines, f'Key pieces  {keys}/8', totals]:
             if '"' in line or not line.isascii():
                 raise ValueError(f'{name}: invalid journal text')
             journals.append(f'\t.db "{line}",0')
@@ -55,11 +76,14 @@ def expand(steps, campaign, scenes, dialogue, subjects, encounters):
         commands = scripts[label] = []
         if 'card' in step:
             commands.extend([{'fadeOut': True}, {'card': step['card']}])
+        enter, combat, leave = staging(step)
+        commands.extend(enter)
         if 'pages' in step:
             dialogue[label] = step['pages']
             commands.append({'say': label})
         if 'enemy' in step:
-            commands.extend([{'rest': True}, {'battle': encounters.index('story-'+step['enemy'])}])
+            commands.extend(combat)
+            commands.extend([{'rest': True}, {'battle': step['enemy']}])
         if 'after' in step:
             dialogue[label+'_after'] = step['after']
             commands.append({'say': label+'_after'})
@@ -72,10 +96,11 @@ def expand(steps, campaign, scenes, dialogue, subjects, encounters):
                 dest = label + '_option' + str(j)
                 dialogue[dest] = [('> ' if not j else '  ')+first[0]+'|'+('> ' if j else '  ')+second[0]]
                 dialogue[dest+'_reply'] = [answer]
-                scripts[dest] = ([{'decision': bit}] if j else []) + [{'say': dest+'_reply'}, advance]
+                scripts[dest] = ([{'decision': bit}] if j else []) + [{'say': dest+'_reply'}, *leave, advance]
                 options.append([dest, dest])
             commands.append({'choice': options})
         else:
+            commands.extend(leave)
             commands.append(advance)
     if keys != 8:
         raise ValueError('expected eight key pieces')

@@ -14,7 +14,11 @@ These are separate data layers:
 2. `data/battle-formations.json` defines reusable position layouts and encounter membership. Positions mark the foot-anchor location on an 8px grid, packed with X in the low nibble and Y in the high nibble. The renderer snaps each pixel foot anchor down to its containing tile to derive the canvas origin. The packer checks battlefield bounds and rejects overlap using each enemy's full canvas rectangle.
 3. Runtime enemy instances hold HP, target/alive state, and palette effect. They refer to species IDs; tile indices do not represent enemy identity.
 
-The formation schema and battle core both support up to three species types and eight members. Each encounter map has its own wild pool in `random_pools`, and boss fights use the retinues in `boss_sites`. Layouts are reusable across identities when the member canvas dimensions fit without overlap.
+The formation schema and battle core both support up to three species types and eight members. Each encounter map has its own wild pool in `random_pools`, and story battles use the same named formations as the formation editor. Layouts are reusable across identities when the member canvas dimensions fit without overlap.
+
+The scene director owns field triggers. Set `enemy` on a regional step or `battle` in a sequence to the encounter ID. The build resolves IDs after the scenes are generated. The Watchtower approach and victory rule must resolve to the same encounter.
+
+An optional `hp_budget` distributes a total across the formation in proportion to species HP, reserving at least one HP per member. Omit it to use each species’ normal HP. Layout, species, actions, speed and rewards come from the full formation. Run `python3 tests/test_story_assets.py` after building and `python3 tools/regional_walk.py` to check the live regional lineups.
 
 ## Current size guidelines
 

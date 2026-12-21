@@ -131,31 +131,11 @@
       "until": "summit",
       "victory": "summit",
       "victoryScene": "wardenVictory",
-      "encounter": 63,
+      "encounter": "watchtower-warden",
       "approach": {
         "row": 12,
         "scene": "wardenApproach"
       }
-    },
-    {
-      "map": 0,
-      "until": "raid"
-    },
-    {
-      "map": 2,
-      "until": "raid"
-    },
-    {
-      "map": 3,
-      "until": "raid"
-    },
-    {
-      "map": 4,
-      "until": "raid"
-    },
-    {
-      "map": 5,
-      "until": "raid"
     }
   ],
   "skills": {

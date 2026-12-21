@@ -720,7 +720,7 @@
     "position": 3210,
     "id": "beam",
     "title": "A BETTER PRACTICE DUMMY",
-    "hint": "Find timber in the eastern galleries.",
+    "hint": "Leave Ironhold. Head east into the Crystal Galleries for timber.",
     "at": [
       12,
       21,
@@ -735,7 +735,7 @@
     "position": 3220,
     "id": "dummy",
     "title": "A BETTER PRACTICE DUMMY",
-    "hint": "Meet Bram at the Grand Foundry in the center.",
+    "hint": "From the timber, head west and one row south to Bram at the Grand Foundry.",
     "at": [
       12,
       15,
@@ -753,8 +753,8 @@
   {
     "position": 3230,
     "id": "stone",
-    "title": "A BETTER PRACTICE DUMMY",
-    "hint": "Follow the east gallery to the stone heart.",
+    "title": "THE STONE HEART",
+    "hint": "From the dummy, head east past the timber. Turn north one row, then east to the crystal near the wall.",
     "at": [
       12,
       26,

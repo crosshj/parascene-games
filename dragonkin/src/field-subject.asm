@@ -31,6 +31,30 @@ DrawSubject:
 	sta $84
 	lda #$3c
 	sta $85
+	lda.l director_wait
+	cmp #4
+	bne SubjectAtHome
+	lda.l director_active
+	beq SubjectAtHome
+	rep #$20
+	.accu 16
+	lda.l stage_x
+	sec
+	sbc camera_x
+	sta $86
+	lda.l stage_lift
+	and #$ff
+	sta $88
+	lda.l stage_y
+	sec
+	sbc camera_y
+	sec
+	sbc $88
+	sta $88
+	jsr EmitProjectedActor
+	rts
+SubjectAtHome:
+	.accu 8
 	jsr EmitFieldActor
 SubjectDrawDone:
 	rts

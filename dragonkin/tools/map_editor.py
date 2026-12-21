@@ -109,20 +109,6 @@ def format_formations_json(doc):
                 comma = "," if i + 1 < len(doc["random_pools"]) else ""
                 lines.append(f'    {json.dumps(pool)}{comma}')
             lines.append("  ]")
-            if "boss_sites" in doc:
-                lines[-1] = "  ],"
-                lines.append('  "boss_sites": [')
-                for i, site in enumerate(doc["boss_sites"]):
-                    comma = "," if i + 1 < len(doc["boss_sites"]) else ""
-                    lines.append(f'    {json.dumps(site)}{comma}')
-                lines.append("  ]")
-        elif "boss_sites" in doc:
-            lines[-1] = "  ],"
-            lines.append('  "boss_sites": [')
-            for i, site in enumerate(doc["boss_sites"]):
-                comma = "," if i + 1 < len(doc["boss_sites"]) else ""
-                lines.append(f'    {json.dumps(site)}{comma}')
-            lines.append("  ]")
     else:
         lines.append("  ]")
     lines.append("}")

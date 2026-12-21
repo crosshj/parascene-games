@@ -289,9 +289,9 @@ def _snes_word(tile_x, tile_y):
     )
 
 
-def pack_graphics(image, building, lamps):
+def pack_graphics(image, building, extra_tiles):
     used = Counter(quantize(pixel) for pixel in image)
-    used.update(quantize(pixel) for lamp in lamps for pixel in lamp)
+    used.update(quantize(pixel) for tile in extra_tiles for pixel in tile)
     protected = {quantize(pixel) for pixel, flag in zip(image, building) if flag}
     protected.discard((0, 0, 0))
     # Index 0 is black, including the nametable border. 159 colors remain
@@ -336,11 +336,11 @@ def pack_graphics(image, building, lamps):
                 tiles[blob] = index
                 ordered.append(blob)
             struct.pack_into("<H", tilemap, _snes_word(char_x, char_y) * 2, index)
-    # Keep each lantern on its own ground and in the same palette as the town.
-    for lamp in lamps:
+    # Append service signs and lit lamps using the same town palette.
+    for tile in extra_tiles:
         for top in (0, 8):
             for left in (0, 8):
-                ordered.append(tuple(remap[quantize(lamp[y * TILE + x])]
+                ordered.append(tuple(remap[quantize(tile[y * TILE + x])]
                                      for y in range(top, top + 8) for x in range(left, left + 8)))
     if len(ordered) > BG_TILES:
         raise ValueError(f"town needs {len(ordered)} characters; VRAM allows {BG_TILES}")
@@ -547,7 +547,15 @@ def story_map(layout=None, definitions=None):
     _connected(grid, (*doors, *((x + 1, y) for (x, y), (_, _, half) in doors.items() if half),
                       garden_door, (gx + 1, gy),
                       *((x, y + 1) for x, y in services.values())))
-    tilemap, chr_bytes, pal, tiles, colors = pack_graphics(image, building, lamps)
+    # The compact inn borrows the town hall facade, which has no shop sign.
+    # Keep the lamp tiles last for the festival animation.
+    sign = next(i for i, role in TOWN_SIGNS.items() if role == "inn")
+    width, _, pixels = sheets.get("FF1")
+    sy, sx = divmod(sign, width // TILE)
+    inn = [pixels[(sy*TILE+y)*width + sx*TILE+x][:3]
+           for y in range(TILE) for x in range(TILE)]
+    extras = [inn, *lamps]
+    tilemap, chr_bytes, pal, tiles, colors = pack_graphics(image, building, extras)
     if grid[KAEL[1]][KAEL[0]] != "kael":
         raise ValueError("town is missing the kael cell")
     if grid[SPAWN[1]][SPAWN[0]] == "kael" or grid[SPAWN[1]][SPAWN[0]] == "keepn":
@@ -568,6 +576,7 @@ def story_map(layout=None, definitions=None):
         "chr": chr_bytes,
         "pal": pal,
         "tiles": tiles,
+        "inn_sign": tiles - 4*len(extras),
         "colors": colors,
         "stamps": stamps,
         "doors": doors,

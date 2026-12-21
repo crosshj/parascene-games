@@ -6,7 +6,7 @@ import subprocess
 import sys
 
 from pack_rules import ROSTER
-from pack_regions import FORMS
+from pack_regions import FORMS, staging
 
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / 'build'
@@ -49,6 +49,25 @@ def legs(start, end):
     raise ValueError((start,end))
 
 
+def check_formation(step, state):
+    doc = json.loads((STORY.parent/'battle-formations.json').read_text())
+    index = next(i for i,e in enumerate(doc['encounters']) if e['id'] == step['enemy'])
+    fight = doc['encounters'][index]
+    layout = next(i for i,l in enumerate(doc['layouts']) if l['id'] == fight['layout'])
+    slots = doc['layouts'][layout]['slots']
+    assert state[0x10e44] == index and state[0x10e40] == layout, step
+    assert state[0x10e43] == len(slots), step
+    if 'hp_budget' in fight:
+        assert sum(state[0x10e7a:0x10e82]) == fight['hp_budget'], step
+    members = []
+    for group in fight['types']:
+        enemy = json.loads((STORY.parent/'enemies'/(group['enemy']+'.json')).read_text())
+        members.extend([enemy['sheet_cell']+1] * group['count'])
+    assert sorted(state[0x10e72:0x10e72+len(slots)]) == sorted(members), step
+    for offset, axis in ((0x10e82, 'x'), (0x10e8a, 'y')):
+        assert list(state[offset:offset+len(slots)]) == [slot[axis] for slot in slots], step
+
+
 def check_subject(step, field):
     assert list(field[0x109c6:0x109c9]) == step['at'], step
     sprite, solid, loaded = struct.unpack_from('<HBH', field, 0x109ce)
@@ -64,6 +83,25 @@ def check_subject(step, field):
     assert field[0x10e00 + first//4] & (2 << (2*(first%4))), step
 
 
+def check_motion(step, motion, state):
+    # The runner always faces north. Check the actual resident OAM entry,
+    # including the camera shift from the director's player movement.
+    assert state[0x109b4] == 4, (step['id'], motion)
+    kind, x, y, lift, face = struct.unpack_from('<BHHBB', state, 0x109d4)
+    assert ('meet', 'inspect', 'challenge', 'join')[kind] == motion and face == 1, step
+    assert struct.unpack_from('<H', state, 0x109a2)[0] == step['position'], step
+    home = step['at'][2] * 16
+    if motion in ('meet', 'inspect'):
+        assert lift > 0 and y == home, step
+    else:
+        assert home < y < struct.unpack_from('<H', state, 20)[0], step
+    slot = state[0x161]
+    assert state[0x162] == slot+1, step
+    camera = struct.unpack_from('<HH', state, 0x16)
+    offset = 0x10c00 + 4*slot
+    assert list(state[offset:offset+3]) == [x-camera[0], y-lift-camera[1], 66], step
+
+
 def play(sram, first, stop):
     dest = OUT / str(STEPS[first]['position'])
     dest.mkdir(parents=True,exist_ok=True)
@@ -74,6 +112,13 @@ def play(sram, first, stop):
                        f'hold {t} {frames} {direction}'])
     def tap(t):
         script.append(f'hold {t} 3 a')
+    motions = []
+    def capture_motion(step, time, commands):
+        for command in commands:
+            motion = command['stage']
+            name = step['id']+'-'+motion
+            motions.append((step, motion, name))
+            script.extend([f'shot {time} {name}.png', f'dump {time} wram 0 131072 {name}.bin'])
     now = 970
     current = sram[160]
     for step in STEPS[first:stop]:
@@ -90,6 +135,9 @@ def play(sram, first, stop):
         script.append(f"shot {now-1} {step['id']}-field.png")
         script.append(f"dump {now-1} wram 0 131072 {step['id']}-field.bin")
         tap(now)
+        enter, combat, leave = staging(step)
+        if 'card' not in step:
+            capture_motion(step, now+10, enter)
         now += {'Refuge':410,'Embers':670}.get(step.get('card'),0)
         script.append(f"shot {now+40} {step['id']}.png")
         for _ in step.get('pages',[]):
@@ -100,8 +148,12 @@ def play(sram, first, stop):
             tap(now+80)
             tap(now+145)
             now += 145
+        capture_motion(step, now+10, combat)
+        if 'enemy' not in step:
+            capture_motion(step, now+10, leave)
         if 'enemy' in step:
             script.append(f'shot {now+250} battle.png')
+            script.append(f'dump {now+250} wram 0 131072 formation.bin')
             for j in range(51):
                 tap(now+205+j*64)
             now += 3520
@@ -115,6 +167,8 @@ def play(sram, first, stop):
     with (dest/'log').open('w') as log:
         subprocess.run([sys.executable, 'tools/capture.py', 'build/dragonkin.sfc','--script',str(dest/'input'),
                         '--out',str(dest),'--symbols','none'],cwd=ROOT,stdout=log,stderr=log,check=True)
+    for step, motion, name in motions:
+        check_motion(step, motion, (dest/(name+'.bin')).read_bytes())
     decisions = struct.unpack_from('<I', sram, 170)[0]
     roster = struct.unpack_from('<H', sram, 114)[0]
     forms = 1
@@ -123,6 +177,8 @@ def play(sram, first, stop):
             forms |= 1 << FORMS.index(previous['form'])
     for i in range(first,stop):
         step = STEPS[i]
+        if 'enemy' in step:
+            check_formation(step, (dest/'formation.bin').read_bytes())
         check_subject(step, (dest/(step['id']+'-field.bin')).read_bytes())
         state = (dest/(step['id']+'.bin')).read_bytes()
         pos = struct.unpack_from('<H',state,0x109a2)[0]

@@ -210,6 +210,12 @@ add_custom_command(OUTPUT "${CARDS_INC}"
     DEPENDS tools/pack_cards.py data/story/cards.json
     VERBATIM)
 
+add_custom_command(
+    OUTPUT "${PACK_DIR}/atlas.inc"
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_atlas.py" "${PACK_DIR}"
+    DEPENDS "${PACK_DIR}/chart-maps.json" tools/pack_atlas.py tools/pack_window.py tools/pack_field_assets.py
+    VERBATIM)
+
 file(GLOB FIELD_SUBJECTS CONFIGURE_DEPENDS assets/field-subjects/*.png)
 add_custom_command(
     OUTPUT
@@ -219,7 +225,7 @@ add_custom_command(
         "${PACK_DIR}/scenes.inc"
     COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_story.py"
         "${CMAKE_CURRENT_SOURCE_DIR}/data/story" "${PACK_DIR}"
-    DEPENDS ${FIELD_SUBJECTS} "${PACK_DIR}/story-actor.pal" tools/pack_field_subjects.py
+    DEPENDS "${PACK_DIR}/chart-maps.json" ${FIELD_SUBJECTS} "${PACK_DIR}/story-actor.pal" tools/pack_field_subjects.py
         tools/pack_story.py tools/pack_regions.py tools/pack_rules.py data/battle-formations.json
         data/story/dialogue.json
         data/story/campaign.json
@@ -275,12 +281,12 @@ add_custom_command(
 		"${PACK_DIR}/campaign.inc"
 		"${PACK_DIR}/scenes.inc"
 		"${CMAKE_CURRENT_SOURCE_DIR}/src/campaign.asm"
-        src/regions.asm src/field-subject.asm "${PACK_DIR}/field-subjects.inc"
+        src/regions.asm src/staging.asm src/field-subject.asm "${PACK_DIR}/field-subjects.inc"
 		"${CMAKE_CURRENT_SOURCE_DIR}/src/tower.asm"
 		"${CMAKE_CURRENT_SOURCE_DIR}/src/main.asm"
 		"${CMAKE_CURRENT_SOURCE_DIR}/src/battle.asm"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/woodland.asm"
-        "${CMAKE_CURRENT_SOURCE_DIR}/src/chart.asm"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/chart.asm" "${PACK_DIR}/atlas.inc"
 		"${CMAKE_CURRENT_SOURCE_DIR}/src/battle-menu.asm"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/field-menu.asm"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/town.asm"
@@ -355,6 +361,7 @@ file(GLOB TOWN_OBJECT_SHEETS CONFIGURE_DEPENDS
 )
 add_custom_command(
 	OUTPUT
+		"${PACK_DIR}/chart-maps.json"
 		"${PACK_DIR}/story-field.inc"
 		"${PACK_DIR}/story.chr"
 		"${PACK_DIR}/story.pal"

@@ -278,7 +278,7 @@
         "wait": 22
       },
       {
-        "battle": 63
+        "battle": "watchtower-warden"
       }
     ],
     "alarm": [
@@ -313,7 +313,10 @@
         "say": "SquareText"
       },
       {
-        "battle": 75
+        "rest": true
+      },
+      {
+        "battle": "ashen-vanguard"
       },
       {
         "milestone": "square"
@@ -387,7 +390,7 @@
         "say": "CommanderText"
       },
       {
-        "battle": 76
+        "battle": "ashen-commander"
       },
       {
         "milestone": "raid"

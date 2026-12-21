@@ -1,8 +1,20 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { briarwolfFight } from '../fixtures/battle/town.mjs';
 import { buildRom, captureRom } from '../fixtures/battle/snes-runner.mjs';
 import { address, seed, text, value } from '../fixtures/battle/game-state.mjs';
+
+const formations = JSON.parse(readFileSync(new URL('../../data/battle-formations.json', import.meta.url)));
+function checkBoss(state, name) {
+  const id = formations.encounters.findIndex(e => e.id === name);
+  assert.notEqual(id, -1);
+  const encounter = formations.encounters[id];
+  assert.equal(value(state,'scripted_fight'), id);
+  assert.equal(value(state,'wood_encounter'), id);
+  assert.equal(value(state,'wood_layout'), formations.layouts.findIndex(l => l.id === encounter.layout));
+  assert.equal(value(state,'wood_count'), encounter.types.reduce((n,t) => n+t.count,0));
+}
 
 const legacy = name => readFileSync(new URL(`../fixtures/campaign-v5/${name}.srm`, import.meta.url));
 const tap = (...times) => times.map(t => `hold ${t} 3 a`);
@@ -73,10 +85,9 @@ test('Warden victory, sigil, answering song and mother’s message survive cold 
   assert.equal(value(boss.aligned, 'player_x', 3), 8 * 4096);
   assert.equal(value(boss.aligned, 'player_y', 3), 11 * 4096);
   assert.equal(value(boss.fight, 'battle'), 4);
-  assert.equal(value(boss.fight, 'wood_encounter'), 63);
+  checkBoss(boss.fight,'watchtower-warden');
   assert.equal(value(boss.fight, 'wood_id'), 15);
   assert.ok(value(boss.fight, 'battle_bg') >= 7 && value(boss.fight, 'battle_bg') <= 9);
-  assert.equal(value(boss.fight, 'scripted_fight'), 63);
   assert.equal(value(boss.won, 'btl_outcome'), 1);
   assert.equal(value(boss.won, 'sign_open'), 4);
   assert.deepEqual(progress(boss.summit), [1000,1,0]);
@@ -123,8 +134,11 @@ test('Warden victory, sigil, answering song and mother’s message survive cold 
 
   // Kael fell in the Warden fight. Restore HP to exercise the learned skill.
   const skill = boot(well.sram, [seed(965,'btl_hp',40,2), ...position(970,16,17,'up'),
-    ...tap(990,1320,1400,1450), 'hold 1240 3 down', 'hold 1280 3 down',
-    'hold 1360 3 up'], {menu:1380, hit:1500});
+    // A at the old Vanguard site does nothing. Use a stable target for Ember Wyrm.
+    ...tap(980), seed(990,'btl_meet',1), ...briarwolfFight(990),
+    ...tap(1320,1400,1450), 'hold 1240 3 down', 'hold 1280 3 down',
+    'hold 1360 3 up'], {oldSite:988, menu:1380, hit:1500});
+  assert.equal(value(skill.oldSite,'battle'),0);
   assert.equal(value(skill.menu,'btl_kinds',1,3), 8);
   assert.equal(value(skill.hit,'btl_dused'), 1);
   const damage = value(skill.hit,'btl_dtens') * 10 + value(skill.hit,'btl_dones');
@@ -176,20 +190,20 @@ for (const river of [false, true]) {
     const enlisted = readFileSync(new URL('../fixtures/campaign-v6/enlisted.srm', import.meta.url));
     const flags = river ? 3 : 1;
     const square = boot(enlisted, [
-      ...tap(980,1070,1140), ...repeat(1550,44,55), ...tap(4110,4190),
-      ...(river ? ['hold 4310 3 down'] : []), ...tap(4380,4460,4630), ...save(4740),
-    ], {start:960, vanguard:1930, choice:4230, bridge:4690, saved:4800});
+      ...tap(980,1070,1140), ...repeat(1550,44,55), ...tap(4110,4190,4380),
+      ...(river ? ['hold 4420 3 down'] : []), ...tap(4460,4630), ...save(4740),
+    ], {start:960, vanguard:1930, choice:4410, bridge:4690, saved:4800});
     assert.deepEqual(progress(square.start), [1400,1,0]);
-    assert.equal(value(square.vanguard,'scripted_fight'), 75);
+    checkBoss(square.vanguard,'ashen-vanguard');
     assert.deepEqual(progress(square.choice), [1420,1,0]);
     assert.deepEqual(progress(square.bridge), [1450,flags,0]);
     assert.equal(value(square.bridge,'map_id'), 0);
     const crossing = boot(square.sram, [
       'hold 980 90 down', ...tap(1120,1190), ...repeat(1400,43,60),
-      ...tap(4100,4250,4400,4550,4700,4800,4900,5450,5550,5650,5750), ...save(5910),
-    ], {loaded:960, commander:1450, memory:5390, ridge:5880, saved:6000});
+      ...tap(4100,4250,4400,4550,4700,4800,4900,5000,5100,5900,6000,6100,6200), ...save(6360),
+    ], {loaded:960, commander:1450, memory:5800, ridge:6330, saved:6450});
     assert.deepEqual(progress(crossing.loaded), [1450,flags,0]);
-    assert.equal(value(crossing.commander,'scripted_fight'), 76);
+    checkBoss(crossing.commander,'ashen-commander');
     assert.equal(value(crossing.memory,'scene_actor'), river ? 1 : 3);
     assert.deepEqual(progress(crossing.ridge), [1500,flags,0]);
     assert.equal(value(crossing.ridge,'map_id'), 2);
@@ -308,4 +322,48 @@ test('A resident appearing on Kael lets him leave and blocks reentry', () => {
   assert.equal(value(r.clear,'subject_blocking'),1);
   assert.equal(value(r.return,'subject_blocking'),1);
   assert.ok((value(r.return,'player_y',3) >> 8) + 11 >= 9*16);
+});
+
+test('Rhydan joins on screen before progress changes and Mira steps clear of the refugee', () => {
+  const r = boot(thornpath(), [
+    ...position(970,14,6,'up'), ...tap(980), ...repeat(1455,4,65),
+    ...position(1725,13,9,'up'), ...repeat(1735,7,65),
+    ...position(2200,13,13,'up'), ...repeat(2210,4,65),
+    ...position(2480,18,15,'up'), ...repeat(2490,3,65),
+    ...position(2695,21,17,'up'), ...repeat(2705,4,65),
+    ...position(2975,21,15,'up',24),
+    `seed 3120 ${(address('player_x')+1).toString(16)} u16 224`,
+    `seed 3120 ${(address('player_y')+1).toString(16)} u16 380`, 'hold 3120 3 right',
+    ...tap(3130), 'hold 3133 10 left',
+  ], {near:2132, closer:2138, joined:2154, aligned:3141, guest:3170});
+  function resident(state, axis) {
+    const slot = value(state,'overlay_end');
+    assert.equal(value(state,'resident_end'), slot + 1);
+    return value(state,'field_oam',1,slot*4 + axis);
+  }
+  assert.equal(progress(r.near)[0],1510);
+  assert.equal(progress(r.closer)[0],1510);
+  assert.ok(resident(r.near,1) < resident(r.closer,1));
+  assert.ok(resident(r.closer,1) < value(r.closer,'screen_y'));
+  assert.equal(progress(r.joined)[0],1520);
+  assert.equal(value(r.aligned,'player_x',3) >> 8,220);
+  assert.equal(value(r.aligned,'player_y',3) >> 8,384);
+  assert.equal(value(r.guest,'scene_actor'),3);
+  assert.equal(value(r.guest,'scene_facing'),2);
+  const center = value(r.guest,'screen_x');
+  assert.equal(value(r.guest,'field_oam',1,4),center-20);
+  assert.equal(resident(r.guest,0),center+20);
+});
+
+test('Thornpath map switches between local and world and returns to the menu', () => {
+  const r = boot(thornpath(), ['hold 1000 3 start', 'hold 1030 3 down', 'hold 1060 3 down',
+    ...tap(1090), 'hold 1200 3 right', 'hold 1300 3 left', 'hold 1400 3 b'],
+  {local:1160, world:1270, back:1370, menu:1460});
+  for (const [state, page] of [[r.local,2], [r.world,3], [r.back,2]]) {
+    assert.equal(value(state,'chart_page'), page);
+    assert.equal(value(state,'field_ui'), 8);
+  }
+  assert.equal(value(r.menu,'field_ui'), 1);
+  assert.equal(value(r.menu,'map_id'), 2);
+  assert.deepEqual(progress(r.menu), [1500,3,0]);
 });

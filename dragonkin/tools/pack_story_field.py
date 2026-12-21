@@ -1402,8 +1402,6 @@ def build_briarwild():
     put(grid, 16, 3, "N")
     put(grid, 18, 13, "N")
     put(grid, 15, 22, "N")
-    # The west-road boss mark sits on (6, 14). The sign stays one tile west
-    # so facing the mark starts the fight instead of opening the sign.
     put(grid, 5, 14, "N")
     put(grid, 17, 7, "N")
     scatter_grass(grid)
@@ -1711,7 +1709,6 @@ def build_maps():
         item.setdefault("signs", [])
         item.setdefault("title", TITLES.get(item["name"], item["name"].replace("-", " ").upper()))
         check_signs(item)
-    check_boss_signs(maps)
     for index, item in enumerate(maps):
         height = len(item["grid"])
         width = len(item["grid"][0])
@@ -1740,21 +1737,6 @@ def build_maps():
                         continue
                     raise ValueError(f"{item['name']} lands on a warp in {other['name']}")
     return maps
-
-
-def check_boss_signs(maps):
-    """A boss mark and a sign cannot share a tile. Facing that tile opens the sign."""
-    import json
-    path = Path(__file__).resolve().parents[1] / "data" / "battle-formations.json"
-    sites = json.loads(path.read_text(encoding="utf-8")).get("boss_sites", [])
-    for site in sites:
-        item = maps[site["map"]]
-        tile = (site["x"], site["y"])
-        signs = {(x, y) for x, y, _text in item.get("signs", [])}
-        if tile in signs:
-            raise ValueError(
-                f"{item['name']} boss {site['encounter']} shares sign tile {tile}"
-            )
 
 
 def check_signs(item):
@@ -1941,26 +1923,6 @@ def write_tower_objects(out):
     for color in palette:
         blob.extend(struct.pack("<H", pack_field_assets.snes_color(color)))
     (out / "tower-objects.bin").write_bytes(blob)
-
-
-def build_boss_back():
-    """One 8x8 sprite. Black disk behind the boss bang, walker palette color 4."""
-    rows = (
-        "..####..",
-        ".######.",
-        "########",
-        "########",
-        "########",
-        "########",
-        ".######.",
-        "..####..",
-    )
-    tile = [0] * 64
-    for y, row in enumerate(rows):
-        for x, bit in enumerate(row):
-            if bit == "#":
-                tile[y * 8 + x] = 4
-    return encode_4bpp(tile)
 
 
 def build_font():
@@ -2476,10 +2438,8 @@ def bake(out):
     if actor_chr[96 * 32:106 * 32] != digit_chr:
         raise ValueError("damage digits are not at their advertised OBJ tile names 96-105")
     # Tile 511 is the blank OBJ name at VRAM word $7FF0.
-    boss_back_tile = len(actor_chr) // 32
-    if boss_back_tile >= 511:
-        raise ValueError(f"boss mark backdrop tile {boss_back_tile} reaches the blank OBJ tile")
-    actor_chr = actor_chr + build_boss_back()
+    if len(actor_chr) > 511 * 32:
+        raise ValueError("field art reaches the blank OBJ tile")
     (out / "story.chr").write_bytes(chr_data)
     (out / "story.pix").write_bytes(pix)
     town_item = next(item for item in maps if item["name"] == "veyrwood-town")
@@ -2573,6 +2533,13 @@ def bake(out):
         (out / f"story-{item['name']}.col").write_bytes(collision)
         (out / f"story-{item['name']}.warps").write_bytes(warps)
 
+    # Feed the atlas the same final collision and exit data as the ROM.
+    import json
+    atlas = [dict(name=m['name'], title=m['title'], width=len(m['grid'][0]),
+                  height=len(m['grid']), warps=m['warps'], collision=list(col))
+             for m, col in zip(maps, col_blobs)]
+    (out/'chart-maps.json').write_text(json.dumps(atlas))
+
     def source(name):
         return (out / name).resolve().as_posix()
 
@@ -2596,8 +2563,7 @@ def bake(out):
         f".define FIRST_TOWN_INTERIOR {town_item['index'] + 1}",
         f".define TOWN_HOME_MAP {next(item['index'] for item in maps if item.get('role') == 'kael')}",
         f".define TOWN_FARM_MAP {next(item['index'] for item in maps if item.get('role') == 'farm')}",
-        f".define BOSS_BACK_TILE {boss_back_tile & 0xff}",
-        f".define BOSS_BACK_ATTR {0x3f if boss_back_tile >= 256 else 0x3e}",
+
         "",
         ".bank 11 slot 0",
         ".org $0000",

@@ -24,15 +24,17 @@ function checkScanlines(oam) {
 }
 
 for (const plateau of [true, false]) {
-  test('Field speech keeps ' + (plateau ? 'Lyra and wolf' : 'elder and boss markers') + ' intact', () => {
+  test('Field speech keeps ' + (plateau ? 'Lyra and wolf' : 'elder without old boss markers') + ' intact', () => {
+    const sram = readFileSync(new URL('../fixtures/campaign-v5/parts.srm', import.meta.url));
     const r = captureTown(buildRom('dragonkin'), [
-      'frames 1750', 'pause 620', 'put 15 28', 'press 30 down', 'warp 0', 'pause 200',
-      seed(750, 'festival_flags', 16), seed(750, 'song_flags', plateau ? 1 : 33),
-      ...(plateau ? ['put 14 5', 'press 3 up'] : ['put 16 21', 'press 3 right']),
-      'press 2 a', 'pause 900',
+      'frames 1550', 'hold 710 3 start', 'hold 790 3 a', 'hold 840 3 a',
+      seed(990,'festival_flags',16), seed(990,'song_flags',plateau ? 1 : 33),
+      ...['player_x','player_y'].map((key,i) =>
+        `seed 1100 ${(address(key)+1).toString(16)} u16 ${16*(plateau ? [14,5] : [16,21])[i]+i}`),
+      'hold 1100 3 '+(plateau ? 'up' : 'right'), 'hold 1110 3 a',
       'dump 1530 wram 0 131072 state', 'dump 1530 oam 0 544 sprites',
       'dump 1530 cgram 120 224 colors', 'dump 1530 vram c000 3072 names',
-    ], ['state', 'sprites', 'colors', 'names']);
+    ], ['state', 'sprites', 'colors', 'names'], sram);
     assert.equal(value(r.state, 'map_id'), 0);
     assert.equal(value(r.state, 'sign_open'), plateau ? 4 : 3);
     assert.equal(value(r.state, 'overlay_end'), 96);
@@ -46,7 +48,7 @@ for (const plateau of [true, false]) {
     if (plateau) assert.deepEqual(actors, [[68, 0x32, 2], [64, 0x7c, 2]]);
     else {
       assert.deepEqual(actors[0], [66, 0x3c, 2]);
-      assert.equal(actors.filter(([tile]) => tile === 62).length, 2);
+      assert.equal(actors.length, 1);
     }
     assert.deepEqual(r.colors.subarray(0, 32), asset('party.pal'));
     assert.deepEqual(r.colors.subarray(160), asset('story-actor.pal'));

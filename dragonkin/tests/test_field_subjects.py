@@ -10,11 +10,29 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 from pack_field_subjects import compile_subjects
+from pack_regions import staging
+from pack_story import compile_scenes
 
 ART = ROOT / 'assets/field-subjects'
 
 
 class FieldSubjects(unittest.TestCase):
+    def test_staging_comes_from_roles_and_allows_overrides(self):
+        self.assertEqual(staging({'actor': 'traveler', 'recruit': 'hero'}),
+                         ([{'stage': 'meet'}], [], [{'stage': 'join'}]))
+        self.assertEqual(staging({'actor': 'guard', 'enemy': 'boss'}),
+                         ([{'stage': 'meet'}], [{'stage': 'challenge'}], []))
+        self.assertEqual(staging({'object': 'bell', 'enemy': 'boss'}),
+                         ([{'stage': 'inspect'}], [], []))
+        self.assertEqual(staging({'object': 'stone', 'stage': 'meet'}),
+                         ([{'stage': 'meet'}], [], []))
+        for entry in ({'terrain': 'well'}, {'actor': 'smith', 'stage': 'none'}):
+            self.assertEqual(staging(entry), ([], [], []))
+        with self.assertRaisesRegex(ValueError, 'invalid field staging'):
+            staging({'id': 'event', 'stage': 'unknown'})
+        with self.assertRaisesRegex(ValueError, 'unknown stage motion'):
+            compile_scenes({'sequences': {'Event': [{'stage': 'unknown'}]}}, {}, {})
+
     def test_named_copies_share_rom_until_their_pixels_differ(self):
         entries = [{'id': 'first', 'actor': 'guard', 'at': [2, 5, 6]},
                    {'id': 'second', 'object': 'statue', 'at': [2, 7, 8]}]

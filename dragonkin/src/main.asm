@@ -833,8 +833,6 @@ SignFadeOne:
 StoryTalkNow:
 	jsl StoryTalk
 	.accu 8
-	jsr CheckBossFight
-	.accu 8
 .endif
 	rts
 
@@ -1345,6 +1343,10 @@ WalkDone:
 ; A negative sprite origin is also blocked. The feet sit below and to the right of
 ; the origin, so they can still be on the map after the origin underflows. That
 ; underflow is a 16-bit value near $FFFF, which the camera reads as the far edge.
+StageFeetBlocked:
+	jsr FeetBlocked
+	rtl
+
 FeetBlocked:
 	php
 	rep #$30
@@ -1605,7 +1607,7 @@ TouchRoll:
 TouchOut:
 	rts
 
-; Feet tile under the walker. Used by encounters, safe ground, and boss sites.
+; Feet tile under the walker. Used by encounters, safe ground.
 FieldTile:
 	php
 	rep #$30
@@ -1685,68 +1687,6 @@ StartFieldBattleFar:
 	jsr StartFieldBattle
 	.accu 8
 	rtl
-
-; A or B on a boss tile starts that fight. Story flags can wait.
-; DrawBossMarks puts a white "!" on each of those tiles while the field is open.
-CheckBossFight:
-	.accu 8
-	lda map_id
-	cmp #16
-	bcs BossOut
-	lda sign_open
-	bne BossOut
-	lda battle
-	bne BossOut
-	lda edge
-	ora edge+1
-	bpl BossOut
-	jsr FieldTile
-	.accu 8
-	jsr BossScanTile
-	.accu 8
-	bcs BossBegin
-	jsl FrontTile
-	.accu 8
-	jsr BossScanTile
-	.accu 8
-	bcc BossOut
-BossBegin:
-	lda #2
-	sta.l scripted_encounter
-	jmp StartFieldBattle
-BossOut:
-	rts
-
-BossScanTile:
-	.accu 8
-	.index 8
-	ldx #0
-BossScan:
-	txa
-	cmp.l BossSiteCount
-	bcs BossMiss
-	lda.l BossSiteMap,x
-	cmp map_id
-	bne BossNext
-	lda.l BossSiteX,x
-	cmp tile_x
-	bne BossNext
-	lda.l BossSiteY,x
-	cmp tile_y
-	bne BossNext
-	lda.l BossSiteEncounter,x
-	sta.l scripted_fight
-	jsl CampaignBossGate
-	.accu 8
-	bcc BossNext
-	sec
-	rts
-BossNext:
-	inx
-	bra BossScan
-BossMiss:
-	clc
-	rts
 
 BattleStep:
 	.accu 8
@@ -3854,7 +3794,6 @@ BuildQuickFieldOam:
 HideFieldTail:
 	sep #$20
 	.accu 8
-	jsl DrawBossMarks
 	rep #$30
 	.accu 16
 	.index 16
@@ -4394,138 +4333,10 @@ FrontOut:
 .include "field-menu.asm"
 .include "victory.asm"
 
-; White "!" on each boss tile of this map. Font tile 62 is the bang.
-; A black disk is written after the bang, so the bang stays in front.
-.ends
-.section "Field objective marks" superfree
-; Drawn only while the field is open, and after the menu sprites, so the
-; Start menu still covers the mark. Scratch $0082 holds the screen position.
-DrawBossMarks:
-	php
-	sep #$30
-	.accu 8
-	.index 8
-	lda.l field_ui
-	bne BossMarksDone
-	lda map_id
-	cmp #16
-	bcs BossMarksDone
-	rep #$10
-	.index 16
-	ldx #0
-BossMarkLoop:
-	sep #$20
-	.accu 8
-	txa
-	cmp.l BossSiteCount
-	bcs BossMarksDone
-	lda.l BossSiteMap,x
-	cmp map_id
-	bne BossMarkNext
-	jsl CampaignBossGate
-	.accu 8
-	.index 16
-	bcc BossMarkNext
-	jsr BossMarkPlace
-	.accu 8
-	.index 16
-BossMarkNext:
-	inx
-	bra BossMarkLoop
-BossMarksDone:
-	plp
-	rtl
-
-BossMarkPlace:
-	.accu 8
-	.index 16
-	lda.l BossSiteY,x
-	sta $0084
-	lda.l BossSiteX,x
-	rep #$20
-	.accu 16
-	and #$00ff
-	asl a
-	asl a
-	asl a
-	asl a
-	sec
-	sbc camera_x
-	clc
-	adc #4
-	sta $0082
-	bmi BossMarkSkip
-	cmp #256
-	bcs BossMarkSkip
-	sep #$20
-	.accu 8
-	lda $0084
-	rep #$20
-	.accu 16
-	and #$00ff
-	asl a
-	asl a
-	asl a
-	asl a
-	sec
-	sbc camera_y
-	clc
-	adc #4
-	bmi BossMarkSkip
-	cmp #224
-	bcs BossMarkSkip
-	; Y in the low byte, X already in $0082.
-	sep #$20
-	.accu 8
-	xba
-	lda $0082
-	rep #$10
-	.index 16
-	phx
-	lda oam_n
-	cmp #127
-	bcs BossMarkNoRoom
-	jsl ClaimFieldOam
-	bcc BossMarkNoRoom
-	lda $0082
-	sta.l field_oam,x
-	xba
-	sta.l field_oam+1,x
-	sta $0083
-	lda #62
-	sta.l field_oam+2,x
-	lda #$3e
-	sta.l field_oam+3,x
-	jsl FinishFieldOam
-	; Same place, one sprite behind the bang. Lower OAM index wins.
-	jsl ClaimFieldOam
-	bcc BossMarkNoRoom
-	lda $0082
-	sta.l field_oam,x
-	lda $0083
-	sta.l field_oam+1,x
-	lda #BOSS_BACK_TILE
-	sta.l field_oam+2,x
-	lda #BOSS_BACK_ATTR
-	sta.l field_oam+3,x
-	jsl FinishFieldOam
-	plx
-	rts
-BossMarkNoRoom:
-	plx
-	rts
-
-BossMarkSkip:
-	sep #$30
-	.accu 8
-	.index 8
-	rep #$10
-	.index 16
-	rts
-
 .ends
 .include "party-assets.inc"
 .include "town.asm"
+.include "staging.asm"
 .include "woodland.asm"
 .include "chart.asm"
 

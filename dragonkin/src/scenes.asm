@@ -68,11 +68,22 @@ SceneEntrance:
 	sta.l scene_actor
 	lda facing
 	sta.l scene_facing
+	; Keep the guest on the free side during a horizontal interaction.
 	lda screen_x
+	cmp #20
+	bcc SceneGuestEast
 	cmp #216
+	bcs SceneGuestWest
+	jsr SubjectHere
+	bcc SceneGuestEast
+	lda facing
+	cmp #2
+	bne SceneGuestEast
+SceneGuestWest:
+	lda #3
+	bra SceneTurn
+SceneGuestEast:
 	lda #2
-	bcc SceneTurn
-	inc a
 SceneTurn:
 	sta facing
 	lda #0
@@ -584,8 +595,9 @@ ActorMoving:
 	lda.l ActorDistance,x
 ActorStep:
 	sta.l scene_step
+	lda facing
+	cmp #3
 	lda screen_x
-	cmp #216
 	bcs ActorWest
 	clc
 	adc.l scene_step

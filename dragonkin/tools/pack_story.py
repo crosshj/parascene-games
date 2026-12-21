@@ -33,6 +33,8 @@ OP_IF_OBJECTIVE = 19
 OP_WALK_TO = 20
 OP_TRAVEL = 21
 OP_REST = 22
+OP_STAGE = 23
+STAGE_MOTIONS = ('meet', 'inspect', 'challenge', 'join')
 
 SOUNDS = {'strike': 'SFX_STRIKE', 'dawn': 'SFX_DAWN', 'answer': 'SFX_ANSWER'}
 
@@ -176,7 +178,7 @@ def compile_campaign(data):
         else:
             tx, ty, exact = tile[0], tile[1], 1
         if 'approach' in boss:
-            # Type 2 replaces both the manual encounter and its bang marker.
+            # Type 2 identifies a scripted approach.
             exact = 2
         victory = milestone(milestones, boss.get('victory'))
         until = milestone(milestones, boss.get('until'))
@@ -327,6 +329,10 @@ def compile_scenes(data, dialogue, milestones):
                 label_ok(arg)
                 lines.append(f'\t.db {OP_GOTO}')
                 lines.append(f'\t.dw {target(arg)}')
+            elif op == 'stage':
+                if arg not in STAGE_MOTIONS:
+                    raise ValueError(f'{name}: unknown stage motion {arg}')
+                lines.append(f'\t.db {OP_STAGE}, {STAGE_MOTIONS.index(arg)}')
             elif op == 'rest' and arg is True:
                 lines.append(f'\t.db {OP_REST}')
             elif op == 'travel':
@@ -347,6 +353,26 @@ def compile_scenes(data, dialogue, milestones):
     return '\n'.join(lines) + '\n'
 
 
+def bind_encounters(encounters, campaign, scenes):
+    """Resolve story references only after all generated scenes are present."""
+    ids = {entry['id']: i for i, entry in enumerate(encounters)}
+    def resolve(name):
+        if name not in ids:
+            raise ValueError(f'Unknown story formation {name!r}')
+        return ids[name]
+    for commands in scenes['sequences'].values():
+        for command in commands:
+            if 'battle' in command:
+                command['battle'] = resolve(command['battle'])
+    for boss in campaign['bosses']:
+        if 'encounter' in boss:
+            boss['encounter'] = resolve(boss['encounter'])
+            if 'approach' in boss:
+                commands = scenes['sequences'][boss['approach']['scene']]
+                if {'battle': boss['encounter']} not in commands:
+                    raise ValueError('Approach and victory must reference the same encounter')
+
+
 def main():
     story = Path(sys.argv[1])
     out = Path(sys.argv[2])
@@ -360,8 +386,9 @@ def main():
     subjects, art = compile_subjects(steps, story.parents[1]/'assets/field-subjects',
                                      (out/'story-actor.pal').read_bytes()[:32])
     (out/'field-subjects.inc').write_text(art)
-    table = expand(steps, campaign, scenes, dialogue, subjects,
-                   [entry['id'] for entry in encounters])
+    charts = json.loads((out/'chart-maps.json').read_text())
+    table = expand(steps, campaign, scenes, dialogue, subjects, charts)
+    bind_encounters(encounters, campaign, scenes)
     import textwrap
     table += 'VillageSigns:\n'
     for village in json.loads((story/'villages.json').read_text())['villages']:
